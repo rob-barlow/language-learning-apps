@@ -9,7 +9,9 @@
 
 // `local` and `server` are { verb: pile } objects. `owner` is whose account `local` was last synced
 // with (a user id), or null if it's just anonymous progress. `sub` is the user who just signed in.
-// -> { extra }  verbs on this browser that the account doesn't have yet, which could be added
+// -> { extra, mayOffer }
+//      extra:    verbs on this browser that the account doesn't have yet, which could be added
+//      mayOffer: whether anything from this browser (piles or points) may be offered to this account
 export function planSync({ local, server, owner, sub }) {
   const mayOffer = owner == null || owner === sub;
   const extra = {};
@@ -18,7 +20,25 @@ export function planSync({ local, server, owner, sub }) {
       if (!(verb in server)) extra[verb] = pile;
     }
   }
-  return { extra };
+  return { extra, mayOffer };
+}
+
+// The question asked once, on sign-in, when this browser holds progress the account doesn't have.
+// `count` is the number of verbs sorted here, `points` the points earned here while signed out (either may be 0).
+export function importMessage(count, points, maxPoints) {
+  const lines = [];
+  if (count > 0) lines.push(`• ${count} verb${count === 1 ? '' : 's'} you sorted`);
+  if (points > 0) {
+    const note = points > maxPoints ? ` (at most ${maxPoints.toLocaleString('en-GB')} can be added)` : '';
+    lines.push(`• ${points.toLocaleString('en-GB')} points${note}`);
+  }
+  return [
+    "You have progress on this device that isn't in your account yet:",
+    ...lines,
+    '',
+    'OK: add it to your account.',
+    "Cancel: discard it and use your account's progress.",
+  ].join('\n');
 }
 
 // The account's piles plus any extras that were added to it. Server wins on conflicts.

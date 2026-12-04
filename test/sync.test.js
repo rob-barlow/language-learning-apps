@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planSync, mergePiles, samePiles } from '../src/lib/sync.js';
+import { planSync, mergePiles, samePiles, importMessage } from '../src/lib/sync.js';
 
 const local = { être: 'always', avoir: 'dont', aller: 'sometimes' };
 const server = { être: 'dont', faire: 'always' };
@@ -33,4 +33,19 @@ test('samePiles', () => {
   assert.equal(samePiles({ a: 'dont' }, { a: 'always' }), false);
   assert.equal(samePiles({ a: 'dont' }, { a: 'dont', b: 'dont' }), false);
   assert.equal(samePiles({}, {}), true);
+});
+
+test('mayOffer: anonymous or same-account progress may be offered, another account\'s may not', () => {
+  assert.equal(planSync({ local, server, owner: null, sub: 'S' }).mayOffer, true);
+  assert.equal(planSync({ local, server, owner: 'S', sub: 'S' }).mayOffer, true);
+  assert.equal(planSync({ local, server, owner: 'someone-else', sub: 'S' }).mayOffer, false);
+});
+
+test('import prompt lists the verbs and the points, and mentions the cap only when it bites', () => {
+  assert.equal(
+    importMessage(3, 0, 150000),
+    "You have progress on this device that isn't in your account yet:\n• 3 verbs you sorted\n\nOK: add it to your account.\nCancel: discard it and use your account's progress.",
+  );
+  assert.match(importMessage(1, 4500, 150000), /• 1 verb you sorted\n• 4,500 points\n/);
+  assert.match(importMessage(0, 200000, 150000), /• 200,000 points \(at most 150,000 can be added\)/);
 });

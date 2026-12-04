@@ -9,6 +9,11 @@ export const POINTS = {
   conj: 100,
 };
 
+// A signed-out player's points can be brought into their account once. The server accepts at most this many
+// (one day's maximum; they can't be verified, so decision 0004 caps them). Keep in step with languages-api/src/config.js.
+export const MAX_IMPORTED_POINTS = 150000;
+export const MAX_IMPORT_REQUEST_POINTS = 5000000; // the most the server will even look at; we never send more
+
 // Points for answering `card` (see lib/card.js). Wrong answers, "I don't know" and skips earn nothing.
 export function pointsFor(card, correct) {
   if (!correct) return 0;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { POINTS, pointsFor } from '../src/lib/points.js';
+import { POINTS, pointsFor, MAX_IMPORTED_POINTS, MAX_IMPORT_REQUEST_POINTS } from '../src/lib/points.js';
 
 // These must match languages-api/src/config.js (decision 0001): the server's numbers are the ones that count.
 test('point values are 100 / 150 / 100', () => {
@@ -16,4 +16,9 @@ test('a correct answer earns points by question type', () => {
 test('wrong answers earn nothing', () => {
   assert.equal(pointsFor({ mode: 'meaning', dir: 'en-fr' }, false), 0);
   assert.equal(pointsFor({ mode: 'conj', tense: 'presente' }, false), 0);
+});
+
+test('import cap matches the server: 150,000 added, 5,000,000 looked at', () => {
+  assert.equal(MAX_IMPORTED_POINTS, 150000);
+  assert.equal(MAX_IMPORT_REQUEST_POINTS, 5000000);
 });

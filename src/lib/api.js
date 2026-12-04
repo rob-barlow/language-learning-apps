@@ -47,6 +47,8 @@ export const api = {
         ...(correction && { correction }),
       },
     }),
+  // One-off: adds a signed-out player's points to the account (the server caps them). -> { imported, total }
+  importPoints: points => request('/answers/import', { method: 'POST', body: { points } }),
   // -> the account's all-time points in this language
   getScore: () => request('/score').then(data => data.total ?? 0),
 };

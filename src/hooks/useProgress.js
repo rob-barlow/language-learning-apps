@@ -14,8 +14,8 @@ import { useEffect, useRef, useState } from 'react';
 import language from '@language';
 import { api, API_URL } from '../lib/api.js';
 import { DEFAULT_SETTINGS } from '../lib/constants.js';
-import { pointsFor } from '../lib/points.js';
-import { mergePiles, planSync, samePiles } from '../lib/sync.js';
+import { MAX_IMPORT_REQUEST_POINTS, MAX_IMPORTED_POINTS, pointsFor } from '../lib/points.js';
+import { importMessage, mergePiles, planSync, samePiles } from '../lib/sync.js';
 
 // What's saved: { settings, piles, points, owner }. `points` is what was earned in this browser while signed out.
 // `owner` is the account these piles were last synced
@@ -69,6 +69,17 @@ export function useProgress(user) {
     );
   }
 
+  // Adds the browser's points to the account (the server caps them and allows it once per language).
+  // "Already imported" (409) just means there is nothing more to do.
+  async function importPoints(points) {
+    try {
+      const { total } = await api.importPoints(Math.min(points, MAX_IMPORT_REQUEST_POINTS));
+      setAccountPoints(total);
+    } catch (err) {
+      if (err.status !== 409) throw err;
+    }
+  }
+
   // When someone signs in: load their piles from the account.
   useEffect(() => {
     if (!useAccount) return;
@@ -79,27 +90,32 @@ export function useProgress(user) {
       if (cancelled) return;
 
       let piles = server;
-      const { extra } = planSync({
+      const { extra, mayOffer } = planSync({
         local: latest.current.piles,
         server,
         owner: latest.current.owner,
         sub: user.sub,
       });
       const count = Object.keys(extra).length;
-      if (count > 0) {
-        const add = window.confirm(
-          `${count} verb${count === 1 ? '' : 's'} you sorted on this device ${count === 1 ? "isn't" : "aren't"} in your account yet.\n\n` +
-            `OK: add them to your account.\nCancel: discard them and use your account's progress.`,
-        );
+      // Points earned here while signed out. Like the piles, they are only offered if they're plausibly
+      // this person's; otherwise (a different account used this browser) they are dropped below.
+      const localPoints = mayOffer ? latest.current.points : 0;
+
+      if (count > 0 || localPoints > 0) {
+        const add = window.confirm(importMessage(count, localPoints, MAX_IMPORTED_POINTS));
         if (add) {
-          await api.importPiles(extra);
-          piles = mergePiles(server, extra);
+          if (count > 0) {
+            await api.importPiles(extra);
+            piles = mergePiles(server, extra);
+          }
+          if (localPoints > 0) await importPoints(localPoints);
         }
       }
       if (cancelled) return;
 
       const changed = !samePiles(latest.current.piles, piles);
-      setProgress(p => ({ ...p, piles, owner: user.sub }));
+      // The browser's points are now either in the account or discarded, so start from zero again.
+      setProgress(p => ({ ...p, piles, points: 0, owner: user.sub }));
       if (changed) setSyncCount(n => n + 1);
     });
 
