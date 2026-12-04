@@ -117,8 +117,10 @@ State, in the saved progress object (`useProgress`): add `points` (running local
 the same `owner` rules as piles so a different account on a shared computer never inherits someone else's points.
 
 - **Signed out:** each answer adds to local `points` using `src/lib/points.js`. The stats bar shows it.
-- **Signed in:** each answer is `POST`ed (through the existing serialized request queue). The stats bar shows the
-  `total` the server returns, so the figure is always the server's. A failed POST is dropped (best effort, see open
+- **Signed in:** each answer is `POST`ed (through the existing serialized request queue). The stats bar adds the
+  expected points straight away, then shows the `total` the server returns, so the figure is always the server's.
+  The browser's own total is left untouched while signed in, so step 5 can still offer it to the account.
+  "Reset progress" resets the piles only; points never go down. A failed POST is dropped (best effort, see open
   question 5) and the next response corrects the figure.
 - **First sign-in with local points:** extend the existing import prompt ("You have progress saved on this
   device") to include the points; accepting calls `/answers/import` once, then local points are zeroed.
@@ -126,7 +128,8 @@ the same `owner` rules as piles so a different account on a shared computer neve
   tabs for All languages and each language, a toggle for All-time and This week, the top 50, your row highlighted,
   and your own rank pinned at the bottom if you are not in view. Signed out: the board plus "Sign in to join".
   Signed in without a profile: a short form for a display name and the "show me" tick box.
-- **New files:** `lib/points.js`, `components/Scoreboard.jsx`, `components/DisplayNameForm.jsx`, `hooks/useScore.js`.
+- **New files:** `lib/points.js`, `components/Scoreboard.jsx`, `components/DisplayNameForm.jsx`. Points state lives in
+  `useProgress` next to the piles (local total while signed out, the account's total once signed in).
   `useQuiz` gets one new call when an answer is recorded, nothing else changes there.
 
 All three sites, French included, get a Points figure in the stats bar and a Scoreboard button next to sign-in.

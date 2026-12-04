@@ -14,8 +14,8 @@ import { useUser } from './hooks/useUser.js';
 
 export default function App() {
   const auth = useUser();
-  const { settings, piles, setSettings, setPile, clearPiles, saveFailed, syncCount } = useProgress(auth.user);
-  const quiz = useQuiz({ settings, piles, setPile });
+  const { settings, piles, points, recordAnswer, setSettings, setPile, clearPiles, saveFailed, syncCount } = useProgress(auth.user);
+  const quiz = useQuiz({ settings, piles, setPile, onAnswer: recordAnswer });
 
   // When the account's piles replace the ones loaded from this browser, the deck may be out of date.
   useEffect(() => {
@@ -44,7 +44,7 @@ export default function App() {
     <main>
       <Header auth={auth} />
       <Settings settings={settings} onChange={changeSetting} />
-      <Stats session={quiz.session} piles={piles} saveFailed={saveFailed} onReset={resetProgress} />
+      <Stats session={quiz.session} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
       <FlashCard quiz={quiz} setPile={setPile} />
       <PilesPanel piles={piles} setPile={setPile} />
       <p className="foot">

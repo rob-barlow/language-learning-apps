@@ -1,8 +1,11 @@
-// The user's saved progress: their settings and their piles.
+// The user's saved progress: their settings, their piles and their points.
 //
 //   Signed out: kept in localStorage only.
 //   Signed in:  the account (languages-api) is the source of truth. localStorage keeps a copy, so
 //               the app still opens instantly and works if the network is down.
+//
+// Points: while signed out they add up in the browser. Once signed in, each answer is sent to the account
+// and the server's total is shown; the browser's own total is left alone (it is offered to the account later).
 //
 // This is the one place that knows where progress is stored; the quiz and the UI just read
 // `piles` and call `setPile`.
@@ -11,19 +14,22 @@ import { useEffect, useRef, useState } from 'react';
 import language from '@language';
 import { api, API_URL } from '../lib/api.js';
 import { DEFAULT_SETTINGS } from '../lib/constants.js';
+import { pointsFor } from '../lib/points.js';
 import { mergePiles, planSync, samePiles } from '../lib/sync.js';
 
-// What's saved: { settings, piles, owner }. `owner` is the account these piles were last synced
+// What's saved: { settings, piles, points, owner }. `points` is what was earned in this browser while signed out.
+// `owner` is the account these piles were last synced
 // with (null for anonymous progress); it stops one person's progress being offered to another
 // person's account on a shared browser.
 function load() {
-  const fresh = { settings: DEFAULT_SETTINGS, piles: {}, owner: null };
+  const fresh = { settings: DEFAULT_SETTINGS, piles: {}, points: 0, owner: null };
   try {
     const saved = JSON.parse(localStorage.getItem(language.storageKey));
     if (saved && saved.settings) {
       return {
         settings: { ...DEFAULT_SETTINGS, ...saved.settings },
         piles: saved.piles || {},
+        points: saved.points || 0,
         owner: saved.owner ?? null,
       };
     }
@@ -38,6 +44,7 @@ export function useProgress(user) {
   const [progress, setProgress] = useState(load);
   const [saveFailed, setSaveFailed] = useState(false);
   const [syncCount, setSyncCount] = useState(0); // goes up whenever the account's piles replace the local ones
+  const [accountPoints, setAccountPoints] = useState(null); // the account's total in this language; null until loaded
   const latest = useRef(progress);
   latest.current = progress;
 
@@ -101,6 +108,22 @@ export function useProgress(user) {
     };
   }, [user?.sub, useAccount]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // When someone signs in: load their points total. (Signed out: nothing to show from an account.)
+  useEffect(() => {
+    if (!useAccount) {
+      setAccountPoints(null);
+      return;
+    }
+    let cancelled = false;
+    enqueue(async () => {
+      const total = await api.getScore();
+      if (!cancelled) setAccountPoints(total);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.sub, useAccount]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const setSettings = settings => setProgress(p => ({ ...p, settings }));
 
   // pile = 'dont' | 'sometimes' | 'always', or null to take the verb out of every pile
@@ -114,6 +137,21 @@ export function useProgress(user) {
     if (useAccount) enqueue(() => (pile ? api.setPile(verb, pile) : api.removePile(verb)));
   }
 
+  // An answer was given (or marked correct afterwards). `card` is the question (see lib/card.js).
+  // Signed in: the server decides the points, so show our guess straight away and swap in its total when it replies.
+  function recordAnswer(card, correct, correction = false) {
+    const earned = pointsFor(card, correct);
+    if (!useAccount) {
+      if (earned) setProgress(p => ({ ...p, points: p.points + earned }));
+      return;
+    }
+    setAccountPoints(total => (total === null ? total : total + earned));
+    enqueue(async () => {
+      const { total } = await api.recordAnswer(card, correct, correction);
+      setAccountPoints(total);
+    });
+  }
+
   function clearPiles() {
     setProgress(p => ({ ...p, piles: {} }));
     if (useAccount) enqueue(() => api.clearPiles());
@@ -122,6 +160,8 @@ export function useProgress(user) {
   return {
     settings: progress.settings,
     piles: progress.piles,
+    points: useAccount ? accountPoints : progress.points, // null while the account's total is loading
+    recordAnswer,
     setSettings,
     setPile,
     clearPiles,

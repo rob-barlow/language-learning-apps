@@ -8,6 +8,7 @@
 //   session  { correct, total, streak } for this visit (not saved)
 //
 // Piles live in useProgress; this hook reads them and asks for changes through `setPile`.
+// Every answer is also reported through `onAnswer(card, correct, correction)` so points can be recorded.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import language from '@language';
@@ -20,7 +21,7 @@ const EMPTY_SESSION = { correct: 0, total: 0, streak: 0 };
 // A wrong answer comes round again after this many other cards.
 const REQUEUE_AFTER = 6;
 
-export function useQuiz({ settings, piles, setPile }) {
+export function useQuiz({ settings, piles, setPile, onAnswer }) {
   const deck = useRef([]); // mutable on purpose: it is bookkeeping, not something shown on screen
   const lastVerb = useRef(null);
   const cardCount = useRef(0);
@@ -64,6 +65,7 @@ export function useQuiz({ settings, piles, setPile }) {
   function answer(gradeResult) {
     const verb = card.v.verb;
     const correct = isCorrect(gradeResult);
+    onAnswer(card, correct);
 
     setOutcome({ grade: gradeResult, correct, prev: piles[verb] });
     setSession(s => ({
@@ -95,6 +97,7 @@ export function useQuiz({ settings, piles, setPile }) {
   function countAsCorrect() {
     if (!outcome || outcome.correct || outcome.grade === 'skip') return; // can't claim a card you gave up on
     const verb = card.v.verb;
+    onAnswer(card, true, true); // the earlier wrong answer stays in the log; this one earns the points
     setOutcome({ ...outcome, correct: true });
     setSession(s => ({ ...s, correct: s.correct + 1, streak: s.streak + 1 }));
     setPile(verb, outcome.prev ?? null); // back to where it was (or unsorted)
