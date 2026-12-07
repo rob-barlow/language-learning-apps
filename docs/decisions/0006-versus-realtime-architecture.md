@@ -1,6 +1,6 @@
 # 0006: 1v1 games run in a Durable Object, over WebSockets
 
-Status: proposed
+Status: accepted (built and deployed)
 
 ## Context
 A 1v1 race needs both players to see each other's progress within a fraction of a second, and needs one

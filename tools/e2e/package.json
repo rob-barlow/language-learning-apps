@@ -1,0 +1,13 @@
+{
+  "name": "e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser test for the 1v1 race: real browsers against the real API and Durable Object (kept apart so the app itself needs no test browser)",
+  "scripts": {
+    "test": "node versus-e2e.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

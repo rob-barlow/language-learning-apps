@@ -1,6 +1,6 @@
 # Spec: 1v1 verb race
 
-Status: **draft, owner's answers included; awaiting final approval**. Nothing is built.
+Status: **built and deployed** (all seven steps). Later ideas are listed at the end.
 Decisions this rests on: [0006](../decisions/0006-versus-realtime-architecture.md) architecture,
 [0007](../decisions/0007-versus-rules-and-trust.md) rules and trust.
 
@@ -169,10 +169,10 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 - `cardFromRank`: `node --test`.
 - Durable Object: a script `scripts/play-test.mjs` runs against `wrangler dev` with two WebSocket clients (using the
   dev-only `ws` package, which can send a cookie) and plays out whole matches. It is run by hand, not in `npm test`.
-- Browser (built in step 5): Playwright in Edge against the **real** API and Durable Object (`wrangler dev`), with
-  only the sign-in service faked, and real builds of all three sites. Several browser contexts play at once.
-  Playwright with two browser contexts against the local stack (auth 8787, API 8789, one site), covering
-  a win by +5, a win on time, sudden death, a refresh mid-match, and a third person turned away.
+- Browser: `tools/e2e/` (see its README). Playwright in Edge against the **real** API and Durable Object
+  (`wrangler dev`), with only the sign-in service faked, and real builds of all three sites. Several browser contexts
+  play at once (73 checks, about two minutes): a win by +5, a win on time, sudden death, a refresh mid-match, a third
+  person turned away, the wrong language's site, names, dark mode and phone width. Run it with `cd tools/e2e && npm test`.
 
 ## Build order (one concern per commit)
 1. `rules.js` and its tests.
@@ -197,7 +197,7 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
    The browser test (73 checks) covers a win by 5, wrong answers, a reload in the middle, a win on time, sudden death,
    dark mode, reduced motion and a phone-sized screen.
 7. Deploy: migrate D1, deploy the API (this creates the Durable Object class), then the three sites; try a real match
-   from two devices.
+   from two devices. **Done**: the owner ran it and a real match works.
 
 ## Later (not in this spec)
 Conjugation and English-to-language questions; random-opponent queue; guests; players on different languages;

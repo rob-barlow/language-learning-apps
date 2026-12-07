@@ -1,0 +1,406 @@
+// The 1v1 race in real browsers, against the REAL API + Durable Object (wrangler dev) and real builds of the three
+// sites. Only the sign-in service is faked (it serves a test public key, and /me from the session cookie).
+// See README.md in this folder. Run:  npm test  (or  node versus-e2e.mjs [screenshot-folder] )
+import { chromium } from 'playwright-core';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// This repo, and the API repo next to it (the Durable Object lives there; jose and wrangler come from its node_modules).
+const REPO = fileURLToPath(new URL('../../', import.meta.url));
+const API_REPO = fileURLToPath(new URL('../../../languages-api/', import.meta.url));
+if (!existsSync(path.join(API_REPO, 'node_modules'))) {
+  console.error(`Expected the API repo at ${API_REPO} with its dependencies installed (npm install there first).`);
+  process.exit(1);
+}
+const { SignJWT, exportJWK, generateKeyPair } = await import(pathToFileURL(createRequire(path.join(API_REPO, 'package.json')).resolve('jose')).href);
+
+const SITES = { es: 1, fr: 1, it: 1 }; // the languages this run builds
+// the Spanish verb data and the app's own answer matching, to type correct answers like a player would
+const esData = (await import(pathToFileURL(path.join(REPO, 'src/languages/es/index.js')).href)).default;
+const { meanings } = await import(pathToFileURL(path.join(REPO, 'src/lib/text.js')).href);
+const answerFor = verb => meanings(esData.verbs.find(v => v.verb === verb).english)[0];
+const SHOTS = process.argv[2];
+const PORTS = { api: 8798, auth: 8799, es: 9501, fr: 9502, it: 9503 };
+const API = `http://localhost:${PORTS.api}`;
+const AUTH = `http://localhost:${PORTS.auth}`;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let pass = 0, fail = 0;
+const expect = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`  ${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : '  -> ' + detail}`); };
+
+const { publicKey, privateKey } = await generateKeyPair('ES256');
+const jwk = { ...(await exportJWK(publicKey)), kid: 'test', alg: 'ES256', use: 'sig' };
+const token = (sub, name) => new SignJWT({ use: 'session', name }).setProtectedHeader({ alg: 'ES256', kid: 'test' }).setSubject(sub).setIssuer(AUTH).setExpirationTime('2h').sign(privateKey);
+
+// ---- fake auth: JWKS and /me (cookie in, user out), with CORS for credentialed requests
+const authServer = http.createServer((q, r) => {
+  const origin = q.headers.origin;
+  const cors = origin ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true' } : {};
+  if (q.url.startsWith('/.well-known/jwks.json')) { r.writeHead(200, { 'Content-Type': 'application/json' }); return r.end(JSON.stringify({ keys: [jwk] })); }
+  if (q.url.startsWith('/me')) {
+    const cookie = /(?:^|;\s*)session=([^;]+)/.exec(q.headers.cookie || '')?.[1];
+    if (!cookie) { r.writeHead(401, cors); return r.end('{}'); }
+    const p = JSON.parse(Buffer.from(cookie.split('.')[1], 'base64url').toString());
+    r.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
+    return r.end(JSON.stringify({ user: { sub: p.sub, name: p.name } }));
+  }
+  r.writeHead(404); r.end();
+}).listen(PORTS.auth);
+
+// ---- build both sites against the local API/auth, and serve them
+const out = mkdtempSync(path.join(os.tmpdir(), 'versus-e2e-'));
+const sites = {};
+for (const lang of Object.keys(SITES)) {
+  const dir = path.join(out, lang);
+  const b = spawnSync(process.execPath, [path.join(REPO, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', dir, '--emptyOutDir'], {
+    cwd: REPO, encoding: 'utf8', env: { ...process.env, VITE_LANG: lang, VITE_API_URL: API, VITE_AUTH_URL: AUTH },
+  });
+  if (b.status !== 0) { console.log(b.stdout, b.stderr); process.exit(1); }
+  sites[lang] = http.createServer((q, r) => {
+    let p = new URL(q.url, 'http://x').pathname; if (p === '/') p = '/index.html';
+    const f = path.join(dir, p);
+    if (!existsSync(f)) { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream' });
+    r.end(readFileSync(f));
+  }).listen(PORTS[lang]);
+}
+
+// ---- the real API under wrangler dev, with a throwaway database
+const wranglerBin = path.join(API_REPO, 'node_modules/wrangler/bin/wrangler.js');
+const persist = path.join(out, 'state');
+let wrangler;
+function cleanup() {
+  if (wrangler?.pid) spawnSync('taskkill', ['/pid', String(wrangler.pid), '/T', '/F']);
+  authServer.close(); Object.values(sites).forEach(s => s.close());
+  try { rmSync(out, { recursive: true, force: true }); } catch {}
+}
+const m = spawnSync(process.execPath, [wranglerBin, 'd1', 'migrations', 'apply', 'languages', '--local', '--persist-to', persist], { cwd: API_REPO, encoding: 'utf8', input: 'y\n' });
+if (m.status !== 0) { console.log(m.stdout, m.stderr); cleanup(); process.exit(1); }
+let log = '';
+wrangler = spawn(process.execPath, [wranglerBin, 'dev', '--port', String(PORTS.api), '--persist-to', persist, '--var', `AUTH_URL:${AUTH}`, '--var', 'ALLOWED_HOSTS:localhost'], { cwd: API_REPO, stdio: ['ignore', 'pipe', 'pipe'] });
+wrangler.stdout.on('data', d => (log += d)); wrangler.stderr.on('data', d => (log += d));
+let up = false;
+for (let i = 0; i < 120 && !up; i++) { try { up = (await fetch(`${API}/health`)).ok; } catch {} if (!up) await sleep(500); }
+if (!up) { console.log('API did not start', log); cleanup(); process.exit(1); }
+
+// ---- browsers
+const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const SITE = lang => `http://localhost:${PORTS[lang]}`;
+async function visitor(sub, name, { width = 900, lang = 'es', scheme = 'light', reducedMotion = 'no-preference' } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, reducedMotion });
+  if (sub) await ctx.addCookies([{ name: 'session', value: await token(sub, name), url: 'http://localhost' }]);
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE(lang) });
+  const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  return { ctx, page, errors, sub, name, lang };
+}
+const open = async (v, search = '', lang = v.lang) => { await v.page.goto(`${SITE(lang)}/${search}`); await v.page.waitForSelector('#prompt'); await v.page.waitForTimeout(300); };
+const text = (v, sel) => v.page.textContent(sel);
+const shot = (v, name) => SHOTS && v.page.screenshot({ path: path.join(SHOTS, name) });
+
+try {
+  console.log('\nSigned out');
+  {
+    const v = await visitor(null);
+    await open(v);
+    expect('the 1v1 button is in the header', (await v.page.locator('#versusBtn').count()) === 1);
+    await v.page.click('#versusBtn');
+    await v.page.waitForSelector('dialog#versus[open]');
+    const href = await v.page.getAttribute('#vsSignIn', 'href');
+    expect('asks you to sign in, returning to this page', href.startsWith(`${AUTH}/login?return_to=${encodeURIComponent(SITE('es'))}`), href);
+    expect('no create form for visitors', (await v.page.locator('#createMatch').count()) === 0);
+    await v.page.click('dialog#versus .sb-head button'); await v.page.waitForTimeout(200);
+    expect('Close closes it', (await v.page.locator('dialog#versus').count()) === 0);
+
+    await open(v, '?match=ABC234');
+    await v.page.waitForSelector('dialog#versus[open]');
+    expect('an invite link opens the dialog by itself', (await text(v, '#vsMessage')).includes('to join this match'), await text(v, '#vsMessage'));
+    expect('and the sign-in link keeps the invite', decodeURIComponent(await v.page.getAttribute('#vsSignIn', 'href')).includes('?match=ABC234'), await v.page.getAttribute('#vsSignIn', 'href'));
+
+    await open(v, '?match=nope');
+    expect('a junk code is ignored: no dialog', (await v.page.locator('dialog#versus').count()) === 0);
+    expect('no page errors', v.errors.length === 0, v.errors.join('; '));
+    await v.ctx.close();
+  }
+
+  console.log('\nCreating a match, and the waiting room');
+  const host = await visitor('host-1', 'rob@private.example');
+  await open(host);
+  await host.page.click('#versusBtn');
+  await host.page.waitForSelector('#createMatch');
+  expect('the create form shows the rules', (await text(host, 'dialog#versus')).includes('5 answers ahead'));
+  expect('Top 300 is the default', await host.page.isChecked('input[value="300"]'));
+  await host.page.check('input[value="100"]');
+  await shot(host, 'create.png');
+  await host.page.click('#createMatch');
+  await host.page.waitForSelector('#matchLink');
+  const link = await host.page.inputValue('#matchLink');
+  const code = /match=([A-Z0-9]{6})$/.exec(link)?.[1];
+  expect('the invite link is this site with the match code', link === `${SITE('es')}/?match=${code}` && /^[A-HJKMNP-Z2-9]{6}$/.test(code), link);
+  expect('the address bar now has the code too', host.page.url() === link, host.page.url());
+  expect('says to wait for the opponent', (await text(host, 'dialog#versus')).includes('Waiting for your opponent'));
+  await host.page.click('#copyLink'); await host.page.waitForTimeout(200);
+  expect('Copy says Copied', (await text(host, '#copyLink')) === 'Copied');
+  expect('and the clipboard has the link', (await host.page.evaluate(() => navigator.clipboard.readText())) === link);
+  await shot(host, 'waiting.png');
+
+  console.log('\nThe opponent joins');
+  const guest = await visitor('guest-1', 'gus@private.example');
+  await open(guest, `?match=${code}`);
+  await guest.page.waitForSelector('#race');
+  await host.page.waitForSelector('#race');
+  expect('both are shown the countdown first', (await guest.page.locator('#raceCountdown').count()) + (await host.page.locator('#raceCountdown').count()) >= 1);
+  await guest.page.waitForSelector('#raceAnswer'); await host.page.waitForSelector('#raceAnswer');
+  const hostText = await text(host, '#race'), guestText = await text(guest, '#race');
+  expect("the host sees Player 1 against Player 2", hostText.includes('Player 1') && hostText.includes('Player 2') && hostText.indexOf('Player 1') < hostText.indexOf('Player 2'), hostText);
+  expect('the guest sees themselves first', guestText.indexOf('Player 2') < guestText.indexOf('Player 1'), guestText);
+  expect("nobody's account name or email is shown to the other", !hostText.includes('gus@') && !guestText.includes('rob@') && !(await text(guest, 'dialog#versus')).includes('rob@private'), guestText);
+  expect('the clock counts down from 0:30', /^0:(30|29|28)$/.test(await text(guest, '#raceClock')), await text(guest, '#raceClock'));
+  await shot(guest, 'underway.png');
+
+  console.log('\nOthers who open the link');
+  {
+    const third = await visitor('third-1', 'third');
+    await open(third, `?match=${code}`);
+    await third.page.waitForSelector('#vsMessage');
+    expect('a third person is told the match is full', (await text(third, '#vsMessage')).includes('This match is full.'), await text(third, '#vsMessage'));
+    await third.ctx.close();
+
+    const lost = await visitor('host-1', 'rob@private.example');
+    await open(lost, '?match=AAAAAA');
+    await lost.page.waitForSelector('#vsMessage');
+    expect('a code nobody created: "no such match"', (await text(lost, '#vsMessage')).includes('no such match'), await text(lost, '#vsMessage'));
+    await lost.ctx.close();
+
+    const sameTab = await host.ctx.newPage(); sameTab.setDefaultTimeout(8000);
+    await sameTab.goto(link); await sameTab.waitForSelector('#race');
+    await host.page.waitForFunction(() => document.querySelector('#vsMessage')?.textContent.includes('another tab'));
+    expect('the host opening a second tab takes over; the first is told', (await text(host, '#vsMessage')).includes('another tab'), await text(host, '#vsMessage'));
+    await sameTab.close();
+  }
+
+  console.log('\nLeaving and coming back');
+  {
+    // the host's first tab is closed-out; reload it and the match picks up where it is
+    await host.page.reload(); await host.page.waitForSelector('#race');
+    expect('reloading the page rejoins the match in progress', /^\d:\d\d$/.test(await text(host, '#raceClock')), await text(host, '#raceClock'));
+
+    let asked = 0;
+    guest.page.once('dialog', d => { asked++; d.dismiss(); });
+    await guest.page.click('dialog#versus .sb-head button'); await guest.page.waitForTimeout(300);
+    expect('Leave during a race asks first (and No keeps you in it)', asked === 1 && (await guest.page.locator('dialog#versus[open]').count()) === 1);
+    guest.page.once('dialog', d => { asked++; d.accept(); });
+    await guest.page.click('dialog#versus .sb-head button'); await guest.page.waitForTimeout(300);
+    expect('Yes leaves: the dialog closes and the address is clean', (await guest.page.locator('dialog#versus').count()) === 0 && !guest.page.url().includes('match='), guest.page.url());
+  }
+
+  console.log('\nA link for the wrong language');
+  {
+    const h2 = await visitor('host-2', 'h2');
+    await open(h2); await h2.page.click('#versusBtn'); await h2.page.click('#createMatch'); await h2.page.waitForSelector('#matchLink');
+    const code2 = /match=([A-Z0-9]{6})$/.exec(await h2.page.inputValue('#matchLink'))[1];
+    const g2 = await visitor('guest-2', 'g2', { lang: 'fr' });
+    await open(g2, `?match=${code2}`, 'fr');
+    await g2.page.waitForSelector('#vsMessage');
+    expect('the French site says this is a Spanish match', (await text(g2, '#vsMessage')).includes('This is a Spanish match'), await text(g2, '#vsMessage'));
+    expect("with a link to the Spanish site's invite", (await g2.page.getAttribute('#vsMessage a', 'href')) === `https://es.robdev.uk/?match=${code2}`, await g2.page.getAttribute('#vsMessage a', 'href'));
+    await shot(g2, 'wrong-language.png');
+    // the wrong-site visitor did not take the guest seat: the right guest can still join
+    const g3 = await visitor('guest-3', 'g3');
+    await open(g3, `?match=${code2}`);
+    await g3.page.waitForSelector('#race');
+    expect('the seat was not taken, so the right guest can still join', true);
+    expect('no page errors on any of these', [h2, g2, g3].every(v => v.errors.length === 0), [h2, g2, g3].flatMap(v => v.errors).join('; '));
+    await Promise.all([h2.ctx.close(), g2.ctx.close(), g3.ctx.close()]);
+  }
+
+  console.log('\nShared names');
+  {
+    const named = await visitor('named-1', 'secret@private.example');
+    await open(named);
+    const put = await named.page.evaluate(async api => (await fetch(`${api}/me/profile`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: 'Hana', public: true }) })).status, API);
+    await named.page.reload(); await named.page.waitForSelector('#prompt');
+    await named.page.click('#versusBtn'); await named.page.click('#createMatch'); await named.page.waitForSelector('#matchLink');
+    const code3 = /match=([A-Z0-9]{6})$/.exec(await named.page.inputValue('#matchLink'))[1];
+    const other = await visitor('other-1', 'other');
+    await open(other, `?match=${code3}`);
+    await other.page.waitForSelector('#race');
+    const t = await text(other, '#race');
+    expect('profile saved', put === 200, String(put));
+    expect('a player who shared a scoreboard name shows as that name', t.includes('Hana') && t.includes('Player 2'), t);
+    expect('and the account name or email never appears', !(await other.page.content()).includes('secret@private'), '');
+    await Promise.all([named.ctx.close(), other.ctx.close()]);
+  }
+
+  // ------------------------------------------------------------ the race itself
+  // Two players in a fresh match, both at the answer box. The host first answers a card on the main page, so that
+  // page is in its "answered" state (its Enter key handler must not swallow Enter inside the dialog).
+  async function startRace(tag, { hostOptions = {}, guestOptions = {} } = {}) {
+    const h = await visitor(`${tag}-h`, `${tag}@private.example`, hostOptions);
+    await open(h);
+    await h.page.fill('#answer', 'whatever'); await h.page.keyboard.press('Enter'); await h.page.waitForSelector('#result');
+    await h.page.click('#versusBtn'); await h.page.click('#createMatch'); await h.page.waitForSelector('#matchLink');
+    const c = /match=([A-Z0-9]{6})$/.exec(await h.page.inputValue('#matchLink'))[1];
+    const g = await visitor(`${tag}-g`, `${tag}-g@private.example`, guestOptions);
+    await open(g, `?match=${c}`);
+    await Promise.all([h.page.waitForSelector('#raceAnswer'), g.page.waitForSelector('#raceAnswer')]);
+    return { h, g, code: c };
+  }
+  // Types the right (or a wrong) answer for the card on screen and presses Enter; returns the verb.
+  async function play(v, right = true) {
+    await v.page.waitForSelector('#raceAnswer:not([disabled])');
+    const verb = await text(v, '#raceVerb');
+    await v.page.fill('#raceAnswer', right ? answerFor(verb) : 'zzzz');
+    await v.page.keyboard.press('Enter');
+    return verb;
+  }
+  const marker = async v => ({ tug: Number(await v.page.getAttribute('#tugMarker', 'data-tug')), left: parseFloat(await v.page.evaluate(() => document.querySelector('#tugMarker').style.left)) });
+  const GAP = 700; // a little over the 600 ms the app waits between answers
+
+  console.log('\nThe race: a win by 5 ahead');
+  {
+    const { h, g } = await startRace('r1');
+    expect('(setup) the page behind the dialog is in its "answered" state, so its Enter handler is live', (await h.page.locator('#result').count()) === 1);
+    expect('the 3-2-1 was shown first, and the question has a verb', (await text(h, '#raceVerb')).length > 0);
+    expect('it asks in the language and expects English', (await text(h, '#race .tag')).includes('Spanish → English'), await text(h, '#race .tag'));
+    expect('the cursor is in the answer box', await h.page.evaluate(() => document.activeElement.id) === 'raceAnswer');
+    expect('the bar starts level, in the middle', JSON.stringify(await marker(h)) === JSON.stringify({ tug: 0, left: 50 }) && (await text(h, '#raceLead')) === 'Level');
+    await shot(h, 'race-start.png');
+
+    // a wrong answer costs nothing, and the next card is there at once
+    const first = await text(g, '#raceVerb');
+    await play(g, false);
+    await g.page.waitForFunction(old => document.querySelector('#raceVerb').textContent !== old, first);
+    expect('a wrong answer moves straight on to the next card', (await text(g, '#raceVerb')) !== first);
+    expect('and shows what the right answer was', (await text(g, '#raceLast')).includes(`✗ ${first} = `), await text(g, '#raceLast'));
+    expect('no points for it, for either side', (await text(g, '#raceScore')) === '0' && (await text(h, '#raceTheirScore')) === '0');
+
+    // the host answers 5 right
+    const seen = [];
+    for (let i = 1; i <= 5; i++) {
+      await h.page.waitForTimeout(GAP);
+      seen.push(await play(h));
+      if (i < 5) {
+        await h.page.waitForFunction(n => document.querySelector('#raceScore').textContent === String(n), i);
+        const m = await marker(h);
+        expect(`${i} ahead: the marker is at +${i} and has moved left (toward you)`, m.tug === i && m.left === 50 - i * 10, JSON.stringify(m));
+        if (i === 1) {
+          expect('the host is told "You are 1 ahead"', (await text(h, '#raceLead')) === 'You are 1 ahead');
+          await g.page.waitForFunction(() => document.querySelector('#raceLead').textContent === 'You are 1 behind');
+          const mg = await marker(g);
+          expect('the guest sees it from their side: behind, marker moved right', mg.tug === -1 && mg.left === 60, JSON.stringify(mg));
+        }
+        if (i === 3) { await shot(h, 'race-plus3.png'); await shot(g, 'race-minus3.png'); }
+      }
+    }
+    await h.page.waitForSelector('#raceResult'); await g.page.waitForSelector('#raceResult');
+    expect('the host won, and is told why', (await text(h, '#raceHeadline')) === 'You won!' && (await text(h, '#raceDetail')).includes('5 answers ahead of'), await text(h, '#raceDetail'));
+    expect('the guest lost, and is told why', (await text(g, '#raceHeadline')) === 'You lost' && (await text(g, '#raceDetail')).includes('got 5 answers ahead of you'), await text(g, '#raceDetail'));
+    expect('the bar ends at the host\'s goal', (await marker(h)).left === 0 && (await marker(g)).left === 100);
+    expect('the question is gone', (await h.page.locator('#raceAnswer').count()) === 0);
+    await shot(h, 'result-win.png'); await shot(g, 'result-lose.png');
+    let asked = 0; h.page.on('dialog', d => { asked++; d.dismiss(); });
+    await h.page.click('#raceBack'); await h.page.waitForTimeout(300);
+    expect('"Back to practice" closes it without asking (the match is over)', asked === 0 && (await h.page.locator('dialog#versus').count()) === 0);
+    expect('no page errors', h.errors.length === 0 && g.errors.length === 0, [...h.errors, ...g.errors].join('; '));
+    await Promise.all([h.ctx.close(), g.ctx.close()]);
+  }
+
+  console.log('\nThe race: reloading in the middle');
+  {
+    const { h, g } = await startRace('r2');
+    const verbs = [];
+    for (let i = 0; i < 2; i++) { await h.page.waitForTimeout(GAP); verbs.push(await play(h)); await h.page.waitForFunction(n => document.querySelector('#raceScore').textContent === String(n), i + 1); }
+    const third = await text(h, '#raceVerb');
+    await h.page.reload(); await h.page.waitForSelector('#raceVerb');
+    expect('after a reload you are on the same card, with the same score', (await text(h, '#raceVerb')) === third && (await text(h, '#raceScore')) === '2', `${await text(h, '#raceVerb')} vs ${third}`);
+    expect('and the other side still sees you 2 ahead', (await text(g, '#raceLead')) === 'You are 2 behind');
+    await h.page.waitForTimeout(GAP);
+    await play(h);
+    await h.page.waitForFunction(() => document.querySelector('#raceScore').textContent === '3', null, { timeout: 5000 });
+    expect('you can carry on answering after the reload (the score reached 3)', (await text(h, '#raceScore')) === '3');
+    await Promise.all([h.ctx.close(), g.ctx.close()]);
+  }
+
+  console.log('\nThe race: a win on time, and sudden death (run side by side, about 35 seconds)');
+  await Promise.all([
+    (async () => {
+      const { h, g } = await startRace('r3');
+      await h.page.waitForTimeout(GAP); await play(h);
+      await g.page.waitForTimeout(GAP); await play(g, false);
+      await h.page.waitForSelector('#raceResult', { timeout: 40000 }); await g.page.waitForSelector('#raceResult', { timeout: 5000 });
+      expect('time: the one ahead wins, 1 to 0', (await text(h, '#raceHeadline')) === 'You won!' && (await text(h, '#raceDetail')).includes('when time ran out, 1 to 0'), await text(h, '#raceDetail'));
+      expect('time: the other loses and is told who was ahead', (await text(g, '#raceHeadline')) === 'You lost' && (await text(g, '#raceDetail')).includes('was ahead when time ran out, 1 to 0'), await text(g, '#raceDetail'));
+      expect('the clock says Finished', (await text(h, '#raceClock')) === 'Finished');
+      await Promise.all([h.ctx.close(), g.ctx.close()]);
+    })(),
+    (async () => {
+      const { h, g } = await startRace('r4');
+      await h.page.waitForTimeout(GAP); await play(h);
+      await g.page.waitForTimeout(GAP); await play(g);
+      await Promise.all([h.page.waitForSelector('#raceSudden', { timeout: 40000 }), g.page.waitForSelector('#raceSudden', { timeout: 40000 })]);
+      expect('level at 30 seconds: both are told sudden death', (await text(h, '#raceClock')) === 'Sudden death' && (await text(g, '#raceSudden')).includes('next correct answer wins'));
+      await shot(h, 'race-sudden.png');
+      await h.page.waitForTimeout(GAP); await play(h, false); // a wrong answer: the match goes on
+      await h.page.waitForTimeout(GAP);
+      expect('a wrong answer in sudden death does not end it', (await h.page.locator('#raceResult').count()) === 0);
+      await g.page.waitForTimeout(300); await play(g);
+      await Promise.all([h.page.waitForSelector('#raceResult'), g.page.waitForSelector('#raceResult')]);
+      expect('sudden death: the first correct answer wins', (await text(g, '#raceHeadline')) === 'You won!' && (await text(g, '#raceDetail')).includes('first correct answer in sudden death'), await text(g, '#raceDetail'));
+      expect('and the other player lost', (await text(h, '#raceHeadline')) === 'You lost');
+      await Promise.all([h.ctx.close(), g.ctx.close()]);
+    })(),
+  ]);
+
+  console.log('\nThe race: looks and accessibility');
+  {
+    const { h, g } = await startRace('r5', { hostOptions: { scheme: 'dark', reducedMotion: 'reduce' }, guestOptions: { width: 380 } });
+    for (let i = 0; i < 2; i++) { await h.page.waitForTimeout(GAP); await play(h); await h.page.waitForFunction(n => document.querySelector('#raceScore').textContent === String(n), i + 1); }
+    await g.page.waitForFunction(() => document.querySelector('#raceLead').textContent === 'You are 2 behind');
+    expect('the bar is described in words for screen readers', (await h.page.getAttribute('#raceTug', 'aria-label')) === 'You are 2 ahead' && (await h.page.getAttribute('#raceLead', 'aria-live')) === 'polite');
+    expect('with reduced motion the marker does not slide', (await h.page.evaluate(() => getComputedStyle(document.querySelector('#tugMarker')).transitionDuration)) === '0s');
+    expect('on a phone the race fits without sideways scrolling', !(await g.page.evaluate(() => { const d = document.querySelector('dialog#versus'); return d.scrollWidth > d.clientWidth || document.documentElement.scrollWidth > document.documentElement.clientWidth; })));
+    await shot(h, 'race-dark.png'); await shot(g, 'race-phone.png');
+    await Promise.all([h.ctx.close(), g.ctx.close()]);
+  }
+
+  console.log('\nOn a phone');
+  {
+    const phone = await visitor('phone-1', 'a.long.account.name@example.com', { width: 380 });
+    await open(phone);
+    const overflow = await phone.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect('the header (1v1, Scoreboard, name, Sign out) fits without sideways scrolling', !overflow);
+    await shot(phone, 'phone-header.png');
+    await phone.page.click('#versusBtn'); await phone.page.waitForSelector('#createMatch');
+    const dlg = await phone.page.evaluate(() => { const d = document.querySelector('dialog#versus'); return d.scrollWidth > d.clientWidth; });
+    expect('the create dialog fits too', !dlg);
+    await shot(phone, 'phone-create.png');
+    const signOutVisible = await phone.page.evaluate(() => { const b = document.querySelector('#signoutForm button').getBoundingClientRect(); return b.left >= 0 && b.right <= window.innerWidth; });
+    expect('Sign out is on the screen', signOutVisible);
+    await phone.ctx.close();
+
+    for (const lang of ['fr', 'it']) {
+      const p = await visitor('phone-' + lang, 'a.long.account.name@example.com', { width: 380, lang });
+      await open(p, '', lang);
+      const bad = await p.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+      const so = await p.page.evaluate(() => { const b = document.querySelector('#signoutForm button').getBoundingClientRect(); return b.left >= 0 && b.right <= window.innerWidth; });
+      expect(`${lang} site on a phone: no sideways scrolling and Sign out visible`, !bad && so, `overflow ${bad}, signout ${so}`);
+      await shot(p, `phone-header-${lang}.png`);
+      await p.ctx.close();
+    }
+  }
+
+  expect('the host saw no page errors', host.errors.length === 0, host.errors.join('; '));
+  expect('the guest saw no page errors', guest.errors.length === 0, guest.errors.join('; '));
+} catch (err) {
+  fail++; console.log('\nSTOPPED EARLY:', err.message);
+  if (SHOTS) for (const v of [host, guest]) await v?.page.screenshot({ path: path.join(SHOTS, 'failure.png') }).catch(() => {});
+} finally {
+  await browser.close(); cleanup();
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+}

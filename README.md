@@ -108,6 +108,7 @@ src/
   style.css           styles (light/dark)
 test/                 unit tests (npm test): the logic, the sync rules, and every language's data
 tools/verb-data/      generates the Italian and Spanish verb data (needs Python, see its README)
+tools/e2e/            browser test of the 1v1 race against the real API (see its README; not part of npm test)
 vite.config.js
 ```
 

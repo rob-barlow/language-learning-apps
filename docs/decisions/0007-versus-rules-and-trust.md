@@ -1,6 +1,6 @@
 # 0007: 1v1 rules, and how much we trust the browser
 
-Status: proposed
+Status: accepted (built and deployed; revisit the trust rule if strangers start playing)
 
 ## Decision
 **Rules**

@@ -16,4 +16,4 @@
 | Spec | Status |
 |---|---|
 | [scoreboard](specs/scoreboard.md) | Approved; built and deployed, including the per-card daily cap |
-| [versus-game](specs/versus-game.md) | Draft with the owner's answers in; awaiting final approval, nothing built |
+| [versus-game](specs/versus-game.md) | Built and deployed |
