@@ -15,8 +15,10 @@ Points are earned per correct answer:
 - A wrong answer, "I don't know" and skipping earn **0**. There is **no penalty** (points never go down).
 - "Count as correct" (the user overrides the marking) earns the points the answer would have earned.
 - The scoreboard has two periods: **all-time** and **weekly**.
-- A cap on how many times the same card pays per day is wanted, but is built **last, in its own commit**, so it is
-  easy to review and revert. Until then every correct answer pays in full.
+- **Per-card daily cap.** Within one UTC day, the same card (verb + mode + direction + tense) pays full points for
+  its first **3** correct answers and **10%** after that (100 becomes 10, 150 becomes 15). The server counts from the
+  answers log. It was built last, in its own commit, so it is easy to review and revert. Reverting it only changes
+  future answers: the log stores the points actually awarded, so existing totals and `rebuild-scores.sql` stay right.
 
 ## Why
 Simple numbers a player can predict. English → language is harder, so it pays 50% more. Never subtracting points

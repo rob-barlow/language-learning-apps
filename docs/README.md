@@ -13,4 +13,4 @@
 
 | Spec | Status |
 |---|---|
-| [scoreboard](specs/scoreboard.md) | Approved; steps 1-6 built, deploy and daily cap to do |
+| [scoreboard](specs/scoreboard.md) | Approved; steps 1-7 built and deployed, daily cap built and awaiting deploy |

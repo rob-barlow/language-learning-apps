@@ -1,7 +1,7 @@
 # Spec: points and scoreboard
 
-Status: **approved**. Steps 1-6 are built (API, points, import prompt, scoreboard panel); step 7 (deploy) and
-step 8 (per-card daily cap) remain.
+Status: **approved**. Steps 1-7 are built and deployed (API, points, import prompt, scoreboard panel); step 8
+(per-card daily cap) is built in the API and awaits deploy.
 Decisions this rests on: [0001](../decisions/0001-scoring-rules.md) scoring, [0002](../decisions/0002-answer-event-log.md)
 event log, [0003](../decisions/0003-opt-in-display-names.md) display names, [0004](../decisions/0004-anti-cheating.md)
 anti-cheating, [0005](../decisions/0005-mastery-algorithm-parked.md) piles unchanged.
@@ -118,8 +118,9 @@ State, in the saved progress object (`useProgress`): add `points` (running local
 the same `owner` rules as piles so a different account on a shared computer never inherits someone else's points.
 
 - **Signed out:** each answer adds to local `points` using `src/lib/points.js`. The stats bar shows it.
-- **Signed in:** each answer is `POST`ed (through the existing serialized request queue). The stats bar adds the
-  expected points straight away, then shows the `total` the server returns, so the figure is always the server's.
+- **Signed in:** each answer is `POST`ed (through the existing serialized request queue). The stats bar shows the
+  `total` the server returns and makes no guess in between (the server's per-card daily cap changes what an answer
+  is worth), so the figure is always the server's and updates a moment after each answer.
   The browser's own total is left untouched while signed in, so step 5 can still offer it to the account.
   "Reset progress" resets the piles only; points never go down. A failed POST is dropped (best effort, see open
   question 5) and the next response corrects the figure.

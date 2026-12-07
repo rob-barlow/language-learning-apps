@@ -154,14 +154,14 @@ export function useProgress(user) {
   }
 
   // An answer was given (or marked correct afterwards). `card` is the question (see lib/card.js).
-  // Signed in: the server decides the points, so show our guess straight away and swap in its total when it replies.
+  // Signed in: the server alone decides the points (it caps how often one card pays each day), so the total
+  // shown is whatever it replies with; we don't guess.
   function recordAnswer(card, correct, correction = false) {
-    const earned = pointsFor(card, correct);
     if (!useAccount) {
+      const earned = pointsFor(card, correct);
       if (earned) setProgress(p => ({ ...p, points: p.points + earned }));
       return;
     }
-    setAccountPoints(total => (total === null ? total : total + earned));
     enqueue(async () => {
       const { total } = await api.recordAnswer(card, correct, correction);
       setAccountPoints(total);
