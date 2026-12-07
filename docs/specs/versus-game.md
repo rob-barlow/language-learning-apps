@@ -107,7 +107,11 @@ CREATE TABLE games (
 CREATE INDEX games_host ON games (host_sub, created_at);
 CREATE INDEX games_guest ON games (guest_sub, created_at);
 ```
-The row is written when the match is created (`open`) and completed when it ends. There is **no limit on how many
+The row is written when the match is created (`open`) and completed when it ends. A match is identified by
+`(code, created_at)` (a unique index): the Durable Object keeps both, so it never needs a database id. The players
+are told the result first and the row is written after; if that write fails it is logged and tried once more when the
+match is cleaned up a minute later, and writing twice is harmless. A match nobody joined is marked `expired` after
+10 minutes. Whoever opens the socket gets a `users` row if they lack one, because the finished row points at it. There is **no limit on how many
 matches a host can create** (owner's choice); creating needs a signed-in session and the Origin check. Nothing reads
 the table yet; it is there so results history, a wins board or ratings can be added later without losing past games.
 
@@ -167,6 +171,7 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 2. Durable Object, WebSocket route, Origin and cookie checks, wrangler binding and migration, a first version of the
    create endpoint (no database yet, so a match can be played), and the play-test script. **Done.**
 3. `games` migration; the create endpoint writes the row, the Durable Object completes it when the match ends.
+   **Done.**
 4. Browser side: `match.js`, `useMatch.js`, `cardFromRank` and tests.
 5. Create dialog, waiting room and `?match=` links.
 6. Race screen, tug of war and result; two-browser Playwright run.
