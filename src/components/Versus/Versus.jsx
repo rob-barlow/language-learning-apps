@@ -44,7 +44,14 @@ export default function Versus({ auth, code, onCode, onClose }) {
     >
       <div className="sb-head">
         <h2>1v1 race</h2>
-        <button type="button" className="ghost" onClick={leave}>{code ? 'Leave' : 'Close'}</button>
+        {/* "Leave" while a race is on (it forfeits it); once it is over, or before it starts, a plain cross. */}
+        {code && busy ? (
+          <button type="button" className="ghost" onClick={leave}>Leave</button>
+        ) : code ? (
+          <button type="button" className="ghost cross" onClick={leave} aria-label="Close" title="Close">✕</button>
+        ) : (
+          <button type="button" className="ghost" onClick={leave}>Close</button>
+        )}
       </div>
       {body}
     </dialog>

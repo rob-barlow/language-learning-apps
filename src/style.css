@@ -24,7 +24,7 @@ button{font:inherit;padding:11px 18px;border-radius:10px;border:0;background:var
 @media (prefers-color-scheme:dark){button{color:#10131f}}
 button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:500;padding:8px 14px;font-size:.9rem}
 .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
-.actions .note{color:var(--mute);font-size:.85rem}
+.reported{margin:12px 0 0;padding:8px 12px;border-left:3px solid var(--ok);background:var(--okbg);border-radius:6px;color:var(--ink);font-size:.9rem}
 .result{margin-top:18px;padding:14px 16px;border-radius:10px}
 .result.ok{background:var(--okbg);color:var(--ok)}
 .result.near{background:var(--nearbg);color:var(--near)}
@@ -101,6 +101,7 @@ dialog.scoreboard::backdrop,dialog.versus::backdrop{background:rgba(0,0,0,.45)}
 .sb-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .sb-head h2{font-size:1.05rem;margin:0}
 .sb-head button.ghost{padding:4px 10px;font-size:.8rem}
+.sb-head button.cross{padding:0;width:32px;height:32px;font-size:1.1rem;line-height:1;border-radius:8px}
 .sb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 button.sb-tab{background:transparent;color:var(--mute);border:1px solid var(--line);padding:5px 11px;font-size:.8rem;font-weight:500;border-radius:999px}
 button.sb-tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}

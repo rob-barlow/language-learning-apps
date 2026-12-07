@@ -268,7 +268,7 @@ try {
     expect('the 3-2-1 was shown first, and the question has a verb', (await text(h, '#raceVerb')).length > 0);
     expect('it asks in the language and expects English', (await text(h, '#race .tag')).includes('Spanish → English'), await text(h, '#race .tag'));
     expect('the cursor is in the answer box', await h.page.evaluate(() => document.activeElement.id) === 'raceAnswer');
-    expect('the bar starts level, in the middle', JSON.stringify(await marker(h)) === JSON.stringify({ tug: 0, left: 50 }) && (await text(h, '#raceLead')) === 'Level');
+    expect('the bar starts at a draw, in the middle', JSON.stringify(await marker(h)) === JSON.stringify({ tug: 0, left: 50 }) && (await text(h, '#raceLead')) === 'Drawing');
     await shot(h, 'race-start.png');
 
     // a wrong answer costs nothing, and the next card is there at once
@@ -294,7 +294,10 @@ try {
           const mg = await marker(g);
           expect('the guest sees it from their side: behind, marker moved right', mg.tug === -1 && mg.left === 60, JSON.stringify(mg));
         }
-        if (i === 3) { await shot(h, 'race-plus3.png'); await shot(g, 'race-minus3.png'); }
+        if (i === 3) {
+          expect('during the race the corner button still says Leave', (await text(h, 'dialog#versus .sb-head button')) === 'Leave', await text(h, 'dialog#versus .sb-head button'));
+          await shot(h, 'race-plus3.png'); await shot(g, 'race-minus3.png');
+        }
       }
     }
     await h.page.waitForSelector('#raceResult'); await g.page.waitForSelector('#raceResult');
@@ -302,6 +305,8 @@ try {
     expect('the guest lost, and is told why', (await text(g, '#raceHeadline')) === 'You lost' && (await text(g, '#raceDetail')).includes('got 5 answers ahead of you'), await text(g, '#raceDetail'));
     expect('the bar ends at the host\'s goal', (await marker(h)).left === 0 && (await marker(g)).left === 100);
     expect('the question is gone', (await h.page.locator('#raceAnswer').count()) === 0);
+    const corner = async v => ({ label: await v.page.textContent('dialog#versus .sb-head button'), aria: await v.page.getAttribute('dialog#versus .sb-head button', 'aria-label') });
+    expect('once the match is over the corner button is a cross (not "Leave")', JSON.stringify(await corner(h)) === JSON.stringify({ label: '✕', aria: 'Close' }) && (await corner(g)).label === '✕', JSON.stringify(await corner(h)));
     await shot(h, 'result-win.png'); await shot(g, 'result-lose.png');
     let asked = 0; h.page.on('dialog', d => { asked++; d.dismiss(); });
     await h.page.click('#raceBack'); await h.page.waitForTimeout(300);
@@ -343,7 +348,7 @@ try {
       await h.page.waitForTimeout(GAP); await play(h);
       await g.page.waitForTimeout(GAP); await play(g);
       await Promise.all([h.page.waitForSelector('#raceSudden', { timeout: 40000 }), g.page.waitForSelector('#raceSudden', { timeout: 40000 })]);
-      expect('level at 30 seconds: both are told sudden death', (await text(h, '#raceClock')) === 'Sudden death' && (await text(g, '#raceSudden')).includes('next correct answer wins'));
+      expect('drawing at 30 seconds: both are told sudden death', (await text(h, '#raceClock')) === 'Sudden death' && (await text(g, '#raceSudden')).includes('next correct answer wins'));
       await shot(h, 'race-sudden.png');
       await h.page.waitForTimeout(GAP); await play(h, false); // a wrong answer: the match goes on
       await h.page.waitForTimeout(GAP);
@@ -425,6 +430,12 @@ try {
     expect('one report is stored, for this player, cleaned up, waiting for review',
       stored.length === 1 && stored[0].user_sub === 'reporter-1' && stored[0].lang === 'es' && stored[0].mode === 'meaning' && stored[0].dir === 'fr-en' && stored[0].typed === 'zzz qqq' && stored[0].status === 'new',
       JSON.stringify(stored) + ' (card: ' + card + ')');
+    const placed = await reporter.page.evaluate(() => {
+      const note = document.querySelector('#reported').getBoundingClientRect();
+      const buttons = document.querySelector('#actions2').getBoundingClientRect();
+      return { below: note.top >= buttons.bottom, own: !document.querySelector('#actions2').contains(document.querySelector('#reported')) };
+    });
+    expect('the thanks sits on its own line below the buttons, not inside them', placed.below && placed.own, JSON.stringify(placed));
     await shot(reporter, 'reported.png');
     expect('no page errors', reporter.errors.length === 0, reporter.errors.join('; '));
     await reporter.ctx.close();

@@ -159,7 +159,7 @@ test('you are always "me": the names are ordered from your own seat', () => {
 });
 
 test('the tug-of-war line, and the clock', () => {
-  assert.equal(leadText(0), 'Level');
+  assert.equal(leadText(0), 'Drawing');
   assert.equal(leadText(1), 'You are 1 ahead');
   assert.equal(leadText(4), 'You are 4 ahead');
   assert.equal(leadText(-2), 'You are 2 behind');
@@ -180,7 +180,7 @@ test('how a finished match is described, from each side', () => {
   assert.match(say(finished(1, 'win', 'sudden_death', { you: 3, them: 2 })).detail, /you got the first correct answer in sudden death/);
   assert.match(say(finished(1, 'lose', 'sudden_death', { you: 2, them: 3 })).detail, /Gus got the first correct answer in sudden death/);
   assert.deepEqual(say(finished(2, 'draw', 'sudden_death', { you: 0, them: 0 })), {
-    headline: "It's a draw", detail: 'Level after 30 seconds, and nobody got a correct answer in sudden death.',
+    headline: "It's a draw", detail: 'Drawing after 30 seconds, and nobody got a correct answer in sudden death.',
   });
 });
 

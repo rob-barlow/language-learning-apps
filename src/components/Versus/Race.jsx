@@ -76,7 +76,7 @@ export default function Race({ state, answer, now, onBack }) {
         </div>
       ) : (
         <div className="race-card">
-          {v.suddenDeath && <p id="raceSudden" className="race-sudden">Level! The next correct answer wins.</p>}
+          {v.suddenDeath && <p id="raceSudden" className="race-sudden">Drawing! The next correct answer wins.</p>}
           {text && (
             <>
               <div className="tag">{text.tag}</div>

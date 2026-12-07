@@ -72,8 +72,12 @@ export default function FlashCard({ quiz, setPile }) {
           {!outcome.correct && outcome.grade !== 'skip' && (
             <button type="button" className="ghost" id="override" onClick={countAsCorrect}>Count as correct</button>
           )}
-          {outcome.reported && <span id="reported" className="note">Counted. Thanks, we'll review that answer.</span>}
         </div>
+      )}
+
+      {/* On its own line: beside the buttons it read as one sentence with "I know it every time". */}
+      {answered && outcome.reported && (
+        <p id="reported" className="reported" role="status">Counted. Thanks, we'll review that answer.</p>
       )}
     </div>
   );

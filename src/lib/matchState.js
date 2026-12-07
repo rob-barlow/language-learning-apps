@@ -113,7 +113,7 @@ export const seatNames = state => (state.you === 1 ? [state.names[0], state.name
 
 // A plain-words line for the tug of war (also what screen readers are told).
 export function leadText(lead) {
-  if (lead === 0) return 'Level';
+  if (lead === 0) return 'Drawing';
   return `You are ${Math.abs(lead)} ${lead > 0 ? 'ahead' : 'behind'}`;
 }
 
@@ -134,9 +134,9 @@ export function resultSummary(state) {
     detail = won ? `You were ahead when time ran out, ${you} to ${theirs}.` : `${them} was ahead when time ran out, ${theirs} to ${you}.`;
   } else if (state.reason === 'sudden_death') {
     detail =
-      state.result === 'draw' ? 'Level after 30 seconds, and nobody got a correct answer in sudden death.'
-      : won ? 'Level after 30 seconds, and you got the first correct answer in sudden death.'
-      : `Level after 30 seconds, and ${them} got the first correct answer in sudden death.`;
+      state.result === 'draw' ? 'Drawing after 30 seconds, and nobody got a correct answer in sudden death.'
+      : won ? 'Drawing after 30 seconds, and you got the first correct answer in sudden death.'
+      : `Drawing after 30 seconds, and ${them} got the first correct answer in sudden death.`;
   }
   return { headline, detail };
 }
