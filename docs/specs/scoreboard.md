@@ -1,6 +1,7 @@
 # Spec: points and scoreboard
 
-Status: **approved**. Nothing here is built yet.
+Status: **approved**. Steps 1-6 are built (API, points, import prompt, scoreboard panel); step 7 (deploy) and
+step 8 (per-card daily cap) remain.
 Decisions this rests on: [0001](../decisions/0001-scoring-rules.md) scoring, [0002](../decisions/0002-answer-event-log.md)
 event log, [0003](../decisions/0003-opt-in-display-names.md) display names, [0004](../decisions/0004-anti-cheating.md)
 anti-cheating, [0005](../decisions/0005-mastery-algorithm-parked.md) piles unchanged.

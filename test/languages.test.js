@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { grade } from '../src/lib/grade.js';
 import { makeCard } from '../src/lib/card.js';
 import { meanings } from '../src/lib/text.js';
+import { LANGUAGES as SCOREBOARD_TABS } from '../src/lib/constants.js';
 
 import fr from '../src/languages/fr/index.js';
 import it from '../src/languages/it/index.js';
@@ -103,4 +104,11 @@ test('Italian: the pronoun is optional, accents are "near"', () => {
   assert.equal(grade('lei è andato', card, it), 'ok'); // any pronoun is dropped
   assert.equal(grade('è andato', card, it), 'ok');
   assert.equal(grade('e andato', card, it), 'near');
+});
+
+test('the scoreboard tabs list every language, with the names each site uses', () => {
+  assert.deepEqual(
+    SCOREBOARD_TABS,
+    Object.values(LANGUAGES).map(l => ({ code: l.code, name: l.name })),
+  );
 });

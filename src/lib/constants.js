@@ -8,6 +8,14 @@ export const PILES = {
   always: 'Know every time',
 };
 
+// Every language site, for the scoreboard's tabs (a player's points in all of them can be compared).
+// A test checks this against each language's own meta.js.
+export const LANGUAGES = [
+  { code: 'fr', name: 'French' },
+  { code: 'it', name: 'Italian' },
+  { code: 'es', name: 'Spanish' },
+];
+
 export const DEFAULT_SETTINGS = {
   mode: 'meaning', dir: 'fr-en', tier: '100', pile: 'all',
   tenses: null, // conjugation mode: the tense keys to ask about; null means all of them

@@ -59,3 +59,29 @@ button.small{padding:3px 8px;font-size:.75rem}
 .auth button.ghost,a.btn.ghost{padding:4px 10px;font-size:.8rem}
 a.btn{display:inline-block;text-decoration:none;border-radius:10px;border:1px solid var(--line);color:var(--mute)}
 .syncerror{color:var(--bad)}
+dialog.scoreboard{width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+dialog.scoreboard::backdrop{background:rgba(0,0,0,.45)}
+.sb-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sb-head h2{font-size:1.05rem;margin:0}
+.sb-head button.ghost{padding:4px 10px;font-size:.8rem}
+.sb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+button.sb-tab{background:transparent;color:var(--mute);border:1px solid var(--line);padding:5px 11px;font-size:.8rem;font-weight:500;border-radius:999px}
+button.sb-tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (prefers-color-scheme:dark){button.sb-tab.on{color:#10131f}}
+table.sb-table{margin-top:8px}
+.sb-table td{padding:6px 8px}
+.sb-table td.rank{width:2.5rem;color:var(--mute)}
+.sb-table td.name{width:auto;color:var(--ink);word-break:break-word}
+.sb-table td.pts{text-align:right;font-variant-numeric:tabular-nums}
+.sb-table tr.you td{background:var(--okbg);font-weight:600}
+.sb-empty,.sb-hint{color:var(--mute);font-size:.85rem}
+.sb-you{margin:12px 0 0;font-size:.9rem}
+.sb-name{display:block;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.sb-name h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);margin:0 0 8px}
+.sb-name-row{display:flex;gap:8px}
+.sb-name-row input[type=text]{flex:1;min-width:0;font:inherit;font-size:.95rem;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.sb-name-row button{padding:8px 16px}
+.sb-check{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:.9rem;cursor:pointer}
+.sb-ok{color:var(--ok);font-size:.85rem}
+.sb-error{color:var(--bad);font-size:.85rem}
+.auth button,.auth a.btn{white-space:nowrap}

@@ -27,7 +27,7 @@ npm run dev:wrangler  # run the production build under wrangler (uses .env.produ
 Two separate services do the account work; this app is just a client of both:
 
 - [`auth`](../auth): Google or email-code sign-in. Sets a session cookie shared across the parent domain.
-- [`languages-api`](../languages-api): stores each user's piles in a database.
+- [`languages-api`](../languages-api): stores each user's piles, points and scoreboard name in a database.
 
 Their URLs come from `VITE_AUTH_URL` and `VITE_API_URL` (`.env.development` for `npm run dev`,
 `.env.production` for builds). If `VITE_API_URL` is empty, accounts are simply not used.
@@ -43,6 +43,17 @@ Their URLs come from `VITE_AUTH_URL` and `VITE_API_URL` (`.env.development` for 
 - Progress on a browser that last belonged to a *different* account is never offered to the new one.
 
 All of this lives in `src/hooks/useProgress.js` (the rules are in `src/lib/sync.js`).
+
+## Points and the scoreboard
+
+Correct answers earn points: 100 for a meaning into English, 150 out of English, 100 for conjugation
+(`src/lib/points.js`). Signed out, they add up in the browser. Signed in, each answer is sent to the API, which
+decides the points; the stats bar shows the account's total. On first sign-in the browser's points are offered to the
+account along with the piles (the server caps them at 150,000).
+
+The **Scoreboard** button (`components/Scoreboard.jsx`) opens the public board: tabs for all languages or one, all time
+or this week. Players appear only after choosing a display name and ticking "Show me" (`DisplayNameForm.jsx`).
+Design and decisions: [docs/specs/scoreboard.md](docs/specs/scoreboard.md).
 
 ### Running everything locally
 

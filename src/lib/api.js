@@ -7,9 +7,11 @@ import language from '@language';
 // Where the API lives. Empty means "no account sync": the app works from localStorage only.
 export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
-// `path` is relative to this language's section of the API, e.g. '/piles' or '/answers'.
-async function request(path, { method = 'GET', body } = {}) {
-  const res = await fetch(`${API_URL}/languages/${language.code}${path}`, {
+// `path` is anything under the API root, e.g. '/scoreboard?lang=fr'. Failures throw an Error with
+// `status` (401 = the session has expired), `detail`, the API's own message when it sent one, and `details`,
+// the same as a list when there were several problems.
+async function call(path, { method = 'GET', body } = {}) {
+  const res = await fetch(`${API_URL}${path}`, {
     method,
     credentials: 'include',
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
@@ -17,11 +19,17 @@ async function request(path, { method = 'GET', body } = {}) {
   });
   if (!res.ok) {
     const error = new Error(`API ${method} ${path} failed: ${res.status}`);
-    error.status = res.status; // 401 means the session has expired
+    error.status = res.status;
+    const body = await res.json().catch(() => ({}));
+    error.detail = body.error;
+    error.details = body.errors; // one message per problem, when the API lists several
     throw error;
   }
   return res.json();
 }
+
+// The same, for this site's language: '/piles' becomes '/languages/<code>/piles'.
+const request = (path, options) => call(`/languages/${language.code}${path}`, options);
 
 const verbPath = verb => '/piles/' + encodeURIComponent(verb);
 
@@ -51,4 +59,12 @@ export const api = {
   importPoints: points => request('/answers/import', { method: 'POST', body: { points } }),
   // -> the account's all-time points in this language
   getScore: () => request('/score').then(data => data.total ?? 0),
+
+  // The scoreboard is the same for every site. `lang` is 'all' or a language code, `period` is 'all' or 'week'.
+  // -> { entries: [{ rank, name, points, you }], you: { points, rank, listed } | null }
+  getScoreboard: ({ lang, period }) => call(`/scoreboard?lang=${lang}&period=${period}`),
+  // -> { displayName, public }
+  getProfile: () => call('/me/profile'),
+  saveProfile: ({ displayName, public: isPublic }) =>
+    call('/me/profile', { method: 'PUT', body: { displayName, public: isPublic } }),
 };

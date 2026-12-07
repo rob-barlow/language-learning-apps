@@ -1,11 +1,12 @@
 // The whole page. It owns the two pieces of state (saved progress and the running quiz)
 // and wires them to the components, which are otherwise just markup.
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import language from '@language';
 import FlashCard from './components/FlashCard.jsx';
 import Header from './components/Header.jsx';
 import PilesPanel from './components/PilesPanel.jsx';
+import Scoreboard from './components/Scoreboard.jsx';
 import Settings from './components/Settings.jsx';
 import Stats from './components/Stats.jsx';
 import { useProgress } from './hooks/useProgress.js';
@@ -14,6 +15,7 @@ import { useUser } from './hooks/useUser.js';
 
 export default function App() {
   const auth = useUser();
+  const [scoreboardOpen, setScoreboardOpen] = useState(false);
   const { settings, piles, points, recordAnswer, setSettings, setPile, clearPiles, saveFailed, syncCount } = useProgress(auth.user);
   const quiz = useQuiz({ settings, piles, setPile, onAnswer: recordAnswer });
 
@@ -42,7 +44,8 @@ export default function App() {
 
   return (
     <main>
-      <Header auth={auth} />
+      <Header auth={auth} onOpenScoreboard={() => setScoreboardOpen(true)} />
+      {scoreboardOpen && <Scoreboard user={auth.user} onClose={() => setScoreboardOpen(false)} />}
       <Settings settings={settings} onChange={changeSetting} />
       <Stats session={quiz.session} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
       <FlashCard quiz={quiz} setPile={setPile} />

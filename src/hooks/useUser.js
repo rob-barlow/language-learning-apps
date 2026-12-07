@@ -6,6 +6,9 @@ import { useEffect, useState } from 'react';
 // Where the auth service lives. Empty means "no sign-in" and the sign-in UI stays hidden.
 export const AUTH_URL = (import.meta.env.VITE_AUTH_URL || '').replace(/\/$/, '');
 
+// Where to send someone to sign in; the auth service brings them back to this page afterwards.
+export const signInUrl = () => `${AUTH_URL}/login?return_to=${encodeURIComponent(window.location.href)}`;
+
 // -> { loaded, user }   user is { sub, name, email, picture } or null
 export function useUser() {
   const [state, setState] = useState({ loaded: false, user: null });
