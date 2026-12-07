@@ -1,0 +1,113 @@
+// The race screen: both names and scores, the clock, the tug of war, and the question. When the match is over the
+// question is replaced by the result. All the rules and timing are the server's; this only shows what it says and
+// sends the player's answers (see hooks/useMatch.js).
+
+import { useEffect, useRef, useState } from 'react';
+import language from '@language';
+import { cardFromRank, describeCard } from '../../lib/card.js';
+import { expectedText, grade, isCorrect } from '../../lib/grade.js';
+import { currentRank, formatClock, resultSummary, seatNames, view } from '../../lib/matchState.js';
+import TugOfWar from './TugOfWar.jsx';
+
+function Result({ state, onBack }) {
+  const { headline, detail } = resultSummary(state);
+  return (
+    <div id="raceResult" className={`race-result ${state.result}`}>
+      <h3 id="raceHeadline">{headline}</h3>
+      <p id="raceDetail">{detail}</p>
+      <button type="button" id="raceBack" onClick={onBack}>Back to practice</button>
+    </div>
+  );
+}
+
+export default function Race({ state, answer, now, onBack }) {
+  const v = view(state, now);
+  const [me, them] = seatNames(state);
+  const rank = currentRank(state);
+  const card = rank === null ? null : cardFromRank(rank, language, state.next);
+  const text = card ? describeCard(card, language) : null;
+
+  const [input, setInput] = useState('');
+  const [last, setLast] = useState(null); // the card just answered: { verb, answer, correct }
+  const box = useRef(null);
+
+  // Every new card (and the moment the clock starts) puts the cursor back in the answer box.
+  useEffect(() => {
+    if (v.racing && !v.finished) box.current?.focus();
+  }, [state.next, v.racing, v.finished]);
+
+  // Sends the answer; `answer` says no if it is too soon after the last one, and then the typed text stays.
+  function send(correct) {
+    if (!card || !answer(correct)) return;
+    setLast({ verb: card.v.verb, answer: expectedText(card), correct });
+    setInput('');
+  }
+
+  function submit(e) {
+    e.preventDefault();
+    const result = grade(input, card, language); // null when nothing was typed
+    if (result) send(isCorrect(result));
+  }
+
+  const clock = v.suddenDeath ? 'Sudden death' : formatClock(v.secondsLeft ?? 30);
+
+  return (
+    <div id="race" className="race">
+      <div className="race-top">
+        <div className="race-side">
+          <span className="race-name">{me}</span>
+          <b id="raceScore">{state.scores.you}</b>
+        </div>
+        <div className="race-clock" id="raceClock">{v.finished ? 'Finished' : clock}</div>
+        <div className="race-side race-side-them">
+          <b id="raceTheirScore">{state.scores.them}</b>
+          <span className="race-name">{them}</span>
+        </div>
+      </div>
+
+      <TugOfWar tug={v.tug} lead={v.lead} />
+
+      {v.finished ? (
+        <Result state={state} onBack={onBack} />
+      ) : v.countdown !== null ? (
+        <div className="race-wait">
+          <p>Get ready…</p>
+          <p id="raceCountdown" className="race-count">{v.countdown}</p>
+        </div>
+      ) : (
+        <div className="race-card">
+          {v.suddenDeath && <p id="raceSudden" className="race-sudden">Level! The next correct answer wins.</p>}
+          {text && (
+            <>
+              <div className="tag">{text.tag}</div>
+              <p className="prompt" id="raceVerb">{text.prompt}</p>
+            </>
+          )}
+          <form onSubmit={submit} autoComplete="off">
+            <input
+              type="text"
+              id="raceAnswer"
+              ref={box}
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              disabled={!card}
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-label="Your answer"
+            />
+            <button type="submit" id="raceSubmit">Go</button>
+          </form>
+          <div className="actions">
+            <button type="button" className="ghost" id="raceSkip" onClick={() => send(false)}>I don't know</button>
+          </div>
+          {last && (
+            <p id="raceLast" className={last.correct ? 'race-last ok' : 'race-last bad'}>
+              {last.correct ? '✓' : '✗'} {last.verb} = {last.answer}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

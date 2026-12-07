@@ -189,7 +189,13 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
    during a race asks first. The race itself is a plain stand-in (names, scores, countdown, timer) until step 6.
    Also tightened the header on phones (it now wraps) because the new button made it overflow; this is shared UI,
    checked on all three sites. Run against the real API and Durable Object in Edge (see "Testing").
-6. Race screen, tug of war and result; two-browser Playwright run.
+6. Race screen, tug of war and result; two-browser Playwright run. **Done.** `Race.jsx`, `TugOfWar.jsx` (the bar
+   has eleven marks, the marker slides toward whoever leads, you are on the left), and the result. A wrong answer or
+   "I don't know" moves on at once and shows the right answer in a small line underneath. Also fixed an older bug
+   found on the way: the quiz's global Enter-key handler swallowed Enter inside any open dialog whenever the page
+   behind was showing an answer, which would have stopped the race (and the scoreboard name form) from submitting.
+   The browser test (73 checks) covers a win by 5, wrong answers, a reload in the middle, a win on time, sudden death,
+   dark mode, reduced motion and a phone-sized screen.
 7. Deploy: migrate D1, deploy the API (this creates the Durable Object class), then the three sites; try a real match
    from two devices.
 

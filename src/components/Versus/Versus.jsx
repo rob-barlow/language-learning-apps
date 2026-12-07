@@ -30,7 +30,7 @@ export default function Versus({ auth, code, onCode, onClose }) {
         <a id="vsSignIn" href={signInUrl()}>Sign in</a> {code ? 'to join this match.' : 'to challenge a friend to a 1v1 race.'}
       </p>
     );
-  } else if (code) body = <MatchRoom code={code} onBusy={setBusy} />;
+  } else if (code) body = <MatchRoom code={code} onBusy={setBusy} onLeave={leave} />;
   else body = <CreateMatch onCreated={onCode} />;
 
   return (

@@ -8,7 +8,9 @@ import { grade } from '../src/lib/grade.js';
 import { meanings } from '../src/lib/text.js';
 import { connectToMatch, reconnectDelay, socketUrl } from '../src/lib/match.js';
 import { codeFromSearch, matchLink } from '../src/lib/matchLink.js';
-import { currentRank, initialMatchState, matchReducer, view } from '../src/lib/matchState.js';
+import {
+  currentRank, formatClock, initialMatchState, leadText, matchReducer, resultSummary, seatNames, view,
+} from '../src/lib/matchState.js';
 import { VERSUS } from '../src/lib/versus.js';
 
 import fr from '../src/languages/fr/index.js';
@@ -148,6 +150,38 @@ test('view: sudden death has no timer but you can answer; after the end you cann
   s = run([at({ type: 'end', result: 'draw', reason: 'sudden_death', you: 0, them: 0 })], s);
   assert.deepEqual([view(s, 99999).finished, view(s, 99999).canAnswer], [true, false]);
   assert.equal(view(initialMatchState, 1000).canAnswer, false); // nothing before hello
+});
+
+test('you are always "me": the names are ordered from your own seat', () => {
+  const names = ['Hana', 'Gus'];
+  assert.deepEqual(seatNames({ you: 1, names }), ['Hana', 'Gus']);
+  assert.deepEqual(seatNames({ you: 2, names }), ['Gus', 'Hana']);
+});
+
+test('the tug-of-war line, and the clock', () => {
+  assert.equal(leadText(0), 'Level');
+  assert.equal(leadText(1), 'You are 1 ahead');
+  assert.equal(leadText(4), 'You are 4 ahead');
+  assert.equal(leadText(-2), 'You are 2 behind');
+  assert.equal(formatClock(30), '0:30');
+  assert.equal(formatClock(9), '0:09');
+  assert.equal(formatClock(0), '0:00');
+  assert.equal(formatClock(75), '1:15');
+});
+
+test('how a finished match is described, from each side', () => {
+  const finished = (you, result, reason, scores) => ({ you, names: ['Hana', 'Gus'], phase: 'finished', result, reason, scores });
+  const say = state => resultSummary(state);
+
+  assert.deepEqual(say(finished(1, 'win', 'lead', { you: 7, them: 2 })), { headline: 'You won!', detail: 'You got 5 answers ahead of Gus.' });
+  assert.deepEqual(say(finished(2, 'lose', 'lead', { you: 2, them: 7 })), { headline: 'You lost', detail: 'Hana got 5 answers ahead of you.' });
+  assert.deepEqual(say(finished(1, 'win', 'time', { you: 4, them: 3 })), { headline: 'You won!', detail: 'You were ahead when time ran out, 4 to 3.' });
+  assert.deepEqual(say(finished(1, 'lose', 'time', { you: 3, them: 4 })), { headline: 'You lost', detail: 'Gus was ahead when time ran out, 4 to 3.' });
+  assert.match(say(finished(1, 'win', 'sudden_death', { you: 3, them: 2 })).detail, /you got the first correct answer in sudden death/);
+  assert.match(say(finished(1, 'lose', 'sudden_death', { you: 2, them: 3 })).detail, /Gus got the first correct answer in sudden death/);
+  assert.deepEqual(say(finished(2, 'draw', 'sudden_death', { you: 0, them: 0 })), {
+    headline: "It's a draw", detail: 'Level after 30 seconds, and nobody got a correct answer in sudden death.',
+  });
 });
 
 // ---------------------------------------------------------------- the socket client

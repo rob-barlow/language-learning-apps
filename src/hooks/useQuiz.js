@@ -110,6 +110,9 @@ export function useQuiz({ settings, piles, setPile, onAnswer }) {
     const onKeyDown = e => {
       if (e.key !== 'Enter' || !answered) return;
       if (['override', 'reset', 'next'].includes(document.activeElement.id)) return;
+      // Enter inside a dialog (the scoreboard name, a 1v1 answer) belongs to the dialog: stealing it would
+      // cancel that form's submit.
+      if (e.target.closest?.('dialog')) return;
       e.preventDefault();
       nextCard();
     };

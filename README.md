@@ -55,6 +55,15 @@ The **Scoreboard** button (`components/Scoreboard.jsx`) opens the public board: 
 or this week. Players appear only after choosing a display name and ticking "Show me" (`DisplayNameForm.jsx`).
 Design and decisions: [docs/specs/scoreboard.md](docs/specs/scoreboard.md).
 
+## The 1v1 race
+
+The **1v1** button (`components/Versus/`) lets a signed-in player challenge a friend: create a match, send the invite
+link (`?match=CODE`), and race over the same verbs for 30 seconds. The first to be 5 correct answers ahead wins, or
+whoever is ahead when time runs out; a level score goes to sudden death. A tug-of-war bar shows who is winning. Matches
+earn no points. The match runs in a Durable Object in `languages-api` and the browser talks to it over a WebSocket:
+`lib/match.js` (connection), `lib/matchState.js` (what the browser knows, built from the server's messages),
+`hooks/useMatch.js` (React). Design and decisions: [docs/specs/versus-game.md](docs/specs/versus-game.md).
+
 ### Running everything locally
 
 ```bash
@@ -86,13 +95,16 @@ index.html            entry page (mounts #root)
 src/
   main.jsx            React entry point
   App.jsx             the page: owns progress + quiz state, wires up the components
-  components/         Header, AuthStatus, Settings, Stats, FlashCard, Feedback, PileOffer, PilesPanel
+  components/         Header, AuthStatus, Settings, Stats, FlashCard, Feedback, PileOffer, PilesPanel, Scoreboard,
+                      Versus/ (the 1v1 dialog, race screen and tug of war)
   hooks/
     useProgress.js    saved settings + piles (localStorage + account sync); the one place that knows where
     useQuiz.js        current card, answering, session score, "count as correct"
+    useMatch.js       one 1v1 match: connects the WebSocket and gives the screen its state
     useUser.js        who is signed in (asks the auth service)
   languages/          one folder per language: config, meta, verbs (see its README)
-  lib/                pure logic, no React: grade.js, deck.js, card.js, text.js, sync.js, api.js, constants.js
+  lib/                pure logic, no React: grade.js, deck.js, card.js, text.js, sync.js, api.js, constants.js,
+                      points.js, match.js, matchState.js, matchLink.js, versus.js
   style.css           styles (light/dark)
 test/                 unit tests (npm test): the logic, the sync rules, and every language's data
 tools/verb-data/      generates the Italian and Spanish verb data (needs Python, see its README)

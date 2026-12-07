@@ -108,6 +108,39 @@ export function matchReducer(state, event) {
   }
 }
 
+// [your name, your opponent's name]. The server calls the seats 1 (host) and 2 (guest); on screen you are always "me".
+export const seatNames = state => (state.you === 1 ? [state.names[0], state.names[1]] : [state.names[1], state.names[0]]);
+
+// A plain-words line for the tug of war (also what screen readers are told).
+export function leadText(lead) {
+  if (lead === 0) return 'Level';
+  return `You are ${Math.abs(lead)} ${lead > 0 ? 'ahead' : 'behind'}`;
+}
+
+// 23 -> "0:23"
+export const formatClock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+// The headline and the one-line reason for a finished match, from this player's point of view.
+export function resultSummary(state) {
+  const [, them] = seatNames(state);
+  const { you, them: theirs } = state.scores;
+  const headline = { win: 'You won!', lose: 'You lost', draw: "It's a draw" }[state.result];
+  const limit = VERSUS.LEAD_TO_WIN;
+  const won = state.result === 'win';
+  let detail = '';
+  if (state.reason === 'lead') {
+    detail = won ? `You got ${limit} answers ahead of ${them}.` : `${them} got ${limit} answers ahead of you.`;
+  } else if (state.reason === 'time') {
+    detail = won ? `You were ahead when time ran out, ${you} to ${theirs}.` : `${them} was ahead when time ran out, ${theirs} to ${you}.`;
+  } else if (state.reason === 'sudden_death') {
+    detail =
+      state.result === 'draw' ? 'Level after 30 seconds, and nobody got a correct answer in sudden death.'
+      : won ? 'Level after 30 seconds, and you got the first correct answer in sudden death.'
+      : `Level after 30 seconds, and ${them} got the first correct answer in sudden death.`;
+  }
+  return { headline, detail };
+}
+
 // The verb rank of the card to show now, or null when there is none (before the start, or after the last card).
 export const currentRank = state => state.cards?.[state.next] ?? null;
 
