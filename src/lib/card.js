@@ -27,6 +27,17 @@ export function makeCard(verb, settings, id, language) {
   return card;
 }
 
+// The 1v1 race deals verbs by popularity rank (1 = most common) so both players get the same questions; this turns
+// a rank into a card: a meaning question, language -> English (shown "aller", type "go"). Same rank, same card.
+// -> null if this language has no verb with that rank. `id` is only a key for React.
+const verbsByRank = new WeakMap(); // language -> Map(rank -> verb), built once
+
+export function cardFromRank(rank, language, id = rank) {
+  if (!verbsByRank.has(language)) verbsByRank.set(language, new Map(language.verbs.map(v => [v.rank, v])));
+  const verb = verbsByRank.get(language).get(rank);
+  return verb ? { id, v: verb, mode: 'meaning', dir: 'fr-en' } : null;
+}
+
 // What to show for a card: a small label, the big prompt, and a line underneath.
 export function describeCard(card, language) {
   const { v } = card;

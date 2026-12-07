@@ -1,0 +1,56 @@
+// Connects the React app to one 1v1 match. Give it the match code (or null for "not in a match") and it returns
+//   state    what the match looks like now (see lib/matchState.js)
+//   answer   (correct) => boolean: tell the server how the current card went; false if it isn't allowed right now
+// The screen reads time-dependent things (countdown, seconds left) with `view(state, now)` and `useNow`.
+
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { API_URL } from '../lib/api.js';
+import { connectToMatch, socketUrl } from '../lib/match.js';
+import { initialMatchState, matchReducer, view } from '../lib/matchState.js';
+import { VERSUS } from '../lib/versus.js';
+
+export function useMatch(code) {
+  const [state, dispatch] = useReducer(matchReducer, initialMatchState);
+  const connection = useRef(null);
+  const latest = useRef(state); // the newest state, for answer() without re-creating it on every message
+  latest.current = state;
+  const lastSentAt = useRef(0);
+
+  useEffect(() => {
+    if (!code || !API_URL) return;
+    dispatch({ type: 'reset' });
+    const link = connectToMatch({
+      url: socketUrl(API_URL, code),
+      onMessage: message => dispatch({ ...message, receivedAt: Date.now() }),
+      onConnection: event => dispatch({ type: 'connection', ...event }),
+    });
+    connection.current = link;
+    return () => {
+      link.close();
+      connection.current = null;
+    };
+  }, [code]);
+
+  const answer = useCallback(correct => {
+    const now = Date.now();
+    // Two calls in the same instant would both see the same state, so also remember when we last sent.
+    if (!view(latest.current, now).canAnswer || now - lastSentAt.current < VERSUS.LOCAL_GAP_MS) return false;
+    if (!connection.current?.send({ type: 'answer', n: latest.current.next, correct })) return false;
+    lastSentAt.current = now;
+    dispatch({ type: 'answered', at: now });
+    return true;
+  }, []);
+
+  return { state, answer };
+}
+
+// The current time, refreshed several times a second while `active`, for countdowns and timers.
+export function useNow(active, everyMs = 100) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(timer);
+  }, [active, everyMs]);
+  return now;
+}

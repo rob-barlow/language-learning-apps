@@ -1,0 +1,124 @@
+// What the browser knows about a 1v1 match, built up from the server's messages. Pure (no React, no sockets, no
+// clock of its own), so it is easy to test. Messages and their fields: docs/specs/versus-game.md.
+//
+// The reducer takes either a server message (which the caller stamps with `receivedAt`, the local time it arrived)
+// or one of these local events:
+//   { type: 'connection', status: 'connecting' | 'open' | 'closed', code?, reason? }   from the socket client
+//   { type: 'answered', at }      the player answered the current card; show the next one at once
+//   { type: 'reset' }             a different match
+
+import { VERSUS } from './versus.js';
+
+export const initialMatchState = {
+  connection: 'connecting', // 'connecting' | 'open' | 'closed'
+  closedBecause: null, // 'replaced' (opened in another tab) | 'refused' (no such match, or full) | null
+  you: null, // 1 = host, 2 = guest
+  names: [null, null], // null = nobody in that seat yet
+  settings: null,
+  phase: null, // null until the server says hello, then 'waiting' | 'playing' | 'sudden_death' | 'finished'
+  cards: null, // verb ranks, the same for both players
+  next: 0, // the index of the card this player is on
+  scores: { you: 0, them: 0 },
+  offset: 0, // server clock minus ours, in ms
+  startAt: null, // server times, ms
+  endsAt: null,
+  suddenEndsAt: null,
+  result: null, // 'win' | 'lose' | 'draw' once finished
+  reason: null, // 'lead' | 'time' | 'sudden_death'
+  error: null, // the server's latest complaint, shown to the player
+  lastAnswerAt: null, // our clock, ms
+};
+
+export function matchReducer(state, event) {
+  switch (event.type) {
+    case 'reset':
+      return initialMatchState;
+
+    case 'connection':
+      return {
+        ...state,
+        connection: event.status,
+        closedBecause: event.status === 'closed' ? (event.code === 4000 ? 'replaced' : event.code === 4003 ? 'refused' : null) : null,
+      };
+
+    case 'hello':
+      return {
+        ...state,
+        you: event.you,
+        phase: event.phase,
+        settings: event.settings,
+        names: event.names,
+        error: null,
+        // Once the match has started, hello carries everything: this is also how a reconnect catches up.
+        ...(event.phase !== 'waiting' && {
+          cards: event.cards,
+          startAt: event.startAt,
+          endsAt: event.endsAt,
+          suddenEndsAt: event.suddenEndsAt ?? null,
+          offset: event.serverNow - event.receivedAt,
+          next: event.next,
+          scores: event.scores,
+          result: event.result ?? null,
+          reason: event.reason ?? null,
+        }),
+      };
+
+    case 'joined':
+      return { ...state, names: event.names };
+
+    case 'start':
+      return {
+        ...state,
+        phase: 'playing',
+        cards: event.cards,
+        startAt: event.startAt,
+        endsAt: event.endsAt,
+        offset: event.serverNow - event.receivedAt,
+        next: 0,
+        scores: { you: 0, them: 0 },
+        error: null,
+      };
+
+    case 'score':
+      return { ...state, scores: { you: event.you, them: event.them } };
+
+    case 'overtime':
+      return { ...state, phase: 'sudden_death', suddenEndsAt: event.endsAt, offset: event.serverNow - event.receivedAt };
+
+    case 'end':
+      return { ...state, phase: 'finished', result: event.result, reason: event.reason, scores: { you: event.you, them: event.them } };
+
+    case 'error':
+      // A refused answer says which card the server expects; take its word for it.
+      return { ...state, error: event.message, ...(Number.isInteger(event.next) && { next: event.next }) };
+
+    case 'answered':
+      return { ...state, next: state.next + 1, lastAnswerAt: event.at };
+
+    default:
+      return state;
+  }
+}
+
+// The verb rank of the card to show now, or null when there is none (before the start, or after the last card).
+export const currentRank = state => state.cards?.[state.next] ?? null;
+
+// Everything the screen needs that depends on the time. `now` is the local clock in ms, so a test can pass any.
+// The browser only displays the clock; the server decides when the match really ends.
+export function view(state, now) {
+  const serverNow = now + state.offset;
+  const live = state.phase === 'playing' || state.phase === 'sudden_death';
+  const racing = live && serverNow >= state.startAt; // false during the 3-2-1
+  const lead = state.scores.you - state.scores.them;
+  const limit = VERSUS.LEAD_TO_WIN;
+  return {
+    countdown: state.phase === 'playing' && !racing ? Math.ceil((state.startAt - serverNow) / 1000) : null, // 3, 2, 1
+    racing,
+    secondsLeft: state.phase === 'playing' && racing ? Math.max(0, Math.ceil((state.endsAt - serverNow) / 1000)) : null,
+    suddenDeath: state.phase === 'sudden_death',
+    lead,
+    tug: Math.max(-limit, Math.min(limit, lead)), // where the marker sits on the bar, -5 (losing) to +5 (winning)
+    canAnswer: racing && (state.lastAnswerAt === null || now - state.lastAnswerAt >= VERSUS.LOCAL_GAP_MS),
+    finished: state.phase === 'finished',
+  };
+}

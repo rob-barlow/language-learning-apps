@@ -60,6 +60,10 @@ export const api = {
   // -> the account's all-time points in this language
   getScore: () => request('/score').then(data => data.total ?? 0),
 
+  // Starts a 1v1 race with the caller as host. `maxRank` is how common the verbs are (100, 300 or 1000).
+  // -> { code }: share it in a link; both players then open the match's WebSocket (see lib/match.js).
+  createMatch: ({ maxRank }) => request('/games', { method: 'POST', body: { maxRank } }),
+
   // The scoreboard is the same for every site. `lang` is 'all' or a language code, `period` is 'all' or 'week'.
   // -> { entries: [{ rank, name, points, you }], you: { points, rank, listed } | null }
   getScoreboard: ({ lang, period }) => call(`/scoreboard?lang=${lang}&period=${period}`),

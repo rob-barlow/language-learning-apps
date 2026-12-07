@@ -67,7 +67,7 @@ Server to browser:
 | `score` | after each accepted answer | `you`, `them` (correct counts, from the receiver's point of view) |
 | `overtime` | the 30 s ended level | `endsAt` (the end of the safety limit) |
 | `end` | decided | `result` (`win`/`lose`/`draw`), `reason` (`lead`/`time`/`sudden_death`), `you`, `them` |
-| `error` | anything refused | `message` |
+| `error` | anything refused | `message`; a refused answer also carries `next`, the card the server expects. The browser moves on to the next card before the server confirms, so this is how it gets back in step. |
 
 A person who cannot take part (no such match, or the match is full) is connected just long enough to receive an
 `error`, then the socket is closed with code 4003. A tab replaced by a newer one from the same player is closed with
@@ -132,8 +132,11 @@ languages-api/src/game/messages.js pure: the JSON sent to browsers              
 languages-api/src/game/match.js   the Durable Object: sockets, alarms, storage, calls the three above
 languages-api/scripts/play-test.mjs  plays real matches against `wrangler dev` (`npm run test:game`)
 languages-api/src/routes/games.js create endpoint and the WebSocket route
-src/lib/match.js                  browser: opens the socket, reconnects, parses messages
-src/hooks/useMatch.js             game state for React
+src/lib/match.js                  browser: opens the socket, pings, reconnects, parses messages        (unit tested)
+src/lib/matchState.js             pure: the match as the browser knows it, built from server messages  (unit tested)
+src/lib/versus.js                 the few numbers the screen needs (+5, the local answer gap, the pools)
+src/lib/card.js                   gains cardFromRank(rank, language)                                   (unit tested)
+src/hooks/useMatch.js             connects React to one match: state and answer(correct)
 src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-of-war bar, result
 ```
 
@@ -172,7 +175,10 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
    create endpoint (no database yet, so a match can be played), and the play-test script. **Done.**
 3. `games` migration; the create endpoint writes the row, the Durable Object completes it when the match ends.
    **Done.**
-4. Browser side: `match.js`, `useMatch.js`, `cardFromRank` and tests.
+4. Browser side: `match.js`, `matchState.js`, `useMatch.js`, `cardFromRank` and tests. **Done.** The browser moves
+   to the next card as soon as the player answers (no waiting for the server), waits 600 ms between its own answers
+   (the server's limit is 500 ms, the extra absorbs network jitter), and takes the server's `next` from any refusal.
+   The state logic was also replayed against a real recorded match (`npm run test:game -- --dump <file>`).
 5. Create dialog, waiting room and `?match=` links.
 6. Race screen, tug of war and result; two-browser Playwright run.
 7. Deploy: migrate D1, deploy the API (this creates the Durable Object class), then the three sites; try a real match

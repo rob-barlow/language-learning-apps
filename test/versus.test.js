@@ -1,0 +1,306 @@
+// The browser side of the 1v1 race: turning ranks into cards, the match state built from server messages,
+// and the socket client (with a stand-in for WebSocket). Run with: npm test
+
+import test, { mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { cardFromRank } from '../src/lib/card.js';
+import { grade } from '../src/lib/grade.js';
+import { meanings } from '../src/lib/text.js';
+import { connectToMatch, reconnectDelay, socketUrl } from '../src/lib/match.js';
+import { currentRank, initialMatchState, matchReducer, view } from '../src/lib/matchState.js';
+import { VERSUS } from '../src/lib/versus.js';
+
+import fr from '../src/languages/fr/index.js';
+import it from '../src/languages/it/index.js';
+import es from '../src/languages/es/index.js';
+
+// ---------------------------------------------------------------- cards from ranks
+
+for (const [code, language] of Object.entries({ fr, it, es })) {
+  test(`${code}: every rank the server can deal (1 to 1000) is a meaning card the marking accepts`, () => {
+    for (let rank = 1; rank <= 1000; rank++) {
+      const card = cardFromRank(rank, language);
+      assert.ok(card, `rank ${rank}`);
+      assert.equal(card.v.rank, rank);
+      assert.deepEqual([card.mode, card.dir], ['meaning', 'fr-en']); // shown in the language, answered in English
+      assert.equal(grade(meanings(card.v.english)[0], card, language), 'ok', `${code} #${rank} ${card.v.verb}`);
+    }
+  });
+}
+
+test('the same rank always gives the same card; a rank with no verb gives null', () => {
+  assert.equal(cardFromRank(1, fr).v.verb, 'être');
+  assert.deepEqual(cardFromRank(7, fr), cardFromRank(7, fr));
+  assert.equal(cardFromRank(1001, fr), null);
+  assert.equal(cardFromRank(0, es), null);
+  assert.equal(cardFromRank(5, fr, 'key').id, 'key');
+  assert.equal(cardFromRank(5, fr).id, 5);
+});
+
+test('the numbers the screen relies on match the rules in docs/specs/versus-game.md', () => {
+  assert.equal(VERSUS.LEAD_TO_WIN, 5);
+  assert.ok(VERSUS.LOCAL_GAP_MS > 500, 'we must wait longer than the 500 ms the server enforces');
+  assert.deepEqual(VERSUS.POOLS, [100, 300, 1000]);
+  assert.ok(VERSUS.POOLS.includes(VERSUS.DEFAULT_POOL));
+});
+
+// ---------------------------------------------------------------- match state
+
+const run = (events, from = initialMatchState) => events.reduce(matchReducer, from);
+const at = (message, receivedAt = 0) => ({ ...message, receivedAt });
+const CARDS = [5, 9, 12, 3];
+
+const waiting = at({ type: 'hello', you: 1, phase: 'waiting', settings: { maxRank: 300 }, names: ['Hana', null] });
+const start = at({ type: 'start', cards: CARDS, startAt: 13000, endsAt: 43000, serverNow: 10000 }, 100);
+
+test('hello while waiting: who you are and who is here; no cards yet', () => {
+  const s = run([waiting]);
+  assert.deepEqual([s.you, s.phase, s.names, s.cards, s.settings], [1, 'waiting', ['Hana', null], null, { maxRank: 300 }]);
+  assert.equal(currentRank(s), null);
+  assert.equal(run([waiting, at({ type: 'joined', names: ['Hana', 'Player 2'] })]).names[1], 'Player 2');
+});
+
+test('start: the cards arrive, scores and position reset, and the clock offset is worked out', () => {
+  const s = run([waiting, start]);
+  assert.equal(s.phase, 'playing');
+  assert.deepEqual([s.cards, s.next, s.scores], [CARDS, 0, { you: 0, them: 0 }]);
+  assert.equal(s.offset, 9900); // the server said 10000 when our clock said 100
+  assert.equal(currentRank(s), 5);
+});
+
+test('answering moves to the next card at once; scores come from the server', () => {
+  let s = run([waiting, start, { type: 'answered', at: 14000 }]);
+  assert.deepEqual([s.next, currentRank(s), s.lastAnswerAt, s.scores.you], [1, 9, 14000, 0]);
+  s = run([at({ type: 'score', you: 1, them: 0 })], s);
+  assert.deepEqual(s.scores, { you: 1, them: 0 });
+  s = run([{ type: 'answered', at: 15000 }, { type: 'answered', at: 16000 }, { type: 'answered', at: 17000 }], s);
+  assert.equal(currentRank(s), null); // ran out of cards: nothing to show
+});
+
+test('a refused answer: the message is kept, and the card the server expects wins over ours', () => {
+  const ahead = run([waiting, start, { type: 'answered', at: 14000 }, { type: 'answered', at: 14700 }]);
+  assert.equal(ahead.next, 2);
+  const s = run([at({ type: 'error', message: 'Too fast.', next: 1 })], ahead);
+  assert.deepEqual([s.error, s.next], ['Too fast.', 1]);
+  assert.equal(run([at({ type: 'error', message: 'Unknown message.' })], ahead).next, 2); // no `next`: unchanged
+});
+
+test('a reconnect catches up: hello carries the cards, our position, the scores and the clock', () => {
+  const s = run([
+    waiting, start, { type: 'answered', at: 14000 },
+    { type: 'connection', status: 'connecting' },
+    at({ type: 'hello', you: 1, phase: 'playing', settings: {}, names: ['Hana', 'Player 2'], cards: CARDS, startAt: 13000, endsAt: 43000, serverNow: 20000, next: 3, scores: { you: 2, them: 1 } }, 5000),
+    { type: 'connection', status: 'open' },
+  ]);
+  assert.deepEqual([s.next, s.scores, s.offset, s.connection, s.error], [3, { you: 2, them: 1 }, 15000, 'open', null]);
+});
+
+test('sudden death, then the end; hello after the end shows the result', () => {
+  let s = run([waiting, start, at({ type: 'overtime', endsAt: 73000, serverNow: 43000 }, 33000)]);
+  assert.deepEqual([s.phase, s.suddenEndsAt], ['sudden_death', 73000]);
+  s = run([at({ type: 'end', result: 'win', reason: 'sudden_death', you: 3, them: 2 })], s);
+  assert.deepEqual([s.phase, s.result, s.reason, s.scores], ['finished', 'win', 'sudden_death', { you: 3, them: 2 }]);
+
+  const back = run([at({ type: 'hello', you: 2, phase: 'finished', settings: {}, names: ['A', 'B'], cards: CARDS, startAt: 1, endsAt: 2, serverNow: 3, next: 1, scores: { you: 0, them: 5 }, result: 'lose', reason: 'lead' })]);
+  assert.deepEqual([back.phase, back.result, back.reason], ['finished', 'lose', 'lead']);
+});
+
+test('connection events: closed for a reason, and reset for a different match', () => {
+  const closed = code => run([{ type: 'connection', status: 'closed', code }]);
+  assert.deepEqual([closed(4000).connection, closed(4000).closedBecause], ['closed', 'replaced']);
+  assert.equal(closed(4003).closedBecause, 'refused');
+  assert.equal(closed(1006).closedBecause, null);
+  assert.equal(run([{ type: 'connection', status: 'open' }]).closedBecause, null);
+  assert.deepEqual(run([waiting, start, { type: 'reset' }]), initialMatchState);
+  assert.equal(matchReducer(initialMatchState, { type: 'nonsense' }), initialMatchState);
+});
+
+test('view: the 3-2-1, the 30 seconds, and nothing to answer until the clock starts', () => {
+  const s = run([waiting, start]); // offset 9900: local 3100 = server 13000 = the moment play begins
+  const v = ms => view(s, ms);
+  assert.deepEqual([v(100).countdown, v(100).racing, v(100).canAnswer], [3, false, false]); // server 10000
+  assert.equal(v(1100).countdown, 2);
+  assert.equal(v(2100).countdown, 1);
+  assert.deepEqual([v(3100).countdown, v(3100).racing, v(3100).secondsLeft, v(3100).canAnswer], [null, true, 30, true]);
+  assert.equal(v(3101 + 10000).secondsLeft, 20);
+  assert.equal(v(3100 + 30000).secondsLeft, 0); // the server decides what happens next
+  assert.equal(v(3100 + 29999).secondsLeft, 1);
+});
+
+test('view: the gap between our own answers, the lead, and the tug-of-war marker staying on the bar', () => {
+  let s = run([waiting, start, { type: 'answered', at: 5000 }]);
+  assert.equal(view(s, 5000 + VERSUS.LOCAL_GAP_MS - 1).canAnswer, false);
+  assert.equal(view(s, 5000 + VERSUS.LOCAL_GAP_MS).canAnswer, true);
+
+  const tug = scores => view(run([waiting, start, at({ type: 'score', ...scores })]), 5000).tug;
+  assert.equal(tug({ you: 3, them: 1 }), 2);
+  assert.equal(tug({ you: 0, them: 2 }), -2);
+  assert.equal(tug({ you: 9, them: 0 }), 5); // never beyond the ends of the bar
+  assert.equal(tug({ you: 0, them: 9 }), -5);
+  assert.equal(view(run([waiting, start, at({ type: 'score', you: 4, them: 1 })]), 5000).lead, 3);
+});
+
+test('view: sudden death has no timer but you can answer; after the end you cannot', () => {
+  let s = run([waiting, start, at({ type: 'overtime', endsAt: 73000, serverNow: 43000 }, 33000)]);
+  const v = view(s, 34000);
+  assert.deepEqual([v.suddenDeath, v.secondsLeft, v.racing, v.canAnswer], [true, null, true, true]);
+  s = run([at({ type: 'end', result: 'draw', reason: 'sudden_death', you: 0, them: 0 })], s);
+  assert.deepEqual([view(s, 99999).finished, view(s, 99999).canAnswer], [true, false]);
+  assert.equal(view(initialMatchState, 1000).canAnswer, false); // nothing before hello
+});
+
+// ---------------------------------------------------------------- the socket client
+
+class FakeSocket {
+  static all = [];
+  constructor(url) {
+    this.url = url;
+    this.readyState = 0;
+    this.sent = [];
+    FakeSocket.all.push(this);
+  }
+  send(data) {
+    this.sent.push(data);
+  }
+  close() {
+    this.readyState = 3;
+  }
+  // what the network does:
+  opens() {
+    this.readyState = 1;
+    this.onopen();
+  }
+  says(data) {
+    this.onmessage({ data: typeof data === 'string' ? data : JSON.stringify(data) });
+  }
+  drops(code = 1006, reason = '') {
+    this.readyState = 3;
+    this.onclose({ code, reason });
+  }
+}
+
+function client() {
+  FakeSocket.all = [];
+  const messages = [];
+  const connection = [];
+  const link = connectToMatch({
+    url: 'ws://x/games/ABC234/ws',
+    onMessage: m => messages.push(m),
+    onConnection: e => connection.push(e),
+    WebSocketImpl: FakeSocket,
+  });
+  return { link, messages, connection, sockets: FakeSocket.all };
+}
+
+test('socketUrl swaps http for ws and https for wss', () => {
+  assert.equal(socketUrl('https://api.robdev.uk', 'ABC234'), 'wss://api.robdev.uk/games/ABC234/ws');
+  assert.equal(socketUrl('http://localhost:8789', 'ABC234'), 'ws://localhost:8789/games/ABC234/ws');
+});
+
+test('reconnect delays grow, then give up', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(reconnectDelay), [250, 500, 1000, 2000, 4000]);
+  assert.equal(reconnectDelay(8), null);
+});
+
+test('the client connects, passes messages on as JSON, ignores pong and junk, and sends answers', () => {
+  const { link, messages, connection, sockets } = client();
+  assert.equal(sockets[0].url, 'ws://x/games/ABC234/ws');
+  assert.equal(link.send({ type: 'answer', n: 0, correct: true }), false); // not open yet
+  sockets[0].opens();
+  sockets[0].says({ type: 'hello', you: 1 });
+  sockets[0].says('pong');
+  sockets[0].says('not json {');
+  assert.deepEqual(messages, [{ type: 'hello', you: 1 }]);
+  assert.deepEqual(connection, [{ status: 'open' }]);
+  assert.equal(link.send({ type: 'answer', n: 0, correct: true }), true);
+  assert.equal(sockets[0].sent[0], '{"type":"answer","n":0,"correct":true}');
+  link.close();
+});
+
+test('an unexpected drop is retried after a delay, then the attempts start from the beginning again', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  try {
+    const { link, connection, sockets } = client();
+    sockets[0].opens();
+    sockets[0].drops(1006);
+    assert.deepEqual(connection.at(-1), { status: 'connecting' });
+    assert.equal(sockets.length, 1);
+    mock.timers.tick(249);
+    assert.equal(sockets.length, 1);
+    mock.timers.tick(1);
+    assert.equal(sockets.length, 2); // reconnected after 250 ms
+    sockets[1].drops(1006); // never opened: a longer wait
+    mock.timers.tick(499);
+    assert.equal(sockets.length, 2);
+    mock.timers.tick(1);
+    assert.equal(sockets.length, 3);
+    sockets[2].opens(); // success resets the count
+    sockets[2].drops(1006);
+    mock.timers.tick(250);
+    assert.equal(sockets.length, 4);
+    link.close();
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('after eight failed attempts it gives up and says so', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  try {
+    const { connection, sockets } = client();
+    for (let i = 0; i < 9; i++) {
+      sockets.at(-1).drops(1006);
+      mock.timers.tick(5000);
+    }
+    assert.equal(sockets.length, 9); // the first plus eight retries
+    assert.deepEqual(connection.at(-1), { status: 'closed', code: 1006, reason: 'Lost the connection.' });
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('closes the server chose are final: no reconnecting', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  try {
+    for (const code of [4000, 4003, 1000]) {
+      const { connection, sockets } = client();
+      sockets[0].opens();
+      sockets[0].drops(code, 'because');
+      mock.timers.tick(10000);
+      assert.equal(sockets.length, 1, `code ${code}`);
+      assert.deepEqual(connection.at(-1), { status: 'closed', code, reason: 'because' });
+    }
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('close() stops everything: no reconnect, no pings', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  try {
+    const { link, connection, sockets } = client();
+    sockets[0].opens();
+    link.close();
+    sockets[0].drops(1006);
+    mock.timers.tick(60000);
+    assert.equal(sockets.length, 1);
+    assert.equal(connection.some(e => e.status === 'connecting'), false);
+    assert.equal(sockets[0].sent.length, 0);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('while connected it pings every 20 seconds to keep the connection alive', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  try {
+    const { link, sockets } = client();
+    sockets[0].opens();
+    mock.timers.tick(20000);
+    mock.timers.tick(20000);
+    assert.deepEqual(sockets[0].sent, ['ping', 'ping']);
+    link.close();
+  } finally {
+    mock.timers.reset();
+  }
+});
