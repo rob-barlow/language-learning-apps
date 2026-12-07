@@ -61,13 +61,18 @@ Spanish match" with a link to es.robdev.uk (the host's link already points at th
 Server to browser:
 | type | when | fields |
 |---|---|---|
-| `hello` | on connect and on every reconnect | `you` (1 = host, 2 = guest), `phase`, `settings`, `names`, and, if the game is under way, `cards`, `startAt`, `endsAt`, `serverNow`, the scores |
+| `hello` | on connect and on every reconnect | `you` (1 = host, 2 = guest), `phase`, `settings`, `names`, and, once the match has started, `cards`, `startAt`, `endsAt`, `suddenEndsAt` (in sudden death), `serverNow`, `next` (the card index this player is on), `scores: { you, them }`, and `result` / `reason` if it is over |
 | `joined` | the guest arrives | `names` |
 | `start` | both present | `cards`, `startAt`, `endsAt`, `serverNow` (all in ms; the browser works out its clock offset from `serverNow`) |
 | `score` | after each accepted answer | `you`, `them` (correct counts, from the receiver's point of view) |
 | `overtime` | the 30 s ended level | `endsAt` (the end of the safety limit) |
 | `end` | decided | `result` (`win`/`lose`/`draw`), `reason` (`lead`/`time`/`sudden_death`), `you`, `them` |
 | `error` | anything refused | `message` |
+
+A person who cannot take part (no such match, or the match is full) is connected just long enough to receive an
+`error`, then the socket is closed with code 4003. A tab replaced by a newer one from the same player is closed with
+code 4000. Handshakes that fail before that (not signed in: 401, wrong Origin: 403, a malformed code: 404) never
+become sockets.
 
 Browser to server: `{ type: 'answer', n, correct }` only. `n` is the index of the card answered.
 
@@ -118,7 +123,10 @@ the table yet; it is there so results history, a wins board or ratings can be ad
 ## Code layout
 ```
 languages-api/src/game/rules.js   pure: lead, who has won, accepting an answer, building the card list   (unit tested)
-languages-api/src/game/match.js   the Durable Object: sockets, alarms, storage, calls rules.js
+languages-api/src/game/lobby.js   pure: invite codes and who sits where                                 (unit tested)
+languages-api/src/game/messages.js pure: the JSON sent to browsers                                     (unit tested)
+languages-api/src/game/match.js   the Durable Object: sockets, alarms, storage, calls the three above
+languages-api/scripts/play-test.mjs  plays real matches against `wrangler dev` (`npm run test:game`)
 languages-api/src/routes/games.js create endpoint and the WebSocket route
 src/lib/match.js                  browser: opens the socket, reconnects, parses messages
 src/hooks/useMatch.js             game state for React
@@ -156,8 +164,9 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 
 ## Build order (one concern per commit)
 1. `rules.js` and its tests.
-2. Durable Object, WebSocket route, Origin and cookie checks, wrangler binding and migration; play-test script.
-3. `games` migration, the create endpoint; the Durable Object records the result.
+2. Durable Object, WebSocket route, Origin and cookie checks, wrangler binding and migration, a first version of the
+   create endpoint (no database yet, so a match can be played), and the play-test script. **Done.**
+3. `games` migration; the create endpoint writes the row, the Durable Object completes it when the match ends.
 4. Browser side: `match.js`, `useMatch.js`, `cardFromRank` and tests.
 5. Create dialog, waiting room and `?match=` links.
 6. Race screen, tug of war and result; two-browser Playwright run.
