@@ -1,10 +1,10 @@
-# Verbes — French verb flashcards
+# Verbes — verb flashcards for French, Italian and Spanish
 
 A small browser app for practising the most common verbs of a language: French, Italian or Spanish
 (one codebase, a separate site for each).
-Quiz yourself on meanings (FR→EN or EN→FR) or on conjugations (présent, imparfait,
-passé composé, futur simple) across the top 100 / 500 / 1000 verbs. Progress is
-stored in `localStorage`.
+Quiz yourself on meanings (language→EN or EN→language) or on conjugations (présent, imparfait,
+passé composé, futur simple) across the top 100 / 500 / 1000 verbs. Signed out, progress is
+stored in `localStorage`; signed in, it is saved to an account, with a public scoreboard and 1v1 races.
 
 Built with [React](https://react.dev/) and [Vite](https://vite.dev/).
 
