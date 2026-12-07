@@ -9,6 +9,8 @@ import PilesPanel from './components/PilesPanel.jsx';
 import Scoreboard from './components/Scoreboard.jsx';
 import Settings from './components/Settings.jsx';
 import Stats from './components/Stats.jsx';
+import Versus from './components/Versus/Versus.jsx';
+import { codeFromSearch } from './lib/matchLink.js';
 import { useProgress } from './hooks/useProgress.js';
 import { useQuiz } from './hooks/useQuiz.js';
 import { useUser } from './hooks/useUser.js';
@@ -16,6 +18,11 @@ import { useUser } from './hooks/useUser.js';
 export default function App() {
   const auth = useUser();
   const [scoreboardOpen, setScoreboardOpen] = useState(false);
+  // The 1v1 dialog. A link with ?match=CODE opens it straight away, in that match.
+  const [versus, setVersus] = useState(() => {
+    const code = codeFromSearch(window.location.search);
+    return { open: code !== null, code };
+  });
   const { settings, piles, points, recordAnswer, setSettings, setPile, clearPiles, saveFailed, syncCount } = useProgress(auth.user);
   const quiz = useQuiz({ settings, piles, setPile, onAnswer: recordAnswer });
 
@@ -31,6 +38,17 @@ export default function App() {
     quiz.startOver(next, piles);
   }
 
+  // Keep the address bar in step with the match, so refreshing rejoins it and the page address is the invite.
+  function startMatch(code) {
+    window.history.replaceState(null, '', `?match=${code}`);
+    setVersus({ open: true, code });
+  }
+
+  function closeVersus() {
+    window.history.replaceState(null, '', window.location.pathname);
+    setVersus({ open: false, code: null });
+  }
+
   function resetProgress() {
     if (!confirm('Reset all learning progress?')) return;
     clearPiles();
@@ -44,8 +62,13 @@ export default function App() {
 
   return (
     <main>
-      <Header auth={auth} onOpenScoreboard={() => setScoreboardOpen(true)} />
+      <Header
+        auth={auth}
+        onOpenScoreboard={() => setScoreboardOpen(true)}
+        onOpenVersus={() => setVersus({ open: true, code: null })}
+      />
       {scoreboardOpen && <Scoreboard user={auth.user} onClose={() => setScoreboardOpen(false)} />}
+      {versus.open && <Versus auth={auth} code={versus.code} onCode={startMatch} onClose={closeVersus} />}
       <Settings settings={settings} onChange={changeSetting} />
       <Stats session={quiz.session} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
       <FlashCard quiz={quiz} setPile={setPile} />

@@ -7,6 +7,7 @@ import { cardFromRank } from '../src/lib/card.js';
 import { grade } from '../src/lib/grade.js';
 import { meanings } from '../src/lib/text.js';
 import { connectToMatch, reconnectDelay, socketUrl } from '../src/lib/match.js';
+import { codeFromSearch, matchLink } from '../src/lib/matchLink.js';
 import { currentRank, initialMatchState, matchReducer, view } from '../src/lib/matchState.js';
 import { VERSUS } from '../src/lib/versus.js';
 
@@ -192,9 +193,34 @@ function client() {
   return { link, messages, connection, sockets: FakeSocket.all };
 }
 
-test('socketUrl swaps http for ws and https for wss', () => {
-  assert.equal(socketUrl('https://api.robdev.uk', 'ABC234'), 'wss://api.robdev.uk/games/ABC234/ws');
-  assert.equal(socketUrl('http://localhost:8789', 'ABC234'), 'ws://localhost:8789/games/ABC234/ws');
+test('socketUrl swaps http for ws and https for wss, and says which language site we are on', () => {
+  assert.equal(socketUrl('https://api.robdev.uk', 'ABC234', 'es'), 'wss://api.robdev.uk/games/ABC234/ws?lang=es');
+  assert.equal(socketUrl('http://localhost:8789', 'ABC234', 'fr'), 'ws://localhost:8789/games/ABC234/ws?lang=fr');
+});
+
+// ---------------------------------------------------------------- invite links
+
+test('a match code is found in the query string, in any letter case, and nothing else is accepted', () => {
+  assert.equal(codeFromSearch('?match=ABC234'), 'ABC234');
+  assert.equal(codeFromSearch('?x=1&match=abc234'), 'ABC234');
+  assert.equal(codeFromSearch('?match=%20abc234%20'), 'ABC234');
+  for (const bad of ['', '?', '?match=', '?match=ABC23', '?match=ABC2345', '?match=ABC0O1', '?match=ABCIL2', '?other=ABC234']) {
+    assert.equal(codeFromSearch(bad), null, bad);
+  }
+});
+
+test('an invite link is this site with ?match=CODE; for another language it is that language\'s site', () => {
+  assert.equal(matchLink('ABC234', { origin: 'https://fr.robdev.uk', pathname: '/' }), 'https://fr.robdev.uk/?match=ABC234');
+  assert.equal(matchLink('ABC234', { origin: 'http://localhost:8788', pathname: '/' }), 'http://localhost:8788/?match=ABC234');
+  assert.equal(matchLink('ABC234', 'es.robdev.uk'), 'https://es.robdev.uk/?match=ABC234');
+  assert.equal(codeFromSearch(new URL(matchLink('XYZ789', 'it.robdev.uk')).search), 'XYZ789'); // what we hand out, we accept
+});
+
+test('being turned away for the wrong language says which language the match is for', () => {
+  const s = run([at({ type: 'error', message: 'This match is for another language.', lang: 'fr' })]);
+  assert.deepEqual([s.error, s.errorLang], ['This match is for another language.', 'fr']);
+  assert.equal(run([at({ type: 'error', message: 'Too fast.', next: 1 })]).errorLang, null);
+  assert.equal(run([at({ type: 'error', message: 'x', lang: 'fr' }), waiting]).errorLang, null); // a hello clears it
 });
 
 test('reconnect delays grow, then give up', () => {

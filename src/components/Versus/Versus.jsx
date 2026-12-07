@@ -1,0 +1,52 @@
+// The 1v1 dialog: sign in, or create a match, or be in one. Which of those depends on whether you are signed in
+// and whether there is a match code (from `?match=CODE` in the link, or from creating one here).
+// `auth` is { loaded, user } from useUser. `code` and `onCode` are owned by App so the address bar can follow.
+
+import { useEffect, useRef, useState } from 'react';
+import { AUTH_URL, signInUrl } from '../../hooks/useUser.js';
+import CreateMatch from './CreateMatch.jsx';
+import MatchRoom from './MatchRoom.jsx';
+
+const LEAVE_WARNING = 'Leave the match? You will lose it.';
+
+export default function Versus({ auth, code, onCode, onClose }) {
+  const dialog = useRef(null);
+  const [busy, setBusy] = useState(false); // true while a race is being run: leaving now forfeits it
+
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+
+  const leave = () => {
+    if (!busy || confirm(LEAVE_WARNING)) dialog.current.close();
+  };
+
+  let body;
+  if (!AUTH_URL) body = <p id="vsMessage">Sign-in is not set up here, so 1v1 matches are not available.</p>;
+  else if (!auth.loaded) body = <p id="vsMessage">Checking your sign-in…</p>;
+  else if (!auth.user) {
+    body = (
+      <p id="vsMessage">
+        <a id="vsSignIn" href={signInUrl()}>Sign in</a> {code ? 'to join this match.' : 'to challenge a friend to a 1v1 race.'}
+      </p>
+    );
+  } else if (code) body = <MatchRoom code={code} onBusy={setBusy} />;
+  else body = <CreateMatch onCreated={onCode} />;
+
+  return (
+    <dialog
+      ref={dialog}
+      className="scoreboard versus"
+      id="versus"
+      onClose={onClose} // Esc, the Close button and a click outside all end up here
+      onCancel={e => busy && !confirm(LEAVE_WARNING) && e.preventDefault()} // Esc: ask first during a race
+      onClick={e => e.target === dialog.current && leave()}
+    >
+      <div className="sb-head">
+        <h2>1v1 race</h2>
+        <button type="button" className="ghost" onClick={leave}>{code ? 'Leave' : 'Close'}</button>
+      </div>
+      {body}
+    </dialog>
+  );
+}

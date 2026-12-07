@@ -54,8 +54,11 @@ The server sends **all the cards when the game starts**: a list of **120 verb ra
 - Later versions (conjugation, mixed languages) can add a per-card random number; it isn't needed now.
 
 ## Settings (chosen by the host)
-`{ maxRank: 100 | 300 | 1000 }`. The language is the site's language. A link opened on the wrong site shows "This is a
-Spanish match" with a link to es.robdev.uk (the host's link already points at the right site).
+`{ maxRank: 100 | 300 | 1000 }`. The language is the site's language. The host's link already points at the right site. If someone opens it on
+another language's site anyway, the browser connects with `?lang=fr` (its own language); the Durable Object compares
+that with the match's language and, if they differ, turns the visitor away **before seating them**, with an `error`
+carrying `lang` (the match's language). The browser then shows "This is a Spanish match" with a link to that site
+(addresses are in `LANGUAGES` in `src/lib/constants.js`). The visitor does not take the guest seat.
 
 ## WebSocket messages (JSON)
 Server to browser:
@@ -119,7 +122,7 @@ the table yet; it is there so results history, a wins board or ratings can be ad
 - `POST /languages/:lang/games`, signed in, same Origin check as other writes. Body is the settings. Validates them,
   creates the row and the Durable Object, returns `{ code }`. Codes are 6 characters from an alphabet without
   look-alikes (no 0/O, 1/I/L). The Durable Object refuses to be set up twice, so a code clash just picks a new code.
-- `GET /games/:code/ws`, a WebSocket upgrade. Checks the session cookie **and the Origin header** (see 0006) before
+- `GET /games/:code/ws?lang=es`, a WebSocket upgrade (`lang` optional; an unknown one is a 404). Checks the session cookie **and the Origin header** (see 0006) before
   forwarding to the Durable Object.
 - `wrangler.jsonc`: a `durable_objects` binding for class `Match`, and a migration tagged `v1` with
   `new_sqlite_classes: ["Match"]`.
@@ -166,7 +169,9 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 - `cardFromRank`: `node --test`.
 - Durable Object: a script `scripts/play-test.mjs` runs against `wrangler dev` with two WebSocket clients (using the
   dev-only `ws` package, which can send a cookie) and plays out whole matches. It is run by hand, not in `npm test`.
-- Browser: Playwright with two browser contexts against the local stack (auth 8787, API 8789, one site), covering
+- Browser (built in step 5): Playwright in Edge against the **real** API and Durable Object (`wrangler dev`), with
+  only the sign-in service faked, and real builds of all three sites. Several browser contexts play at once.
+  Playwright with two browser contexts against the local stack (auth 8787, API 8789, one site), covering
   a win by +5, a win on time, sudden death, a refresh mid-match, and a third person turned away.
 
 ## Build order (one concern per commit)
@@ -179,7 +184,11 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
    to the next card as soon as the player answers (no waiting for the server), waits 600 ms between its own answers
    (the server's limit is 500 ms, the extra absorbs network jitter), and takes the server's `next` from any refusal.
    The state logic was also replayed against a real recorded match (`npm run test:game -- --dump <file>`).
-5. Create dialog, waiting room and `?match=` links.
+5. Create dialog, waiting room and `?match=` links. **Done.** A **1v1** button in the header opens the dialog; the
+   address bar follows the match (`?match=CODE`), so refreshing rejoins and the address is the invite. Leaving
+   during a race asks first. The race itself is a plain stand-in (names, scores, countdown, timer) until step 6.
+   Also tightened the header on phones (it now wraps) because the new button made it overflow; this is shared UI,
+   checked on all three sites. Run against the real API and Durable Object in Edge (see "Testing").
 6. Race screen, tug of war and result; two-browser Playwright run.
 7. Deploy: migrate D1, deploy the API (this creates the Durable Object class), then the three sites; try a real match
    from two devices.

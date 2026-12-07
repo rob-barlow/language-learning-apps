@@ -4,6 +4,7 @@
 // The screen reads time-dependent things (countdown, seconds left) with `view(state, now)` and `useNow`.
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import language from '@language';
 import { API_URL } from '../lib/api.js';
 import { connectToMatch, socketUrl } from '../lib/match.js';
 import { initialMatchState, matchReducer, view } from '../lib/matchState.js';
@@ -20,7 +21,7 @@ export function useMatch(code) {
     if (!code || !API_URL) return;
     dispatch({ type: 'reset' });
     const link = connectToMatch({
-      url: socketUrl(API_URL, code),
+      url: socketUrl(API_URL, code, language.code),
       onMessage: message => dispatch({ ...message, receivedAt: Date.now() }),
       onConnection: event => dispatch({ type: 'connection', ...event }),
     });

@@ -26,6 +26,7 @@ export const initialMatchState = {
   result: null, // 'win' | 'lose' | 'draw' once finished
   reason: null, // 'lead' | 'time' | 'sudden_death'
   error: null, // the server's latest complaint, shown to the player
+  errorLang: null, // set when the complaint is "this match is for another language": that language's code
   lastAnswerAt: null, // our clock, ms
 };
 
@@ -49,6 +50,7 @@ export function matchReducer(state, event) {
         settings: event.settings,
         names: event.names,
         error: null,
+        errorLang: null,
         // Once the match has started, hello carries everything: this is also how a reconnect catches up.
         ...(event.phase !== 'waiting' && {
           cards: event.cards,
@@ -89,8 +91,14 @@ export function matchReducer(state, event) {
       return { ...state, phase: 'finished', result: event.result, reason: event.reason, scores: { you: event.you, them: event.them } };
 
     case 'error':
-      // A refused answer says which card the server expects; take its word for it.
-      return { ...state, error: event.message, ...(Number.isInteger(event.next) && { next: event.next }) };
+      // A refused answer says which card the server expects; take its word for it. Being turned away because the
+      // match is for another language says which one (`errorLang`).
+      return {
+        ...state,
+        error: event.message,
+        errorLang: event.lang ?? null,
+        ...(Number.isInteger(event.next) && { next: event.next }),
+      };
 
     case 'answered':
       return { ...state, next: state.next + 1, lastAnswerAt: event.at };

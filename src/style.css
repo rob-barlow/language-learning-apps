@@ -59,8 +59,17 @@ button.small{padding:3px 8px;font-size:.75rem}
 .auth button.ghost,a.btn.ghost{padding:4px 10px;font-size:.8rem}
 a.btn{display:inline-block;text-decoration:none;border-radius:10px;border:1px solid var(--line);color:var(--mute)}
 .syncerror{color:var(--bad)}
-dialog.scoreboard{width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
-dialog.scoreboard::backdrop{background:rgba(0,0,0,.45)}
+dialog.scoreboard,dialog.versus{width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+dialog.scoreboard::backdrop,dialog.versus::backdrop{background:rgba(0,0,0,.45)}
+/* 1v1 race: create form and waiting room (the race screen itself comes later) */
+.vs-create{display:block}
+.vs-create fieldset{border:0;padding:0;margin:12px 0}
+.vs-create legend{font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);padding:0;margin-bottom:6px}
+.vs-option{display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer}
+.vs-rules{margin:0;font-size:.95rem}
+#matchLink{flex:1;min-width:0;font:inherit;font-size:.9rem;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+#raceStandIn{text-align:center}
+#vsCountdown{font-size:3rem;margin:8px 0}
 .sb-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .sb-head h2{font-size:1.05rem;margin:0}
 .sb-head button.ghost{padding:4px 10px;font-size:.8rem}
@@ -85,3 +94,5 @@ table.sb-table{margin-top:8px}
 .sb-ok{color:var(--ok);font-size:.85rem}
 .sb-error{color:var(--bad);font-size:.85rem}
 .auth button,.auth a.btn{white-space:nowrap}
+/* On a phone the title and the buttons (1v1, Scoreboard, name, Sign out) cannot share one row: let the buttons drop below. */
+@media (max-width:520px){.top{flex-wrap:wrap}.auth{flex-wrap:wrap}.auth .who{max-width:100px}}

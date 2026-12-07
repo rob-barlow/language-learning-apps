@@ -2,8 +2,10 @@
 // and reconnects if it drops. It knows nothing about the game (see matchState.js for that) and nothing about the
 // API's address, so it also runs under `node --test` with a stand-in for WebSocket.
 
-// 'https://api.robdev.uk' -> 'wss://api.robdev.uk/games/ABC234/ws'; 'http://localhost:8789' -> 'ws://localhost:8789/...'
-export const socketUrl = (apiUrl, code) => `${apiUrl.replace(/^http/, 'ws')}/games/${encodeURIComponent(code)}/ws`;
+// 'https://api.robdev.uk' -> 'wss://api.robdev.uk/games/ABC234/ws?lang=es'; 'http://localhost:8789' -> 'ws://localhost:8789/...'
+// `lang` is the language of the site we are on: the server turns us away if the match is for another one.
+export const socketUrl = (apiUrl, code, lang) =>
+  `${apiUrl.replace(/^http/, 'ws')}/games/${encodeURIComponent(code)}/ws?lang=${encodeURIComponent(lang)}`;
 
 // How long to wait before reconnect attempt number `attempt` (0, 1, 2...), or null to give up.
 const RETRY_DELAYS_MS = [250, 500, 1000, 2000, 4000, 4000, 4000, 4000];

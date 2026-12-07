@@ -8,12 +8,13 @@ export const PILES = {
   always: 'Know every time',
 };
 
-// Every language site, for the scoreboard's tabs (a player's points in all of them can be compared).
+// Every language site: for the scoreboard's tabs (a player's points in all of them can be compared) and for
+// sending someone to the right site (a 1v1 match is for one language). `host` is where the site is served.
 // A test checks this against each language's own meta.js.
 export const LANGUAGES = [
-  { code: 'fr', name: 'French' },
-  { code: 'it', name: 'Italian' },
-  { code: 'es', name: 'Spanish' },
+  { code: 'fr', name: 'French', host: 'fr.robdev.uk' },
+  { code: 'it', name: 'Italian', host: 'it.robdev.uk' },
+  { code: 'es', name: 'Spanish', host: 'es.robdev.uk' },
 ];
 
 export const DEFAULT_SETTINGS = {

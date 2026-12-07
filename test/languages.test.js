@@ -108,7 +108,11 @@ test('Italian: the pronoun is optional, accents are "near"', () => {
 
 test('the scoreboard tabs list every language, with the names each site uses', () => {
   assert.deepEqual(
-    SCOREBOARD_TABS,
+    SCOREBOARD_TABS.map(({ code, name }) => ({ code, name })),
     Object.values(LANGUAGES).map(l => ({ code: l.code, name: l.name })),
   );
+});
+
+test('each language site has the address it is deployed at (wrangler*.jsonc), used for 1v1 invite links', () => {
+  for (const { code, host } of SCOREBOARD_TABS) assert.equal(host, `${code}.robdev.uk`);
 });
