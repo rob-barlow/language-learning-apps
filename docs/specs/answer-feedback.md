@@ -1,6 +1,6 @@
 # Spec: answer reports and extra accepted answers
 
-Status: **proposed**; steps 1 (the grader), 2 (the API) and 3 (the button) are built. Decision: [0008](../decisions/0008-answer-reports-and-extra-answers.md).
+Status: **proposed**; steps 1-4 (grader, API, button, review tool) are built; step 5 is the deploy. Decision: [0008](../decisions/0008-answer-reports-and-extra-answers.md).
 
 ## Goal
 When a player thinks a marked-wrong answer should be right, one tap tells us, and after review it is right for
@@ -9,12 +9,12 @@ everyone from then on.
 ## Flow
 1. The player answers, is marked wrong, and presses **Count as correct** (existing button, not shown for "I don't
    know"). Today that credits them. Now, if signed in, it also sends a report.
-2. The report goes to the API and is stored. The player sees nothing new (maybe a brief "Thanks, we'll review it").
-3. Later, the owner runs the review script, decides, and the approved answers go into the language's
+2. The report goes to the API and is stored. The player sees a brief "Thanks, we'll review that answer".
+3. Later, the owner runs the review tool, decides, and the approved answers go into the language's
    `extra-answers.js`. Deploy the three sites. From then on those answers are marked correct.
 
 ## Extra answers file
-`src/languages/<code>/extra-answers.js`, written by the review script, not by hand:
+`src/languages/<code>/extra-answers.js`, written by the review tool, not by hand:
 
 ```js
 // key: "<verb>|meaning|<dir>" or "<verb>|conj|<tense key>|<person index>"  ->  extra accepted answers
@@ -51,19 +51,22 @@ answer_reports (
   -- plus a unique index on (user_sub, lang, verb, mode, dir, tense, person, typed) with NULLs treated as equal (COALESCE)
 )
 ```
-One report per player per card per typed answer. Status changes only through the review script.
+One report per player per card per typed answer. Status changes only through the review tool.
 
 ## API (`languages-api`)
 `POST /languages/:lang/reports` with `{ verb, mode, dir? | tense + person, typed }`, signed in, allowed origin. Validated like
 answers (the verb must be a plausible verb string, `typed` 1 to 100 characters). Replies `{ ok: true }`, also when
 it was a repeat. Limit: 20 reports per player per UTC day (`429`). The API cannot check the verb exists (it has no
-verb data), so the review script and the data test do.
+verb data), so the review tool and the data test do.
 
-## Review script
-In the API repo: `npm run reports:list` prints `new` reports grouped by card and typed answer, with the number of
-different players, most-reported first. `npm run reports:mark -- accepted|rejected <ids>` updates the status. The
-owner runs both against production (wrangler cannot authenticate from Claude's shell) and pastes the list into a
-session; Claude writes the approved ones into `extra-answers.js`, and the owner deploys.
+## Review tool
+`tools/reports/` in this repo (it needs both the database and the language data, so it cannot live in the API repo):
+`node review.mjs list|accept <#...>|reject <#...> --local|--remote`. It reaches the database through the sibling API
+repo's wrangler and writes the extra-answers files. `list` groups the `new` reports by card and typed answer with the
+number of different players, the expected answer, and flags ("already counts", "not a real card"). A group is named after
+its lowest report id. `accept` checks everything first (any problem means nothing changes), writes the files, then marks
+the reports `accepted`. The owner runs it against production (wrangler cannot authenticate from Claude's shell), and
+Claude can help read the list and decide. See `tools/reports/README.md`.
 
 ## UI
 Only the "Count as correct" button handler changes: it also calls `reportAnswer(...)` when signed in, ignoring
@@ -85,7 +88,9 @@ Reports are visible only to the owner, never returned by any endpoint. They hold
    extra-answers key), `api.reportAnswer`, `reportAnswer` in `useProgress` (signed in only, not queued with the saves,
    failure ignored), `onReport` in `useQuiz`, and a small thanks note next to where the button was. The browser test
    (`tools/e2e`) has an "Answer reports" section against the real API.
-4. Review script (`reports:list`, `reports:mark`) and its README section.
+4. Review tool. **Done** (not yet used on production). `tools/reports/` (`review.mjs`, `review-lib.mjs`, README),
+   `test/review.test.js`; the three `extra-answers.js` files are now written in the tool's exact format. Tried end to end
+   on a throwaway local database (list, accept, reject, a refused bad accept that changes nothing).
 5. Deploy: migrate D1, deploy the API, then the three sites. Try one real report and run the review end to end.
 
 ## Later

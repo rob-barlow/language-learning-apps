@@ -24,6 +24,9 @@ Verb data for Italian and Spanish is generated: see `tools/verb-data/README.md`.
   to this one). Run it after changing anything under `src/components/Versus/`, `src/lib/match*.js` or the API's `src/game/`.
   The API repo's `npm run test:game` plays real matches over WebSockets without a browser.
 
+- `node tools/reports/review.mjs list --remote` (the owner runs it; see its README) reviews players' reports of wrongly marked
+  answers. Never hand-edit `src/languages/*/extra-answers.js`: the tool writes them in a fixed format that a test checks.
+
 ## Rules (decided with the owner; do not relitigate)
 
 - The French app is no longer frozen (that rule applied only to the React refactor), but shared UI changes show up on
