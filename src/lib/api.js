@@ -3,6 +3,7 @@
 // credentials; there are no tokens to manage here.
 
 import language from '@language';
+import { reportBody } from './card.js';
 
 // Where the API lives. Empty means "no account sync": the app works from localStorage only.
 export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
@@ -55,6 +56,8 @@ export const api = {
         ...(correction && { correction }),
       },
     }),
+  // "I think what I typed should have counted": stored for the owner to review (see docs/specs/answer-feedback.md).
+  reportAnswer: (card, typed) => request('/reports', { method: 'POST', body: reportBody(card, typed) }),
   // One-off: adds a signed-out player's points to the account (the server caps them). -> { imported, total }
   importPoints: points => request('/answers/import', { method: 'POST', body: { points } }),
   // -> the account's all-time points in this language

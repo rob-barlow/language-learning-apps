@@ -72,6 +72,7 @@ export default function FlashCard({ quiz, setPile }) {
           {!outcome.correct && outcome.grade !== 'skip' && (
             <button type="button" className="ghost" id="override" onClick={countAsCorrect}>Count as correct</button>
           )}
+          {outcome.reported && <span id="reported" className="note">Counted. Thanks, we'll review that answer.</span>}
         </div>
       )}
     </div>

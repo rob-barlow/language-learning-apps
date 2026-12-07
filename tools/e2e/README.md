@@ -1,4 +1,4 @@
-# Browser test: the 1v1 race
+# Browser test: the 1v1 race (and answer reports)
 
 Drives real Microsoft Edge windows through the whole 1v1 feature, against the **real** API and Durable Object.
 It is the only check that exercises the pages and the server together. It is not part of `npm test` (it takes about
@@ -37,6 +37,7 @@ It never touches production: the database is a throwaway folder in your temp dir
   a link opened on the wrong language's site.
 - Shared scoreboard names, and that account names and emails never reach the other player.
 - The race: a win by 5 ahead, wrong answers costing nothing, a reload mid-race, a win on time, sudden death.
+- "Count as correct": signed out, nothing is sent; signed in, a report reaches the real API and is stored cleaned.
 - Dark mode, reduced motion, a phone-sized screen, and no page errors.
 
 The server's own rules and messages are tested separately in `languages-api` (`npm test`, and `npm run test:game`,

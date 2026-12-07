@@ -1,6 +1,6 @@
 # Spec: answer reports and extra accepted answers
 
-Status: **proposed**; steps 1 (the grader) and 2 (the API) are built. Decision: [0008](../decisions/0008-answer-reports-and-extra-answers.md).
+Status: **proposed**; steps 1 (the grader), 2 (the API) and 3 (the button) are built. Decision: [0008](../decisions/0008-answer-reports-and-extra-answers.md).
 
 ## Goal
 When a player thinks a marked-wrong answer should be right, one tap tells us, and after review it is right for
@@ -81,7 +81,10 @@ Reports are visible only to the owner, never returned by any endpoint. They hold
    `0005_answer_reports.sql`, `db/reports.js`, `routes/reports.js`, `parseReportBody`; `typed` is stored lower case and
    single-spaced; a repeat answers `ok` and stores nothing; the status is a checked column. The unique index uses
    COALESCE so NULL columns compare equal. Tests in `test/reports.test.js` plus an "Answer reports" case in `test:game`.
-3. Browser: the button also reports; `api.js` call; tests.
+3. Browser: the button also reports. **Done** (not yet deployed). `reportBody` in `lib/card.js` (tested against the
+   extra-answers key), `api.reportAnswer`, `reportAnswer` in `useProgress` (signed in only, not queued with the saves,
+   failure ignored), `onReport` in `useQuiz`, and a small thanks note next to where the button was. The browser test
+   (`tools/e2e`) has an "Answer reports" section against the real API.
 4. Review script (`reports:list`, `reports:mark`) and its README section.
 5. Deploy: migrate D1, deploy the API, then the three sites. Try one real report and run the review end to end.
 

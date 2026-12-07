@@ -23,8 +23,8 @@ export default function App() {
     const code = codeFromSearch(window.location.search);
     return { open: code !== null, code };
   });
-  const { settings, piles, points, recordAnswer, setSettings, setPile, clearPiles, saveFailed, syncCount } = useProgress(auth.user);
-  const quiz = useQuiz({ settings, piles, setPile, onAnswer: recordAnswer });
+  const { settings, piles, points, recordAnswer, reportAnswer, setSettings, setPile, clearPiles, saveFailed, syncCount } = useProgress(auth.user);
+  const quiz = useQuiz({ settings, piles, setPile, onAnswer: recordAnswer, onReport: reportAnswer });
 
   // When the account's piles replace the ones loaded from this browser, the deck may be out of date.
   useEffect(() => {

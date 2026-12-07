@@ -23,7 +23,8 @@ input[type=text]:focus{outline:none;border-color:var(--accent)}
 button{font:inherit;padding:11px 18px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
 @media (prefers-color-scheme:dark){button{color:#10131f}}
 button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:500;padding:8px 14px;font-size:.9rem}
-.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.actions .note{color:var(--mute);font-size:.85rem}
 .result{margin-top:18px;padding:14px 16px;border-radius:10px}
 .result.ok{background:var(--okbg);color:var(--ok)}
 .result.near{background:var(--nearbg);color:var(--near)}

@@ -168,6 +168,15 @@ export function useProgress(user) {
     });
   }
 
+  // "Count as correct" also tells us the marking may be too strict (decision 0008). Only signed-in players can report.
+  // It is not queued with the saves and its failure is ignored: the credit never depends on it.
+  // -> whether a report was sent.
+  function reportAnswer(card, typed) {
+    if (!useAccount) return false;
+    api.reportAnswer(card, typed).catch(() => {});
+    return true;
+  }
+
   function clearPiles() {
     setProgress(p => ({ ...p, piles: {} }));
     if (useAccount) enqueue(() => api.clearPiles());
@@ -178,6 +187,7 @@ export function useProgress(user) {
     piles: progress.piles,
     points: useAccount ? accountPoints : progress.points, // null while the account's total is loading
     recordAnswer,
+    reportAnswer,
     setSettings,
     setPile,
     clearPiles,

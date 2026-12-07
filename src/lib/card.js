@@ -54,3 +54,11 @@ export function describeCard(card, language) {
   }
   return { tag: `English → ${language.name}`, prompt: v.english, sub: 'Type the infinitive · #' + v.rank };
 }
+
+// The fields that say which question a report is about (the API's POST /reports body, plus `typed`): the verb and
+// the mode, then the direction for a meaning card or the tense and person for a conjugation card. Together they are
+// the same card key as `extraKey` in grade.js, which is how a reviewed report becomes an extra accepted answer.
+export function reportBody(card, typed) {
+  const which = card.mode === 'conj' ? { tense: card.tense, person: card.person } : { dir: card.dir };
+  return { verb: card.v.verb, mode: card.mode, ...which, typed };
+}

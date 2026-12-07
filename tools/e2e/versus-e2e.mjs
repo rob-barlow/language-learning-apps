@@ -394,6 +394,42 @@ try {
     }
   }
 
+  console.log('\nAnswer reports ("Count as correct")');
+  {
+    // Signed out: the button still credits the answer locally, but nothing is sent and no thanks is shown.
+    const out = await visitor(null);
+    const sent = [];
+    out.page.on('request', r => { if (r.url().includes('/reports')) sent.push(r.url()); });
+    await open(out);
+    await out.page.fill('#answer', 'zzz qqq'); await out.page.click('#submit');
+    await out.page.waitForSelector('#override'); await out.page.click('#override'); await out.page.waitForTimeout(500);
+    expect('signed out: the answer is counted but no report is sent', (await out.page.locator('#override').count()) === 0 && sent.length === 0 && (await out.page.locator('#reported').count()) === 0, sent.join());
+    await out.ctx.close();
+
+    // Signed in: the same button also sends a report, and says thanks.
+    const reporter = await visitor('reporter-1', 'rep');
+    await open(reporter);
+    const card = await text(reporter, '#prompt');
+    await reporter.page.fill('#answer', '  ZZZ   Qqq '); await reporter.page.click('#submit');
+    await reporter.page.waitForSelector('#override');
+    const [response] = await Promise.all([
+      reporter.page.waitForResponse(r => r.url().includes('/reports')),
+      reporter.page.click('#override'),
+    ]);
+    expect('signed in: the report is accepted by the real API', response.status() === 200 && (await response.json()).ok === true, String(response.status()));
+    await reporter.page.waitForSelector('#reported');
+    expect('and the player is thanked, with the answer counted', (await text(reporter, '#reported')).includes('Thanks') && (await reporter.page.locator('#override').count()) === 0);
+    const rows = spawnSync(process.execPath, [wranglerBin, 'd1', 'execute', 'languages', '--local', '--persist-to', persist, '--json', '--command',
+      "SELECT user_sub, lang, verb, mode, dir, typed, status FROM answer_reports"], { cwd: API_REPO, encoding: 'utf8' });
+    const stored = rows.status === 0 ? JSON.parse(rows.stdout)[0].results : [];
+    expect('one report is stored, for this player, cleaned up, waiting for review',
+      stored.length === 1 && stored[0].user_sub === 'reporter-1' && stored[0].lang === 'es' && stored[0].mode === 'meaning' && stored[0].dir === 'fr-en' && stored[0].typed === 'zzz qqq' && stored[0].status === 'new',
+      JSON.stringify(stored) + ' (card: ' + card + ')');
+    await shot(reporter, 'reported.png');
+    expect('no page errors', reporter.errors.length === 0, reporter.errors.join('; '));
+    await reporter.ctx.close();
+  }
+
   expect('the host saw no page errors', host.errors.length === 0, host.errors.join('; '));
   expect('the guest saw no page errors', guest.errors.length === 0, guest.errors.join('; '));
 } catch (err) {
