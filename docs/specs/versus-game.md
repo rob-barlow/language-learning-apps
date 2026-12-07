@@ -34,7 +34,9 @@ host: POST /languages/:lang/games {settings}  ->  { code }          host shares 
 host: opens  wss://api.robdev.uk/games/CODE/ws       phase: waiting
 guest: opens the link, same socket                    phase: countdown (3 s) -> playing (30 s) -> [sudden death (30 s)] -> finished
 ```
-Phases live in the Durable Object. The first signed-in person to join besides the host becomes the guest; a third
+Phases live in the Durable Object: `waiting`, `playing`, `sudden_death`, `finished`. The countdown is not a phase of
+its own: when both players are present the match becomes `playing` with `startAt` 3 seconds ahead, and answers sent
+before `startAt` are refused. The first signed-in person to join besides the host becomes the guest; a third
 person is told the match is full. The host opening the link again (another tab, a refresh) is the host
 reconnecting: the old socket is closed and the new one takes over. So you cannot play yourself.
 
