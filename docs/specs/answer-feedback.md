@@ -1,6 +1,6 @@
 # Spec: answer reports and extra accepted answers
 
-Status: **proposed**; step 1 (the grader) is built. Decision: [0008](../decisions/0008-answer-reports-and-extra-answers.md).
+Status: **proposed**; steps 1 (the grader) and 2 (the API) are built. Decision: [0008](../decisions/0008-answer-reports-and-extra-answers.md).
 
 ## Goal
 When a player thinks a marked-wrong answer should be right, one tap tells us, and after review it is right for
@@ -43,17 +43,18 @@ answer_reports (
   verb        TEXT NOT NULL,
   mode        TEXT NOT NULL,     -- 'meaning' | 'conj'
   dir         TEXT,              -- meaning cards
-  tense       TEXT,              -- conjugation cards
+  tense       TEXT,              -- conjugation cards (a tense key)
+  person      INTEGER,           -- conjugation cards: index 0-5 into the language's persons
   typed       TEXT NOT NULL,     -- normalised, at most 100 characters
   status      TEXT NOT NULL DEFAULT 'new',   -- 'new' | 'accepted' | 'rejected'
   created_at  INTEGER NOT NULL,
-  UNIQUE (user_sub, lang, verb, mode, dir, tense, typed)   -- NULLs treated as equal via COALESCE index
+  -- plus a unique index on (user_sub, lang, verb, mode, dir, tense, person, typed) with NULLs treated as equal (COALESCE)
 )
 ```
 One report per player per card per typed answer. Status changes only through the review script.
 
 ## API (`languages-api`)
-`POST /languages/:lang/reports` with `{ verb, mode, dir?, tense?, typed }`, signed in, allowed origin. Validated like
+`POST /languages/:lang/reports` with `{ verb, mode, dir? | tense + person, typed }`, signed in, allowed origin. Validated like
 answers (the verb must be a plausible verb string, `typed` 1 to 100 characters). Replies `{ ok: true }`, also when
 it was a repeat. Limit: 20 reports per player per UTC day (`429`). The API cannot check the verb exists (it has no
 verb data), so the review script and the data test do.
@@ -76,7 +77,10 @@ Reports are visible only to the owner, never returned by any endpoint. They hold
 1. Extra answers in the grader. **Done.** `extraAnswers` in each language config (from `extra-answers.js`, empty for
    now), `grade()` falls back to it after the normal check says `bad`, `test/extra-answers.test.js` (marking rules and a
    data check of every language's file). No network. Works on its own as soon as anyone adds an entry by hand.
-2. API: migration, validation, `POST .../reports`, rate limit, tests.
+2. API: migration, validation, `POST .../reports`, rate limit, tests. **Done** (not yet deployed). Migration
+   `0005_answer_reports.sql`, `db/reports.js`, `routes/reports.js`, `parseReportBody`; `typed` is stored lower case and
+   single-spaced; a repeat answers `ok` and stores nothing; the status is a checked column. The unique index uses
+   COALESCE so NULL columns compare equal. Tests in `test/reports.test.js` plus an "Answer reports" case in `test:game`.
 3. Browser: the button also reports; `api.js` call; tests.
 4. Review script (`reports:list`, `reports:mark`) and its README section.
 5. Deploy: migrate D1, deploy the API, then the three sites. Try one real report and run the review end to end.
