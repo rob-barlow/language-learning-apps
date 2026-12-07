@@ -12,8 +12,10 @@
 | [0005](decisions/0005-mastery-algorithm-parked.md) | Spaced-repetition mastery is a later project; piles stay |
 | [0006](decisions/0006-versus-realtime-architecture.md) | 1v1 games: one Durable Object per match, over WebSockets, in the API Worker |
 | [0007](decisions/0007-versus-rules-and-trust.md) | 1v1 rules, invite links, and trusting the browser's marking |
+| [0008](decisions/0008-answer-reports-and-extra-answers.md) | Reporting wrongly marked answers; reviewed extras kept in a data file |
 
 | Spec | Status |
 |---|---|
 | [scoreboard](specs/scoreboard.md) | Approved; built and deployed, including the per-card daily cap |
-| [versus-game](specs/versus-game.md) | Built and deployed |
+| [versus-game](specs/versus-game.md) | Built and deployed; step 8 (one unfinished match per host) built, not yet deployed |
+| [answer-feedback](specs/answer-feedback.md) | Proposed: report a wrongly marked answer, reviewed into extra accepted answers |

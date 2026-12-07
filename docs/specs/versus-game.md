@@ -1,6 +1,6 @@
 # Spec: 1v1 verb race
 
-Status: **built and deployed** (all seven steps). Later ideas are listed at the end.
+Status: **built and deployed** (steps 1-7); step 8 is built but not yet deployed. Later ideas are listed at the end.
 Decisions this rests on: [0006](../decisions/0006-versus-realtime-architecture.md) architecture,
 [0007](../decisions/0007-versus-rules-and-trust.md) rules and trust.
 
@@ -198,6 +198,13 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
    dark mode, reduced motion and a phone-sized screen.
 7. Deploy: migrate D1, deploy the API (this creates the Durable Object class), then the three sites; try a real match
    from two devices. **Done**: the owner ran it and a real match works.
+8. One unfinished match per host. **Done** (API only; no browser change). After the new match is created, the create
+   endpoint finds the host's other `open` games (`openGamesOf`), tells each `Match` to `cancel(createdAt)` (both
+   players get an error message "The host started a new match, so this one was cancelled." and the sockets close with
+   1000; a finished-but-unrecorded result is written first) and marks the row `expired`, keeping the guest. Host
+   only: being a guest in someone else's match is not limited. A problem cancelling is logged and never stops the new
+   match. No migration (`expired` is reused). `test:game` has a "One match per host" case. In `wrangler dev` the
+   close frame is reported about 10 seconds after the message; the message is what the browser shows.
 
 ## Later (not in this spec)
 Conjugation and English-to-language questions; random-opponent queue; guests; players on different languages;
