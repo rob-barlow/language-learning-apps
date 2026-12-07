@@ -1,6 +1,6 @@
 # Spec: answer reports and extra accepted answers
 
-Status: **proposed**, not started. Decision: [0008](../decisions/0008-answer-reports-and-extra-answers.md).
+Status: **proposed**; step 1 (the grader) is built. Decision: [0008](../decisions/0008-answer-reports-and-extra-answers.md).
 
 ## Goal
 When a player thinks a marked-wrong answer should be right, one tap tells us, and after review it is right for
@@ -17,15 +17,16 @@ everyone from then on.
 `src/languages/<code>/extra-answers.js`, written by the review script, not by hand:
 
 ```js
-// key: "<verb>|<mode>|<dir or tense>"  ->  list of extra accepted answers (as typed, lower case)
+// key: "<verb>|meaning|<dir>" or "<verb>|conj|<tense key>|<person index>"  ->  extra accepted answers
 export default {
   'aller|meaning|fr-en': ['travel'],
-  'être|conj|présent': ['tu es'],
+  'être|conj|present|1': ['tu es là'],
 };
 ```
 
-- Keys match the card: meaning cards use the direction (`fr-en` or `en-fr`, the existing names), conjugation cards use
-  the tense name. The key uses the verb's infinitive.
+- Keys match the card (`extraKey` in `grade.js`): meaning cards use the direction (`fr-en` or `en-fr`, the existing
+  names); conjugation cards use the tense key (`present`, ...) and the person index (0-5, into `persons`), because a
+  form such as "tu es" is right for one person and wrong for another. The key uses the verb's infinitive.
 - `grade()` (`src/lib/grade.js`) takes the list from the language config. After the normal check says `bad`, it
   compares the typed answer, normalised like the rest (`norm`, optional "to " for English, optional pronoun for
   conjugations), with each extra: equal is `ok`, equal ignoring accents is `near`.
@@ -72,8 +73,9 @@ there automatically because grading is shared.
 Reports are visible only to the owner, never returned by any endpoint. They hold the account id and the typed text.
 
 ## Build order (one concern per commit)
-1. Extra answers in the grader: language config field, `grade()` change, per-language data files (start empty), tests
-   including the data check. No network. Works on its own as soon as anyone adds an entry by hand.
+1. Extra answers in the grader. **Done.** `extraAnswers` in each language config (from `extra-answers.js`, empty for
+   now), `grade()` falls back to it after the normal check says `bad`, `test/extra-answers.test.js` (marking rules and a
+   data check of every language's file). No network. Works on its own as soon as anyone adds an entry by hand.
 2. API: migration, validation, `POST .../reports`, rate limit, tests.
 3. Browser: the button also reports; `api.js` call; tests.
 4. Review script (`reports:list`, `reports:mark`) and its README section.

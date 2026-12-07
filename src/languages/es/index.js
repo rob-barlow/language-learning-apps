@@ -3,6 +3,7 @@
 
 import { stripAccents } from '../../lib/text.js';
 import meta from './meta.js';
+import extraAnswers from './extra-answers.js';
 import verbs from './verbs.js';
 
 export default {
@@ -23,6 +24,8 @@ export default {
   // "ñ" is a letter, not an accented "n": soñar and sonar are different verbs.
   strip: s => stripAccents(s, 'ñ'),
   participle: { label: 'participio', auxiliary: false }, // always conjugated with "haber"
+
+  extraAnswers, // reviewed extra accepted answers, written by the review script (never shown to players)
 
   tiers: [100, 500, 1000],
   credit: 'Verbs ranked by frequency in the Tatoeba corpus. Example sentences: Tatoeba.org contributors, CC BY 2.0 FR (the first 100 verbs are hand-written). Conjugations generated with verbecc.',

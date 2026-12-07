@@ -2,6 +2,7 @@
 
 import { stripAccents } from '../../lib/text.js';
 import meta from './meta.js';
+import extraAnswers from './extra-answers.js';
 import verbs from './verbs.js';
 
 export default {
@@ -18,6 +19,8 @@ export default {
   pronouns: /^(je|j'|tu|il|elle|on|nous|vous|ils|elles)\s*/,
   strip: s => stripAccents(s),
   participle: { label: 'participe passé', auxiliary: true },
+
+  extraAnswers, // reviewed extra accepted answers, written by the review script (never shown to players)
 
   tiers: [100, 500, 1000],
   credit: 'Frequency ranks: Lexique 3.83 (CC BY-SA).',

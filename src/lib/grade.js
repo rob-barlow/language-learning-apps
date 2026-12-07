@@ -2,9 +2,47 @@
 
 import { norm, meanings, dropPronoun } from './text.js';
 
+// The key under which a card's extra accepted answers are listed in a language's extra-answers.js:
+// "aller|meaning|fr-en" for a meaning card, "être|conj|present|2" (tense key, person index) for a conjugation card.
+export const extraKey = card =>
+  card.mode === 'conj'
+    ? `${card.v.verb}|conj|${card.tense}|${card.person}`
+    : `${card.v.verb}|meaning|${card.dir}`;
+
 // Returns 'ok' (exactly right), 'near' (right except for accents), 'bad', or
 // null if nothing was typed. `language` supplies the accent and pronoun rules.
+// An answer that fails the normal check still counts if it is in the card's list of extra accepted answers
+// (reviewed player reports, see docs/specs/answer-feedback.md). Extras are never shown as the expected answer.
 export function grade(input, card, language) {
+  const result = gradeAgainstData(input, card, language);
+  if (result !== 'bad') return result;
+  const extras = language.extraAnswers?.[extraKey(card)] ?? [];
+  return extras.reduce((best, extra) => betterOf(best, gradeAgainstExtra(input, extra, card, language)), 'bad');
+}
+
+const betterOf = (a, b) => (a === 'ok' || b === 'ok' ? 'ok' : a === 'near' || b === 'near' ? 'near' : 'bad');
+
+// The same comparisons as the normal marking, but against one extra accepted answer.
+function gradeAgainstExtra(input, extra, card, language) {
+  const answer = norm(input);
+  const accepted = norm(extra);
+  const { strip } = language;
+  const withoutPronoun = s => dropPronoun(s, language.pronouns);
+
+  if (card.mode === 'conj') {
+    const candidates = [answer, withoutPronoun(answer)];
+    const targets = [accepted, withoutPronoun(accepted)];
+    if (candidates.some(c => targets.includes(c))) return 'ok';
+    if (candidates.some(c => targets.map(strip).includes(strip(c)))) return 'near';
+    return 'bad';
+  }
+  const typed = card.dir === 'fr-en' ? answer.replace(/^to /, '') : answer;
+  const target = card.dir === 'fr-en' ? accepted.replace(/^to /, '') : accepted;
+  if (typed === target) return 'ok';
+  return strip(typed) === strip(target) ? 'near' : 'bad';
+}
+
+function gradeAgainstData(input, card, language) {
   const answer = norm(input);
   if (!answer) return null;
   const { strip } = language;

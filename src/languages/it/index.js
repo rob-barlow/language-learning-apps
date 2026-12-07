@@ -3,6 +3,7 @@
 
 import { stripAccents } from '../../lib/text.js';
 import meta from './meta.js';
+import extraAnswers from './extra-answers.js';
 import verbs from './verbs.js';
 
 export default {
@@ -19,6 +20,8 @@ export default {
   pronouns: /^(io|tu|lui|lei|noi|voi|loro)\s*/,
   strip: s => stripAccents(s),
   participle: { label: 'participio passato', auxiliary: true },
+
+  extraAnswers, // reviewed extra accepted answers, written by the review script (never shown to players)
 
   tiers: [100, 500, 1000],
   credit: 'Verbs ranked by frequency in the Tatoeba corpus. Example sentences: Tatoeba.org contributors, CC BY 2.0 FR (the first 100 verbs are hand-written). Conjugations generated with verbecc.',
