@@ -10,7 +10,10 @@
 | [0003](decisions/0003-opt-in-display-names.md) | Public display names, opt-in |
 | [0004](decisions/0004-anti-cheating.md) | How far we go to stop faked answers |
 | [0005](decisions/0005-mastery-algorithm-parked.md) | Spaced-repetition mastery is a later project; piles stay |
+| [0006](decisions/0006-versus-realtime-architecture.md) | 1v1 games: one Durable Object per match, over WebSockets, in the API Worker |
+| [0007](decisions/0007-versus-rules-and-trust.md) | 1v1 rules, invite links, and trusting the browser's marking |
 
 | Spec | Status |
 |---|---|
-| [scoreboard](specs/scoreboard.md) | Approved; steps 1-7 built and deployed, daily cap built and awaiting deploy |
+| [scoreboard](specs/scoreboard.md) | Approved; built and deployed, including the per-card daily cap |
+| [versus-game](specs/versus-game.md) | Draft with the owner's answers in; awaiting final approval, nothing built |

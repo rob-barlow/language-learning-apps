@@ -1,0 +1,168 @@
+# Spec: 1v1 verb race
+
+Status: **draft, owner's answers included; awaiting final approval**. Nothing is built.
+Decisions this rests on: [0006](../decisions/0006-versus-realtime-architecture.md) architecture,
+[0007](../decisions/0007-versus-rules-and-trust.md) rules and trust.
+
+Touches both repos: `languages-api` (Durable Object, one REST endpoint, a migration) and this one (the game UI).
+
+## Goal
+Two signed-in players race over the same verbs for 30 seconds. The card shows a verb in the language
+("aller") and the first to type its meaning ("go") scores. The one who gets 5 answers ahead wins at once;
+otherwise whoever is ahead when time runs out; a level score goes to sudden death. A tug-of-war bar shows who is
+winning. Wrong answers cost nothing.
+
+## Scope of the first version
+- **Meaning questions only, language to English** (`aller` -> `go`). No conjugation, no English-to-language.
+- One language per match, the site's language. No points, no piles (see 0007).
+- Marking is the app's normal `grade()`: "go" and "to go" both count, a missing accent counts, "near" is correct.
+
+## Rules
+- **Lead** = my correct answers minus the opponent's. The match ends the moment a lead reaches **+5**.
+- After **30 seconds** the higher number of correct answers wins.
+- **Level at 30 seconds: sudden death.** Play carries straight on and **the next correct answer wins**, whoever
+  gives it (the server sees them one at a time, so there is never a tie). A wrong answer or skip just moves you on.
+  If nobody answers correctly within another **30 seconds**, the match is a draw (a safety limit so a match can never
+  hang forever).
+- A wrong answer, "I don't know" and a skip all move you on to the next card for 0.
+- Cards are the same for both players, in the same order. The 30 seconds start for both at the same moment, after
+  a 3-second countdown.
+
+## How a match goes
+```
+host: POST /languages/:lang/games {settings}  ->  { code }          host shares  https://es.robdev.uk/?match=CODE
+host: opens  wss://api.robdev.uk/games/CODE/ws       phase: waiting
+guest: opens the link, same socket                    phase: countdown (3 s) -> playing (30 s) -> [sudden death (30 s)] -> finished
+```
+Phases live in the Durable Object. The first signed-in person to join besides the host becomes the guest; a third
+person is told the match is full. The host opening the link again (another tab, a refresh) is the host
+reconnecting: the old socket is closed and the new one takes over. So you cannot play yourself.
+
+## Cards
+The server sends **all the cards when the game starts**: a list of **120 verb ranks**.
+- A rank is a verb's popularity rank (1 = most common). All three languages have ranks 1 to 1000 with no gaps.
+- The ranks are drawn at random from `1..maxRank`, where the host picks `maxRank` (Top 100, 300 or 1000, default 300).
+  The pool is shuffled and used in order; if more cards are needed than the pool holds (Top 100 with 120 cards), it
+  is shuffled again and carries on, never putting the same verb twice in a row.
+- 120 is enough for the 30 s of play plus 30 s of sudden death, because the server accepts at most one answer per
+  500 ms from a player (60 s / 0.5 s).
+- The browser looks each rank up in its own language's data and builds the card as `{ v, mode: 'meaning',
+  dir: 'fr-en' }` (the same shape `grade()` already takes). A small `cardFromRank(rank, language)` in
+  `src/lib/card.js` does this, with unit tests.
+- Later versions (conjugation, mixed languages) can add a per-card random number; it isn't needed now.
+
+## Settings (chosen by the host)
+`{ maxRank: 100 | 300 | 1000 }`. The language is the site's language. A link opened on the wrong site shows "This is a
+Spanish match" with a link to es.robdev.uk (the host's link already points at the right site).
+
+## WebSocket messages (JSON)
+Server to browser:
+| type | when | fields |
+|---|---|---|
+| `hello` | on connect and on every reconnect | `you` (1 = host, 2 = guest), `phase`, `settings`, `names`, and, if the game is under way, `cards`, `startAt`, `endsAt`, `serverNow`, the scores |
+| `joined` | the guest arrives | `names` |
+| `start` | both present | `cards`, `startAt`, `endsAt`, `serverNow` (all in ms; the browser works out its clock offset from `serverNow`) |
+| `score` | after each accepted answer | `you`, `them` (correct counts, from the receiver's point of view) |
+| `overtime` | the 30 s ended level | `endsAt` (the end of the safety limit) |
+| `end` | decided | `result` (`win`/`lose`/`draw`), `reason` (`lead`/`time`/`sudden_death`), `you`, `them` |
+| `error` | anything refused | `message` |
+
+Browser to server: `{ type: 'answer', n, correct }` only. `n` is the index of the card answered.
+
+The server accepts an answer only if the match is in `playing` or sudden death, `n` is that player's **next** card, and
+at least 500 ms have passed since their last answer. Otherwise it is ignored (and `error` sent). The server's clock
+decides when each phase starts and ends; the browser's timer is only a display. An answer arriving after the final
+`endsAt` is ignored.
+
+## Disconnects
+A player who loses their connection simply stops scoring; the match runs to its normal end, and the browser
+reconnects automatically (`hello` brings it up to date). Leaving mid-game therefore usually means losing. If a match
+never gets a guest it expires after 10 minutes. A finished match closes its sockets and clears its storage after
+about a minute. One alarm drives all of this: the Durable Object stores the phase and the time of the next change.
+
+## Data model (D1, migration `0004_games.sql`)
+```sql
+CREATE TABLE games (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  code          TEXT    NOT NULL,                   -- the invite code; reused only after a match is long over
+  lang          TEXT    NOT NULL,
+  settings      TEXT    NOT NULL,                   -- the settings JSON
+  host_sub      TEXT    NOT NULL REFERENCES users (sub),
+  guest_sub     TEXT    REFERENCES users (sub),
+  status        TEXT    NOT NULL CHECK (status IN ('open', 'finished', 'expired')),
+  host_correct  INTEGER,
+  guest_correct INTEGER,
+  winner        TEXT    CHECK (winner IN ('host', 'guest', 'draw')),
+  reason        TEXT    CHECK (reason IN ('lead', 'time', 'sudden_death')),
+  created_at    INTEGER NOT NULL,
+  ended_at      INTEGER
+);
+CREATE INDEX games_host ON games (host_sub, created_at);
+CREATE INDEX games_guest ON games (guest_sub, created_at);
+```
+The row is written when the match is created (`open`) and completed when it ends. There is **no limit on how many
+matches a host can create** (owner's choice); creating needs a signed-in session and the Origin check. Nothing reads
+the table yet; it is there so results history, a wins board or ratings can be added later without losing past games.
+
+## API (`languages-api`)
+- `POST /languages/:lang/games`, signed in, same Origin check as other writes. Body is the settings. Validates them,
+  creates the row and the Durable Object, returns `{ code }`. Codes are 6 characters from an alphabet without
+  look-alikes (no 0/O, 1/I/L). The Durable Object refuses to be set up twice, so a code clash just picks a new code.
+- `GET /games/:code/ws`, a WebSocket upgrade. Checks the session cookie **and the Origin header** (see 0006) before
+  forwarding to the Durable Object.
+- `wrangler.jsonc`: a `durable_objects` binding for class `Match`, and a migration tagged `v1` with
+  `new_sqlite_classes: ["Match"]`.
+
+## Code layout
+```
+languages-api/src/game/rules.js   pure: lead, who has won, accepting an answer, building the card list   (unit tested)
+languages-api/src/game/match.js   the Durable Object: sockets, alarms, storage, calls rules.js
+languages-api/src/routes/games.js create endpoint and the WebSocket route
+src/lib/match.js                  browser: opens the socket, reconnects, parses messages
+src/hooks/useMatch.js             game state for React
+src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-of-war bar, result
+```
+
+## UI
+- A **1v1** button in the header opens "Challenge a friend": the verb pool (Top 100, 300 or 1000), **Create match**.
+  Signed-out visitors see a sign-in link instead.
+- **Waiting room:** the link with a Copy button and "Waiting for your opponent...".
+- Opening `?match=CODE` goes straight to that match (signed-out visitors are sent to sign in and back, keeping
+  the query).
+- **Names:** each player's scoreboard display name if they have one, otherwise "Player 1" and "Player 2". Never the
+  account name or email (0003).
+- **Race screen:** a 3-2-1 countdown, a 30 s timer, the two names with their correct counts, and the current verb
+  with the normal answer box and marking. The answer box auto-advances: correct, wrong or skip shows the next card
+  at once, with a small "Last: aller = to go" line so you can still learn from misses. In sudden death the timer is
+  replaced by "Sudden death: next correct answer wins".
+- **Tug of war:** a horizontal bar with eleven steps (-5 to +5). A marker sits in the middle and slides toward the
+  leader's side; reaching an end is the win. You are always on the left of your own screen. It never relies on
+  colour alone: names and numbers sit on each side, and a text line ("You are +2") is read out by screen readers.
+  `prefers-reduced-motion` turns the sliding off.
+- **Result:** won, lost or drew, both scores, and a button back to practice. A rematch button is a later step.
+- Match answers do not touch piles, local points or the scoreboard.
+
+## Testing
+- `rules.js`: `node --test` (lead; early finish at exactly +5; higher score wins at 30 s; level goes to sudden death;
+  first correct answer in sudden death wins; sudden death with no correct answer is a draw; answers out of order
+  or too fast rejected; the card list is 120 long, in range, with no verb twice in a row, including for Top 100).
+- `cardFromRank`: `node --test`.
+- Durable Object: a script `scripts/play-test.mjs` runs against `wrangler dev` with two WebSocket clients (using the
+  dev-only `ws` package, which can send a cookie) and plays out whole matches. It is run by hand, not in `npm test`.
+- Browser: Playwright with two browser contexts against the local stack (auth 8787, API 8789, one site), covering
+  a win by +5, a win on time, sudden death, a refresh mid-match, and a third person turned away.
+
+## Build order (one concern per commit)
+1. `rules.js` and its tests.
+2. Durable Object, WebSocket route, Origin and cookie checks, wrangler binding and migration; play-test script.
+3. `games` migration, the create endpoint; the Durable Object records the result.
+4. Browser side: `match.js`, `useMatch.js`, `cardFromRank` and tests.
+5. Create dialog, waiting room and `?match=` links.
+6. Race screen, tug of war and result; two-browser Playwright run.
+7. Deploy: migrate D1, deploy the API (this creates the Durable Object class), then the three sites; try a real match
+   from two devices.
+
+## Later (not in this spec)
+Conjugation and English-to-language questions; random-opponent queue; guests; players on different languages;
+rematch; results history and a wins board; ratings; match points; marking answers on the server; a limit on matches
+created, if it is ever abused.

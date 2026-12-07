@@ -1,7 +1,7 @@
 # Spec: points and scoreboard
 
-Status: **approved**. Steps 1-7 are built and deployed (API, points, import prompt, scoreboard panel); step 8
-(per-card daily cap) is built in the API and awaits deploy.
+Status: **approved**. All eight steps are built and deployed (API, points, import prompt, scoreboard panel,
+per-card daily cap).
 Decisions this rests on: [0001](../decisions/0001-scoring-rules.md) scoring, [0002](../decisions/0002-answer-event-log.md)
 event log, [0003](../decisions/0003-opt-in-display-names.md) display names, [0004](../decisions/0004-anti-cheating.md)
 anti-cheating, [0005](../decisions/0005-mastery-algorithm-parked.md) piles unchanged.
