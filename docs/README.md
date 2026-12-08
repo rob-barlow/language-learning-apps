@@ -3,6 +3,8 @@
 - `decisions/`: why things are the way they are, one short file each (highest number = newest decision).
 - `specs/`: plans for features, written before the code and kept up to date.
 
+- [`backlog.md`](backlog.md): bugs, to-dos and ideas not yet specced.
+
 | Decision | Topic |
 |---|---|
 | [0001](decisions/0001-scoring-rules.md) | How many points an answer is worth |
