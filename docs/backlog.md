@@ -8,6 +8,9 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 
 ## Bugs
 
+- Once a 1v1 game is finished, a click outside the dialog should close it. [S. Since the "don't leave on a stray
+  click" fix, a click outside does nothing whenever there is a match code, including on the result screen. Close on
+  a backdrop click only when the match is over.]
 
 ## To do
 
@@ -31,8 +34,9 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 - Ready-up before the race starts. [M. A new phase in the Match state machine.]
 - Time limit options (1 minute, infinite). [M. Infinite needs a different way to end: first to N, or someone quits.]
 - Handicaps: different points-to-win per player. [M. Rules are in the pure game code, so testable; UI and spec needed.]
-- Review my answers at the end of the game. [M. The browser has them; no server change needed unless you want them
-  stored.]
+- After the game, see what each player answered (both lists, side by side). [M for your own answers: the browser
+  has them. L for the opponent's: the server only receives right/wrong today, so the typed text would have to be
+  sent and relayed. Decide whether that is fine privacy-wise, and whether to show it only after the match.]
 - Guests can play 1v1. [L, and risky. The API trusts the signed-in session; guests need a temporary identity,
   and the one-match-per-host and report limits rely on it. Needs a decision.]
 - Different languages in 1v1. [M-L. Today a match has one language and each site serves one. Needs the site to
