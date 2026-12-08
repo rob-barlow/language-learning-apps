@@ -5,6 +5,7 @@
 //              grade: 'ok' | 'near' | 'bad' | 'skip'
 //              correct: whether it counts as correct (can be flipped by "Count as correct")
 //              prev: the verb's pile *before* this answer, so it can be restored
+//              prevStreak: the session streak before this answer, so "Count as correct" can continue it
 //              reported: true once "Count as correct" has sent a report for it
 //   session  { correct, total, streak } for this visit (not saved)
 //
@@ -69,7 +70,7 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
     const correct = isCorrect(gradeResult);
     onAnswer(card, correct);
 
-    setOutcome({ grade: gradeResult, correct, prev: piles[verb] });
+    setOutcome({ grade: gradeResult, correct, prev: piles[verb], prevStreak: session.streak });
     setSession(s => ({
       correct: s.correct + (correct ? 1 : 0),
       total: s.total + 1,
@@ -103,7 +104,8 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
     onAnswer(card, true, true); // the earlier wrong answer stays in the log; this one earns the points
     const reported = onReport?.(card, input) ?? false; // `input` still holds what was typed
     setOutcome({ ...outcome, correct: true, reported });
-    setSession(s => ({ ...s, correct: s.correct + 1, streak: s.streak + 1 }));
+    // The wrong answer reset the streak, so put back the one it had before and add this answer to it.
+    setSession(s => ({ ...s, correct: s.correct + 1, streak: outcome.prevStreak + 1 }));
     setPile(verb, outcome.prev ?? null); // back to where it was (or unsorted)
     deck.current = deck.current.filter(v => v.verb !== verb);
   }

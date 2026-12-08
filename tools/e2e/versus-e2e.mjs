@@ -445,6 +445,23 @@ try {
     expect('signed out: the answer is counted but no report is sent', (await out.page.locator('#override').count()) === 0 && sent.length === 0 && (await out.page.locator('#reported').count()) === 0, sent.join());
     await out.ctx.close();
 
+    // A streak survives a wrong answer that is then counted as correct (it used to restart at 1).
+    const streaker = await visitor(null);
+    await open(streaker);
+    for (let i = 0; i < 2; i++) {
+      await streaker.page.fill('#answer', answerFor(await text(streaker, '#prompt'))); await streaker.page.click('#submit');
+      await streaker.page.waitForSelector('#next'); await streaker.page.click('#next');
+      await streaker.page.waitForSelector('#answer:not([disabled])');
+    }
+    expect('(setup) two right answers make a streak of 2', (await text(streaker, '#sStreak')) === '2', await text(streaker, '#sStreak'));
+    await streaker.page.fill('#answer', 'zzz qqq'); await streaker.page.click('#submit');
+    await streaker.page.waitForSelector('#override');
+    expect('a wrong answer ends the streak', (await text(streaker, '#sStreak')) === '0', await text(streaker, '#sStreak'));
+    await streaker.page.click('#override');
+    await streaker.page.waitForFunction(() => document.querySelector('#sStreak').textContent !== '0');
+    expect('counting it as correct continues the streak: 3, not 1', (await text(streaker, '#sStreak')) === '3', await text(streaker, '#sStreak'));
+    await streaker.ctx.close();
+
     // Signed in: the same button also sends a report, and says thanks.
     const reporter = await visitor('reporter-1', 'rep');
     await open(reporter);
