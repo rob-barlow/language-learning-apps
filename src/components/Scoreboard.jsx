@@ -48,7 +48,10 @@ export default function Scoreboard({ user, onClose }) {
     };
   }, [lang, period, reload, user?.sub]);
 
-  const choose = setter => value => {
+  const choose = (current, setter) => value => {
+    // Pressing the tab that is already selected changes nothing, so the fetch effect would not run again
+    // and the "Loading" shown below would never go away.
+    if (value === current) return;
     setBoard(null); // show "Loading" while the other board is fetched
     setter(value);
   };
@@ -74,7 +77,7 @@ export default function Scoreboard({ user, onClose }) {
             role="tab"
             aria-selected={lang === t.code}
             className={lang === t.code ? 'sb-tab on' : 'sb-tab'}
-            onClick={() => choose(setLang)(t.code)}
+            onClick={() => choose(lang, setLang)(t.code)}
           >
             {t.name}
           </button>
@@ -88,7 +91,7 @@ export default function Scoreboard({ user, onClose }) {
             role="tab"
             aria-selected={period === p.key}
             className={period === p.key ? 'sb-tab on' : 'sb-tab'}
-            onClick={() => choose(setPeriod)(p.key)}
+            onClick={() => choose(period, setPeriod)(p.key)}
           >
             {p.label}
           </button>
