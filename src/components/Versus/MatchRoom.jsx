@@ -56,11 +56,13 @@ export default function MatchRoom({ code, onBusy, onLeave }) {
   const underway = state.phase === 'playing' || state.phase === 'sudden_death';
   const now = useNow(state.phase !== null && state.phase !== 'waiting' && state.phase !== 'finished');
 
-  // Tell the dialog when leaving would forfeit the match, so it can ask first.
+  // Tell the dialog when leaving would forfeit the match, so it can ask first. Not once the server has closed
+  // the connection (the match was cancelled, or replaced in another tab): there is nothing left to forfeit.
+  const inProgress = underway && state.connection !== 'closed';
   useEffect(() => {
-    onBusy(underway);
+    onBusy(inProgress);
     return () => onBusy(false);
-  }, [underway]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inProgress]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state.connection === 'closed') return <TurnedAway state={state} code={code} />;
   if (state.phase === null) return <p id="vsMessage">Connecting…</p>;
