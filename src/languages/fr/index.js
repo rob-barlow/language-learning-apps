@@ -22,7 +22,7 @@ export default {
 
   extraAnswers, // reviewed extra accepted answers, written by the review script (never shown to players)
 
-  tiers: [100, 500, 1000],
+  tiers: [100, 300, 500, 1000],
   credit: 'Frequency ranks: Lexique 3.83 (CC BY-SA).',
 
   // The data file predates the multi-language layout and calls the example sentence `example_fr`.

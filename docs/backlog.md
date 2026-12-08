@@ -17,7 +17,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 ### Quiz and word lists
 - Choose a band of verbs, e.g. 100-500 (the top 500 without the top 100). [S-M. The deck is limited by "top N"
   now; a start and an end is a small change plus a picker.]
-- Add "top 300" to the 100 / 500 / 1000 choices. [S, if the verb lists are already ranked.]
 - Tips when a conjugation is wrong: show the table for the correct tense. [M. Needs the tense table from the verb
   data and a good place in the marking screen. Spanish and Italian data is generated, so check the tool.]
 - Top 1000 nouns, other word types and modes. [XL. New data pipeline per type and language, new card kinds, new

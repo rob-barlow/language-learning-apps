@@ -28,7 +28,7 @@ To add a language: copy a folder, change the config, provide `verbs.js`, then ad
 | `strip` | removes accents for "nearly" matches (Spanish keeps `ñ`, which is a different letter) |
 | `participle` | `{ label, auxiliary }`: heading of the participle row; whether to show the auxiliary verb |
 | `extraAnswers` | extra answers that count as correct but are never shown, from `extra-answers.js` (written by the review script; keys are in that file's header) |
-| `tiers` | the "Top verbs" choices, e.g. `[100, 500, 1000]` (must not exceed the verbs available) |
+| `tiers` | the "Top verbs" choices, e.g. `[100, 300, 500, 1000]` (must not exceed the verbs available) |
 | `credit` | attribution line for the frequency data |
 | `verbs` | the verb list (below) |
 
