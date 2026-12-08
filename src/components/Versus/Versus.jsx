@@ -40,7 +40,9 @@ export default function Versus({ auth, code, onCode, onClose }) {
       id="versus"
       onClose={onClose} // Esc, the Close button and a click outside all end up here
       onCancel={e => busy && !confirm(LEAVE_WARNING) && e.preventDefault()} // Esc: ask first during a race
-      onClick={e => e.target === dialog.current && leave()}
+      // A stray click outside must not end a match you are in (a slip would forfeit it), so only the
+      // pre-match screens close that way. Inside a match use the Leave button or the cross.
+      onClick={e => e.target === dialog.current && !code && leave()}
     >
       <div className="sb-head">
         <h2>1v1 race</h2>
