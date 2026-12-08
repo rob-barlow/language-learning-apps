@@ -7,7 +7,7 @@ import { cardFromRank } from '../src/lib/card.js';
 import { grade } from '../src/lib/grade.js';
 import { meanings } from '../src/lib/text.js';
 import { connectToMatch, reconnectDelay, socketUrl } from '../src/lib/match.js';
-import { codeFromSearch, matchLink } from '../src/lib/matchLink.js';
+import { codeFromSearch, codeFromText, matchLink } from '../src/lib/matchLink.js';
 import {
   currentRank, formatClock, initialMatchState, leadText, matchReducer, resultSummary, seatNames, view,
 } from '../src/lib/matchState.js';
@@ -248,6 +248,16 @@ test('an invite link is this site with ?match=CODE; for another language it is t
   assert.equal(matchLink('ABC234', { origin: 'http://localhost:8788', pathname: '/' }), 'http://localhost:8788/?match=ABC234');
   assert.equal(matchLink('ABC234', 'es.robdev.uk'), 'https://es.robdev.uk/?match=ABC234');
   assert.equal(codeFromSearch(new URL(matchLink('XYZ789', 'it.robdev.uk')).search), 'XYZ789'); // what we hand out, we accept
+});
+
+test('the join box accepts a bare code in any case, or a whole pasted link, and nothing else', () => {
+  assert.equal(codeFromText('ABC234'), 'ABC234');
+  assert.equal(codeFromText('  abc234 '), 'ABC234');
+  assert.equal(codeFromText('https://es.robdev.uk/?match=abc234'), 'ABC234');
+  assert.equal(codeFromText(matchLink('XYZ789', 'it.robdev.uk')), 'XYZ789'); // what we hand out, we accept
+  for (const bad of ['', '   ', 'ABC23', 'ABC2345', 'ABC0O1', 'https://es.robdev.uk/', 'https://es.robdev.uk/?match=ABC23']) {
+    assert.equal(codeFromText(bad), null, bad);
+  }
 });
 
 test('being turned away for the wrong language says which language the match is for', () => {

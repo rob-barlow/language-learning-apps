@@ -10,6 +10,16 @@ export function codeFromSearch(search) {
   return code && CODE_PATTERN.test(code) ? code : null;
 }
 
+// -> the match code from what a person typed or pasted into the "join" box: the bare code (any case, stray spaces)
+// or a whole invite link. null if it can't be a code.
+export function codeFromText(text) {
+  const typed = String(text ?? '').trim();
+  const queryAt = typed.indexOf('?');
+  if (queryAt !== -1) return codeFromSearch(typed.slice(queryAt));
+  const code = typed.toUpperCase();
+  return CODE_PATTERN.test(code) ? code : null;
+}
+
 // The link to share. `site` is { origin, pathname } (pass `window.location`), or a bare host such as 'es.robdev.uk'
 // to point at another language's site.
 export function matchLink(code, site) {

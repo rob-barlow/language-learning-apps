@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AUTH_URL, signInUrl } from '../../hooks/useUser.js';
 import CreateMatch from './CreateMatch.jsx';
+import JoinMatch from './JoinMatch.jsx';
 import MatchRoom from './MatchRoom.jsx';
 
 const LEAVE_WARNING = 'Leave the match? You will lose it.';
@@ -31,7 +32,14 @@ export default function Versus({ auth, code, onCode, onClose }) {
       </p>
     );
   } else if (code) body = <MatchRoom code={code} onBusy={setBusy} onLeave={leave} />;
-  else body = <CreateMatch onCreated={onCode} />;
+  else {
+    body = (
+      <>
+        <CreateMatch onCreated={onCode} />
+        <JoinMatch onJoin={onCode} />
+      </>
+    );
+  }
 
   return (
     <dialog

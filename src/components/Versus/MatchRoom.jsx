@@ -46,6 +46,9 @@ function Waiting({ state, code }) {
         <input id="matchLink" type="text" readOnly value={link} onFocus={e => e.target.select()} aria-label="Invite link" />
         <button type="button" id="copyLink" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
       </div>
+      <p className="vs-code-line">
+        Or give them the code: <b id="matchCode" className="vs-code">{code}</b>. They can type it under "Join a friend's match" in the 1v1 box.
+      </p>
       <p className="sb-hint">Waiting for your opponent… You are playing {language.name} verbs.</p>
     </>
   );

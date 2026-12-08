@@ -66,6 +66,8 @@ export const api = {
   // Starts a 1v1 race with the caller as host. `maxRank` is how common the verbs are (100, 300 or 1000).
   // -> { code }: share it in a link; both players then open the match's WebSocket (see lib/match.js).
   createMatch: ({ maxRank }) => request('/games', { method: 'POST', body: { maxRank } }),
+  // Does a match with this code exist? Resolves if so; rejects with status 404 if not.
+  findMatch: code => call(`/games/${encodeURIComponent(code)}`),
 
   // The scoreboard is the same for every site. `lang` is 'all' or a language code, `period` is 'all' or 'week'.
   // -> { entries: [{ rank, name, points, you }], you: { points, rank, listed } | null }

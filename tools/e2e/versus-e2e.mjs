@@ -236,6 +236,32 @@ try {
     await Promise.all([named.ctx.close(), other.ctx.close()]);
   }
 
+  console.log('\nJoin with a code');
+  {
+    const h = await visitor('code-h', 'code-h@private.example');
+    await open(h); await h.page.click('#versusBtn'); await h.page.click('#createMatch'); await h.page.waitForSelector('#matchLink');
+    const code4 = /match=([A-Z0-9]{6})$/.exec(await h.page.inputValue('#matchLink'))[1];
+    expect('the host sees the code to read out, not only the link', (await text(h, '#matchCode')) === code4, await text(h, '#matchCode'));
+    const g = await visitor('code-g', 'code-g@private.example');
+    await open(g); await g.page.click('#versusBtn');
+    await g.page.waitForSelector('#joinCode');
+    for (const [what, typed] of [['a malformed', 'nope'], ['a well-formed but unknown', 'ZZZZZZ']]) {
+      await g.page.fill('#joinCode', typed); await g.page.click('#joinMatch');
+      await g.page.waitForSelector('.vs-join .sb-error');
+      expect(`${what} code says "Match not found" and keeps you on the same screen`,
+        (await text(g, '.vs-join .sb-error')).startsWith('Match not found') && (await g.page.locator('#createMatch').count()) === 1
+        && (await g.page.locator('#race, #vsMessage').count()) === 0 && !g.page.url().includes('match='), await text(g, '.vs-join .sb-error'));
+    }
+    expect('the error sits under the box, not squeezed beside the button',
+      await g.page.evaluate(() => document.querySelector('.vs-join .sb-error').getBoundingClientRect().top >= document.querySelector('#joinMatch').getBoundingClientRect().bottom));
+    await shot(g, 'join-error.png');
+    await g.page.fill('#joinCode', ` ${code4.toLowerCase()} `); await g.page.click('#joinMatch');
+    await Promise.all([g.page.waitForSelector('#race'), h.page.waitForSelector('#race')]);
+    // (reaching #race on both pages above is the proof that typing the code, in any case, joined the match)
+    expect('the address bar follows, so a refresh rejoins', g.page.url().endsWith(`?match=${code4}`), g.page.url());
+    await Promise.all([h.ctx.close(), g.ctx.close()]);
+  }
+
   // ------------------------------------------------------------ the race itself
   // Two players in a fresh match, both at the answer box. The host first answers a card on the main page, so that
   // page is in its "answered" state (its Enter key handler must not swallow Enter inside the dialog).

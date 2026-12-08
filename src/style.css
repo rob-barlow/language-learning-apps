@@ -68,6 +68,13 @@ dialog.scoreboard::backdrop,dialog.versus::backdrop{background:rgba(0,0,0,.45)}
 .vs-create legend{font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);padding:0;margin-bottom:6px}
 .vs-option{display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer}
 .vs-rules{margin:0;font-size:.95rem}
+/* display:block because every form is a flex row by default, which put the error beside the button */
+.vs-join{display:block;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.vs-join h3{margin:0 0 8px;font-size:.95rem;font-weight:600}
+.vs-join .sb-error{margin:8px 0 0}
+#joinCode{text-transform:uppercase}
+.vs-code-line{margin:12px 0 0;font-size:.9rem}
+.vs-code{font-size:1.15rem;letter-spacing:3px;font-variant-numeric:tabular-nums}
 #matchLink{flex:1;min-width:0;font:inherit;font-size:.9rem;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 /* 1v1 race screen */
 .race-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:6px}

@@ -29,7 +29,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   decide whether leaving should forfeit.]
 - A restart (rematch) button once the game is done. [M. Needs a new match with the same two players: the host's
   create endpoint plus a way to tell the other player, or a rematch request in the old Match before it cleans up.]
-- Join by code as well as by link. [S. The code already exists; add a "Join a match" box.]
 - Ready-up before the race starts. [M. A new phase in the Match state machine.]
 - Time limit options (1 minute, infinite). [M. Infinite needs a different way to end: first to N, or someone quits.]
 - Handicaps: different points-to-win per player. [M. Rules are in the pure game code, so testable; UI and spec needed.]
