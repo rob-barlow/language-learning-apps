@@ -114,7 +114,7 @@ test("each language's extra-answers.js is in the exact form the tool writes (so 
 test('the list shows who, what, how many and what was expected', () => {
   const text = formatList(groupReports([meaning(4, 'a', 'travel'), meaning(7, 'b', 'travel')]), languages);
   assert.match(text, /French/);
-  assert.match(text, /#4 {2}aller \(meaning fr-en\) {2}typed: "travel" {2}2 players {2}expected: /);
+  assert.match(text, /#4 {2}aller \(meaning, French → English\) {2}typed: "travel" {2}2 players {2}expected: /);
   assert.equal(formatList([], languages), 'No new reports.');
 });
 

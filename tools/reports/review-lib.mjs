@@ -94,6 +94,10 @@ export function renderExtras(extras) {
   return `${HEADER}export default {\n${lines.join('\n')}\n};\n`;
 }
 
+// 'fr-en' is the app's code for "the language being learned to English" on every site (Spanish verbs use it too),
+// so say it in words.
+const direction = (dir, name) => (dir === 'fr-en' ? `${name} → English` : dir === 'en-fr' ? `English → ${name}` : dir);
+
 // The list the owner reads. `languages` maps a code to its language data (for the expected answer).
 export function formatList(groups, languages) {
   if (groups.length === 0) return 'No new reports.';
@@ -105,7 +109,7 @@ export function formatList(groups, languages) {
       out.push(`${languages[lang]?.name ?? lang}`);
     }
     const found = languages[g.lang] ? inspect(g, languages[g.lang]) : { problem: `unknown language ${g.lang}` };
-    const card = g.mode === 'meaning' ? `meaning ${g.dir}` : `${g.tense}, person ${g.person}`;
+    const card = g.mode === 'meaning' ? `meaning, ${direction(g.dir, languages[g.lang]?.name ?? g.lang)}` : `${g.tense}, person ${g.person}`;
     const note = found.problem ? `NOT A REAL CARD: ${found.problem}` : found.alreadyCounts ? 'already counts' : `expected: ${found.expected}`;
     out.push(`  #${g.id}  ${g.verb} (${card})  typed: "${g.typed}"  ${g.players} player${g.players === 1 ? '' : 's'}  ${note}`);
     if (g.rejectedBefore) out.push(`       (rejected ${g.rejectedBefore} time${g.rejectedBefore === 1 ? '' : 's'} before)`);

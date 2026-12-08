@@ -25,10 +25,10 @@ There is no default, on purpose.
 
 ```
 Spanish
-  #1  ir (meaning fr-en)  typed: "travel"  2 players  expected: to go
-  #3  ir (meaning fr-en)  typed: "go"  1 player  already counts
+  #1  ir (meaning, Spanish → English)  typed: "travel"  2 players  expected: to go
+  #3  ir (meaning, Spanish → English)  typed: "go"  1 player  already counts
 French
-  #4  zzz (meaning fr-en)  typed: "x"  1 player  NOT A REAL CARD: fr has no verb "zzz"
+  #4  zzz (meaning, French → English)  typed: "x"  1 player  NOT A REAL CARD: fr has no verb "zzz"
 ```
 
 - The `#number` is what you pass to `accept` and `reject`. It is the group's lowest report id, so it stays the same when
