@@ -3,4 +3,8 @@
 //
 //   "<verb>|meaning|<dir>"            -> English meanings or verbs, as typed, lower case
 //   "<verb>|conj|<tense key>|<person>" -> forms, with or without the pronoun (person = index into `persons`)
-export default {};
+export default {
+  "asseoir|meaning|fr-en": ["sit"],
+  "répondre|meaning|fr-en": ["respond"],
+  "souvenir|meaning|fr-en": ["remember"],
+};

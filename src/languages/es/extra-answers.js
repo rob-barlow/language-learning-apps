@@ -4,6 +4,11 @@
 //   "<verb>|meaning|<dir>"            -> English meanings or verbs, as typed, lower case
 //   "<verb>|conj|<tense key>|<person>" -> forms, with or without the pronoun (person = index into `persons`)
 export default {
+  "agradecer|meaning|fr-en": ["appreciate"],
+  "confiar|meaning|fr-en": ["have confidence in"],
+  "cuidar|meaning|fr-en": ["care for"],
   "escuchar|meaning|fr-en": ["listen"],
+  "llenar|meaning|fr-en": ["fill up"],
   "mirar|meaning|fr-en": ["look"],
+  "reconocer|meaning|fr-en": ["recognise"],
 };
