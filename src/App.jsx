@@ -11,12 +11,14 @@ import Settings from './components/Settings.jsx';
 import Stats from './components/Stats.jsx';
 import Versus from './components/Versus/Versus.jsx';
 import { codeFromSearch } from './lib/matchLink.js';
+import { useConfirm } from './components/ConfirmDialog.jsx';
 import { useProgress } from './hooks/useProgress.js';
 import { useQuiz } from './hooks/useQuiz.js';
 import { useUser } from './hooks/useUser.js';
 
 export default function App() {
   const auth = useUser();
+  const confirm = useConfirm();
   const [scoreboardOpen, setScoreboardOpen] = useState(false);
   // The 1v1 dialog. A link with ?match=CODE opens it straight away, in that match.
   const [versus, setVersus] = useState(() => {
@@ -49,8 +51,8 @@ export default function App() {
     setVersus({ open: false, code: null });
   }
 
-  function resetProgress() {
-    if (!confirm('Reset all learning progress?')) return;
+  async function resetProgress() {
+    if (!(await confirm({ title: 'Reset all learning progress?', confirmLabel: 'Reset', danger: true }))) return;
     clearPiles();
     quiz.resetSession();
     quiz.startOver(settings, {});

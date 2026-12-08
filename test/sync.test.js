@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planSync, mergePiles, samePiles, importMessage } from '../src/lib/sync.js';
+import { planSync, mergePiles, samePiles, importQuestion } from '../src/lib/sync.js';
 
 const local = { être: 'always', avoir: 'dont', aller: 'sometimes' };
 const server = { être: 'dont', faire: 'always' };
@@ -41,11 +41,13 @@ test('mayOffer: anonymous or same-account progress may be offered, another accou
   assert.equal(planSync({ local, server, owner: 'someone-else', sub: 'S' }).mayOffer, false);
 });
 
-test('import prompt lists the verbs and the points, and mentions the cap only when it bites', () => {
-  assert.equal(
-    importMessage(3, 0, 150000),
-    "You have progress on this device that isn't in your account yet:\n• 3 verbs you sorted\n\nOK: add it to your account.\nCancel: discard it and use your account's progress.",
-  );
-  assert.match(importMessage(1, 4500, 150000), /• 1 verb you sorted\n• 4,500 points\n/);
-  assert.match(importMessage(0, 200000, 150000), /• 200,000 points \(at most 150,000 can be added\)/);
+test('import question lists the verbs and the points, and mentions the cap only when it bites', () => {
+  assert.deepEqual(importQuestion(3, 0, 150000), {
+    title: "Add this device's progress to your account?",
+    message: "You have progress here that isn't in your account yet:",
+    items: ['3 verbs you sorted'],
+    note: "If you discard it, your account's progress is used instead.",
+  });
+  assert.deepEqual(importQuestion(1, 4500, 150000).items, ['1 verb you sorted', '4,500 points']);
+  assert.deepEqual(importQuestion(0, 200000, 150000).items, ['200,000 points (at most 150,000 can be added)']);
 });

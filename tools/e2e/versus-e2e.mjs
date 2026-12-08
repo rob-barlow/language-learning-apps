@@ -189,13 +189,21 @@ try {
     await host.page.reload(); await host.page.waitForSelector('#race');
     expect('reloading the page rejoins the match in progress', /^\d:\d\d$/.test(await text(host, '#raceClock')), await text(host, '#raceClock'));
 
-    let asked = 0;
-    guest.page.once('dialog', d => { asked++; d.dismiss(); });
-    await guest.page.click('dialog#versus .sb-head button'); await guest.page.waitForTimeout(300);
-    expect('Leave during a race asks first (and No keeps you in it)', asked === 1 && (await guest.page.locator('dialog#versus[open]').count()) === 1);
-    guest.page.once('dialog', d => { asked++; d.accept(); });
-    await guest.page.click('dialog#versus .sb-head button'); await guest.page.waitForTimeout(300);
-    expect('Yes leaves: the dialog closes and the address is clean', (await guest.page.locator('dialog#versus').count()) === 0 && !guest.page.url().includes('match='), guest.page.url());
+    let native = 0; // the browser's own pop-ups: there must be none now, the question is our own modal
+    guest.page.on('dialog', d => { native++; d.dismiss(); });
+    await guest.page.click('dialog#versus .sb-head button'); await guest.page.waitForSelector('#confirm');
+    expect('Leave during a race asks first, in a modal', (await text(guest, '#confirm')).includes('Leave the match?') && native === 0);
+    expect('and "Stay" is the button that has the focus', await guest.page.evaluate(() => document.activeElement.id) === 'confirmNo');
+    await guest.page.click('#confirmNo'); await guest.page.waitForTimeout(300);
+    expect('Stay keeps you in the match', (await guest.page.locator('#confirm').count()) === 0 && (await guest.page.locator('dialog#versus[open]').count()) === 1);
+    await guest.page.keyboard.press('Escape'); await guest.page.waitForSelector('#confirm');
+    expect('Esc during a race asks too (and does not close the race)', (await guest.page.locator('dialog#versus[open]').count()) === 1);
+    await guest.page.keyboard.press('Escape'); await guest.page.waitForTimeout(300);
+    expect('Esc on the question answers "no"', (await guest.page.locator('#confirm').count()) === 0 && (await guest.page.locator('dialog#versus[open]').count()) === 1);
+    await guest.page.click('dialog#versus .sb-head button'); await guest.page.waitForSelector('#confirm');
+    await guest.page.click('#confirmYes'); await guest.page.waitForTimeout(300);
+    expect('Leave leaves: the dialog closes and the address is clean', (await guest.page.locator('dialog#versus').count()) === 0 && !guest.page.url().includes('match='), guest.page.url());
+    expect('no browser pop-up appeared at any point', native === 0, String(native));
   }
 
   console.log('\nA link for the wrong language');
@@ -344,11 +352,10 @@ try {
     const corner = async v => ({ label: await v.page.textContent('dialog#versus .sb-head button'), aria: await v.page.getAttribute('dialog#versus .sb-head button', 'aria-label') });
     expect('once the match is over the corner button is a cross (not "Leave")', JSON.stringify(await corner(h)) === JSON.stringify({ label: '✕', aria: 'Close' }) && (await corner(g)).label === '✕', JSON.stringify(await corner(h)));
     await shot(h, 'result-win.png'); await shot(g, 'result-lose.png');
-    let asked = 0; h.page.on('dialog', d => { asked++; d.dismiss(); });
     await g.page.mouse.click(5, 5); await g.page.waitForTimeout(300);
-    expect('once it is over, a click outside closes the dialog without asking', asked === 0 && (await g.page.locator('dialog#versus').count()) === 0);
+    expect('once it is over, a click outside closes the dialog without asking', (await g.page.locator('#confirm').count()) === 0 && (await g.page.locator('dialog#versus').count()) === 0);
     await h.page.click('#raceBack'); await h.page.waitForTimeout(300);
-    expect('"Back to practice" closes it without asking (the match is over)', asked === 0 && (await h.page.locator('dialog#versus').count()) === 0);
+    expect('"Back to practice" closes it without asking (the match is over)', (await h.page.locator('#confirm').count()) === 0 && (await h.page.locator('dialog#versus').count()) === 0);
     expect('no page errors', h.errors.length === 0 && g.errors.length === 0, [...h.errors, ...g.errors].join('; '));
     await Promise.all([h.ctx.close(), g.ctx.close()]);
   }
@@ -435,6 +442,46 @@ try {
       await shot(p, `phone-header-${lang}.png`);
       await p.ctx.close();
     }
+  }
+
+  console.log('\nQuestions are modals, not browser pop-ups');
+  {
+    const v = await visitor(null);
+    let native = 0; v.page.on('dialog', d => { native++; d.dismiss(); });
+    await open(v);
+    await v.page.fill('#answer', 'zzz qqq'); await v.page.click('#submit'); await v.page.waitForSelector('#result');
+    await v.page.click('#reset'); await v.page.waitForSelector('#confirm');
+    expect('Reset progress asks in a modal', (await text(v, '#confirm')).includes('Reset all learning progress?') && native === 0);
+    expect('with a red Reset button, and Cancel focused', (await v.page.getAttribute('#confirmYes', 'class')) === 'danger' && await v.page.evaluate(() => document.activeElement.id) === 'confirmNo');
+    await v.page.keyboard.press('Enter'); await v.page.waitForTimeout(300);
+    expect('Enter on the question means Cancel, so nothing is reset (and the page behind did not move on)', (await v.page.locator('#confirm').count()) === 0 && (await v.page.locator('#result').count()) === 1);
+    await v.page.click('#reset'); await v.page.waitForSelector('#confirm'); await shot(v, 'confirm.png');
+    await v.page.click('#confirmYes'); await v.page.waitForTimeout(300);
+    expect('Reset resets: the answered card is gone', (await v.page.locator('#result').count()) === 0);
+    expect('and no browser pop-up appeared', native === 0, String(native));
+    await v.ctx.close();
+
+    // Signing in with progress made on this device asks whether to add it to the account.
+    const imp = await visitor('import-1', 'imp');
+    await imp.ctx.addInitScript(([key, value]) => localStorage.setItem(key, value),
+      [esData.storageKey, JSON.stringify({ settings: {}, piles: { [esData.verbs[0].verb]: 'always', [esData.verbs[1].verb]: 'dont' }, points: 100, owner: null })]);
+    imp.page.on('dialog', d => d.dismiss());
+    await imp.page.goto(`${SITE('es')}/`);
+    await imp.page.waitForSelector('#confirm');
+    const q = await imp.page.evaluate(() => ({
+      title: document.querySelector('#confirm .confirm-title')?.textContent,
+      items: [...document.querySelectorAll('#confirm .confirm-items li')].map(li => li.textContent),
+      note: document.querySelector('#confirm .confirm-note')?.textContent,
+      buttons: [...document.querySelectorAll('#confirm button')].map(b => b.textContent),
+    }));
+    expect('the import question has a title, a list of what would be added, a note, and two clear buttons',
+      q.title === "Add this device's progress to your account?" && q.items.join('|') === '2 verbs you sorted|100 points' && q.note?.startsWith('If you discard it') && q.buttons.join('|') === 'Discard it|Add to my account', JSON.stringify(q));
+    await imp.page.keyboard.press('Escape'); await imp.page.waitForTimeout(300);
+    expect('Esc does not answer it: discarding needs a clear choice', (await imp.page.locator('#confirm').count()) === 1);
+    await shot(imp, 'confirm-import.png');
+    await imp.page.click('#confirmYes'); await imp.page.waitForTimeout(500);
+    expect('adding it closes the question', (await imp.page.locator('#confirm').count()) === 0);
+    await imp.ctx.close();
   }
 
   console.log('\nAnswer reports ("Count as correct")');

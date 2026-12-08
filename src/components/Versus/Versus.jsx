@@ -5,13 +5,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { AUTH_URL, signInUrl } from '../../hooks/useUser.js';
 import CreateMatch from './CreateMatch.jsx';
+import { useConfirm } from '../ConfirmDialog.jsx';
 import JoinMatch from './JoinMatch.jsx';
 import MatchRoom from './MatchRoom.jsx';
 
-const LEAVE_WARNING = 'Leave the match? You will lose it.';
+const LEAVE_WARNING = { title: 'Leave the match?', message: 'You will lose it.', confirmLabel: 'Leave', cancelLabel: 'Stay', danger: true };
 
 export default function Versus({ auth, code, onCode, onClose }) {
   const dialog = useRef(null);
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false); // true while a race is being run: leaving now forfeits it
   const [over, setOver] = useState(false); // true once the match has ended (or was closed by the server)
 
@@ -19,8 +21,9 @@ export default function Versus({ auth, code, onCode, onClose }) {
     dialog.current.showModal();
   }, []);
 
-  const leave = () => {
-    if (!busy || confirm(LEAVE_WARNING)) dialog.current.close();
+  // During a race, leaving forfeits it, so ask first. (The dialog may be gone by the time the answer comes.)
+  const leave = async () => {
+    if (!busy || (await confirm(LEAVE_WARNING))) dialog.current?.close();
   };
 
   let body;
@@ -48,7 +51,7 @@ export default function Versus({ auth, code, onCode, onClose }) {
       className="scoreboard versus"
       id="versus"
       onClose={onClose} // Esc, the Close button and a click outside all end up here
-      onCancel={e => busy && !confirm(LEAVE_WARNING) && e.preventDefault()} // Esc: ask first during a race
+      onCancel={e => busy && (e.preventDefault(), leave())} // Esc: during a race, ask first instead of closing
       // A stray click outside must not end a match you are in (a slip would forfeit it), so only the pre-match
       // screens and a match that is over close that way. During one use the Leave button or the cross.
       onClick={e => e.target === dialog.current && (!code || over) && leave()}

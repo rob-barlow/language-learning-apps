@@ -25,20 +25,20 @@ export function planSync({ local, server, owner, sub }) {
 
 // The question asked once, on sign-in, when this browser holds progress the account doesn't have.
 // `count` is the number of verbs sorted here, `points` the points earned here while signed out (either may be 0).
-export function importMessage(count, points, maxPoints) {
-  const lines = [];
-  if (count > 0) lines.push(`• ${count} verb${count === 1 ? '' : 's'} you sorted`);
+// -> what the question dialog shows: { title, message, items, note } (see components/ConfirmDialog.jsx).
+export function importQuestion(count, points, maxPoints) {
+  const items = [];
+  if (count > 0) items.push(`${count} verb${count === 1 ? '' : 's'} you sorted`);
   if (points > 0) {
-    const note = points > maxPoints ? ` (at most ${maxPoints.toLocaleString('en-GB')} can be added)` : '';
-    lines.push(`• ${points.toLocaleString('en-GB')} points${note}`);
+    const cap = points > maxPoints ? ` (at most ${maxPoints.toLocaleString('en-GB')} can be added)` : '';
+    items.push(`${points.toLocaleString('en-GB')} points${cap}`);
   }
-  return [
-    "You have progress on this device that isn't in your account yet:",
-    ...lines,
-    '',
-    'OK: add it to your account.',
-    "Cancel: discard it and use your account's progress.",
-  ].join('\n');
+  return {
+    title: "Add this device's progress to your account?",
+    message: "You have progress here that isn't in your account yet:",
+    items,
+    note: "If you discard it, your account's progress is used instead.",
+  };
 }
 
 // The account's piles plus any extras that were added to it. Server wins on conflicts.

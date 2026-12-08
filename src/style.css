@@ -62,6 +62,16 @@ a.btn{display:inline-block;text-decoration:none;border-radius:10px;border:1px so
 .syncerror{color:var(--bad)}
 dialog.scoreboard,dialog.versus{width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
 dialog.scoreboard::backdrop,dialog.versus::backdrop{background:rgba(0,0,0,.45)}
+/* The yes/no question that replaces the browser's confirm() (src/components/ConfirmDialog.jsx) */
+dialog.confirm{width:min(420px,calc(100vw - 24px));padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+dialog.confirm::backdrop{background:rgba(0,0,0,.5)}
+.confirm-title{margin:0 0 8px;font-size:1.05rem}
+.confirm-text{margin:0 0 8px}
+.confirm-items{margin:0 0 12px;padding-left:1.3em}
+.confirm-items li{margin:2px 0;font-weight:600}
+.confirm-note{margin:0;color:var(--mute);font-size:.85rem}
+.confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+button.danger{background:var(--bad)}
 /* 1v1 race: create form and waiting room (the race screen itself comes later) */
 .vs-create{display:block}
 .vs-create fieldset{border:0;padding:0;margin:12px 0}

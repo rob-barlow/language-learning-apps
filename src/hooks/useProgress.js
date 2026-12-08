@@ -12,10 +12,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import language from '@language';
+import { useConfirm } from '../components/ConfirmDialog.jsx';
 import { api, API_URL } from '../lib/api.js';
 import { DEFAULT_SETTINGS } from '../lib/constants.js';
 import { MAX_IMPORT_REQUEST_POINTS, MAX_IMPORTED_POINTS, pointsFor } from '../lib/points.js';
-import { importMessage, mergePiles, planSync, samePiles } from '../lib/sync.js';
+import { importQuestion, mergePiles, planSync, samePiles } from '../lib/sync.js';
 
 // What's saved: { settings, piles, points, owner }. `points` is what was earned in this browser while signed out.
 // `owner` is the account these piles were last synced
@@ -41,6 +42,7 @@ function load() {
 
 // `user` is the signed-in user ({ sub, ... }) or null.
 export function useProgress(user) {
+  const confirm = useConfirm();
   const [progress, setProgress] = useState(load);
   const [saveFailed, setSaveFailed] = useState(false);
   const [syncCount, setSyncCount] = useState(0); // goes up whenever the account's piles replace the local ones
@@ -102,7 +104,13 @@ export function useProgress(user) {
       const localPoints = mayOffer ? latest.current.points : 0;
 
       if (count > 0 || localPoints > 0) {
-        const add = window.confirm(importMessage(count, localPoints, MAX_IMPORTED_POINTS));
+        // No "no" by Esc or a click outside: "no" discards this device's progress, so it has to be a clear choice.
+        const add = await confirm({
+          ...importQuestion(count, localPoints, MAX_IMPORTED_POINTS),
+          confirmLabel: 'Add to my account',
+          cancelLabel: 'Discard it',
+          dismissible: false,
+        });
         if (add) {
           if (count > 0) {
             await api.importPiles(extra);
