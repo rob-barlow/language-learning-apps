@@ -279,6 +279,14 @@ try {
     expect('and shows what the right answer was', (await text(g, '#raceLast')).includes(`✗ ${first} = `), await text(g, '#raceLast'));
     expect('no points for it, for either side', (await text(g, '#raceScore')) === '0' && (await text(h, '#raceTheirScore')) === '0');
 
+    // Enter on an empty box skips the card, like "I don't know"
+    await g.page.waitForTimeout(GAP);
+    const second = await text(g, '#raceVerb');
+    await g.page.fill('#raceAnswer', '');
+    await g.page.keyboard.press('Enter');
+    await g.page.waitForFunction(old => document.querySelector('#raceVerb').textContent !== old, second);
+    expect('Enter on an empty box skips to the next card', (await text(g, '#raceLast')).includes(`✗ ${second} = `), await text(g, '#raceLast'));
+
     // the host answers 5 right
     const seen = [];
     for (let i = 1; i <= 5; i++) {

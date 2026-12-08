@@ -45,8 +45,8 @@ export default function Race({ state, answer, now, onBack }) {
 
   function submit(e) {
     e.preventDefault();
-    const result = grade(input, card, language); // null when nothing was typed
-    if (result) send(isCorrect(result));
+    if (input.trim() === '') return send(false); // Enter on an empty box is the same as "I don't know"
+    send(isCorrect(grade(input, card, language)));
   }
 
   const clock = v.suddenDeath ? 'Sudden death' : formatClock(v.secondsLeft ?? 30);
