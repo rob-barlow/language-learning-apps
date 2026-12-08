@@ -87,6 +87,7 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
   function submit() {
     if (!card) return;
     if (outcome) return nextCard();
+    if (input.trim() === '') return giveUp(); // Enter on an empty box is the same as "I don't know"
     const result = grade(input, card, language);
     if (result) answer(result);
   }

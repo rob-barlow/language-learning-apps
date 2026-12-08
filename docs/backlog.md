@@ -8,7 +8,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 
 ## Bugs
 
-- Pressing Enter on an empty answer should skip the card. [S. Check it doesn't clash with "next card" after marking.]
 
 ## To do
 
