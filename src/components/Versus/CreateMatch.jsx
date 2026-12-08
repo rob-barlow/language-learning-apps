@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { VERSUS } from '../../lib/versus.js';
 
-const POOL_LABELS = { 100: 'Top 100 (the most common verbs)', 300: 'Top 300', 1000: 'Top 1000 (everything, hardest)' };
+const POOL_LABELS = { 100: 'Top 100 (the most common verbs)', 300: 'Top 300', 500: 'Top 500', 1000: 'Top 1000 (everything, hardest)' };
 
 export default function CreateMatch({ onCreated }) {
   const [maxRank, setMaxRank] = useState(VERSUS.DEFAULT_POOL);

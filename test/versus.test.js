@@ -43,7 +43,7 @@ test('the same rank always gives the same card; a rank with no verb gives null',
 test('the numbers the screen relies on match the rules in docs/specs/versus-game.md', () => {
   assert.equal(VERSUS.LEAD_TO_WIN, 5);
   assert.ok(VERSUS.LOCAL_GAP_MS > 500, 'we must wait longer than the 500 ms the server enforces');
-  assert.deepEqual(VERSUS.POOLS, [100, 300, 1000]);
+  assert.deepEqual(VERSUS.POOLS, [100, 300, 500, 1000]);
   assert.ok(VERSUS.POOLS.includes(VERSUS.DEFAULT_POOL));
 });
 

@@ -33,7 +33,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 - Handicaps: different points-to-win per player. [M. Rules are in the pure game code, so testable; UI and spec needed.]
 - Review my answers at the end of the game. [M. The browser has them; no server change needed unless you want them
   stored.]
-- Top 500 as a deck option for 1v1. [S. Check the API's validation of the deck choice.]
 - Guests can play 1v1. [L, and risky. The API trusts the signed-in session; guests need a temporary identity,
   and the one-match-per-host and report limits rely on it. Needs a decision.]
 - Different languages in 1v1. [M-L. Today a match has one language and each site serves one. Needs the site to

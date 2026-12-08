@@ -43,7 +43,7 @@ reconnecting: the old socket is closed and the new one takes over. So you cannot
 ## Cards
 The server sends **all the cards when the game starts**: a list of **120 verb ranks**.
 - A rank is a verb's popularity rank (1 = most common). All three languages have ranks 1 to 1000 with no gaps.
-- The ranks are drawn at random from `1..maxRank`, where the host picks `maxRank` (Top 100, 300 or 1000, default 300).
+- The ranks are drawn at random from `1..maxRank`, where the host picks `maxRank` (Top 100, 300, 500 or 1000, default 300).
   The pool is shuffled and used in order; if more cards are needed than the pool holds (Top 100 with 120 cards), it
   is shuffled again and carries on, never putting the same verb twice in a row.
 - 120 is enough for the 30 s of play plus 30 s of sudden death, because the server accepts at most one answer per
@@ -54,7 +54,7 @@ The server sends **all the cards when the game starts**: a list of **120 verb ra
 - Later versions (conjugation, mixed languages) can add a per-card random number; it isn't needed now.
 
 ## Settings (chosen by the host)
-`{ maxRank: 100 | 300 | 1000 }`. The language is the site's language. The host's link already points at the right site. If someone opens it on
+`{ maxRank: 100 | 300 | 500 | 1000 }`. The language is the site's language. The host's link already points at the right site. If someone opens it on
 another language's site anyway, the browser connects with `?lang=fr` (its own language); the Durable Object compares
 that with the match's language and, if they differ, turns the visitor away **before seating them**, with an `error`
 carrying `lang` (the match's language). The browser then shows "This is a Spanish match" with a link to that site
@@ -144,7 +144,7 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 ```
 
 ## UI
-- A **1v1** button in the header opens "Challenge a friend": the verb pool (Top 100, 300 or 1000), **Create match**.
+- A **1v1** button in the header opens "Challenge a friend": the verb pool (Top 100, 300, 500 or 1000), **Create match**.
   Signed-out visitors see a sign-in link instead.
 - **Waiting room:** the link with a Copy button and "Waiting for your opponent...".
 - Opening `?match=CODE` goes straight to that match (signed-out visitors are sent to sign in and back, keeping
