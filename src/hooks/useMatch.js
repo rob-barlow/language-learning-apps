@@ -47,11 +47,14 @@ export function useMatch(code) {
 
 // The current time, refreshed several times a second while `active`, for countdowns and timers.
 export function useNow(active, everyMs = 100) {
-  const [now, setNow] = useState(Date.now());
+  const [, tick] = useState(0);
   useEffect(() => {
     if (!active) return;
-    const timer = setInterval(() => setNow(Date.now()), everyMs);
+    const timer = setInterval(() => tick(n => n + 1), everyMs);
     return () => clearInterval(timer);
   }, [active, everyMs]);
-  return now;
+  // Read the clock on every render rather than keeping it in state: while inactive (the waiting room) a stored
+  // time goes stale, and the first render after the match starts would show the countdown that many seconds too
+  // high (a "7" before the "3").
+  return Date.now();
 }
