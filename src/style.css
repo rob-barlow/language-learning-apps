@@ -112,6 +112,8 @@ table.sb-table{margin-top:8px}
 .sb-table td.name{width:auto;color:var(--ink);word-break:break-word}
 .sb-table td.pts{text-align:right;font-variant-numeric:tabular-nums}
 .sb-table tr.you td{background:var(--okbg);font-weight:600}
+.sb-board{transition:opacity .15s}
+.sb-board.loading{opacity:.4} /* the old board stays visible while the next one loads */
 .sb-empty,.sb-hint{color:var(--mute);font-size:.85rem}
 .sb-you{margin:12px 0 0;font-size:.9rem}
 .sb-name{display:block;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}

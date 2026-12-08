@@ -40,7 +40,7 @@ export default function Scoreboard({ user, onClose }) {
     let cancelled = false;
     setFailed(false);
     api.getScoreboard({ lang, period }).then(
-      data => !cancelled && setBoard(data),
+      data => !cancelled && setBoard({ ...data, lang, period }), // remember which board this is
       () => !cancelled && setFailed(true),
     );
     return () => {
@@ -48,13 +48,8 @@ export default function Scoreboard({ user, onClose }) {
     };
   }, [lang, period, reload, user?.sub]);
 
-  const choose = (current, setter) => value => {
-    // Pressing the tab that is already selected changes nothing, so the fetch effect would not run again
-    // and the "Loading" shown below would never go away.
-    if (value === current) return;
-    setBoard(null); // show "Loading" while the other board is fetched
-    setter(value);
-  };
+  // The old board stays on screen (dimmed) while the next one is fetched, so the dialog doesn't jump.
+  const loading = !board || board.lang !== lang || board.period !== period;
 
   return (
     <dialog
@@ -77,7 +72,7 @@ export default function Scoreboard({ user, onClose }) {
             role="tab"
             aria-selected={lang === t.code}
             className={lang === t.code ? 'sb-tab on' : 'sb-tab'}
-            onClick={() => choose(lang, setLang)(t.code)}
+            onClick={() => setLang(t.code)}
           >
             {t.name}
           </button>
@@ -91,7 +86,7 @@ export default function Scoreboard({ user, onClose }) {
             role="tab"
             aria-selected={period === p.key}
             className={period === p.key ? 'sb-tab on' : 'sb-tab'}
-            onClick={() => choose(period, setPeriod)(p.key)}
+            onClick={() => setPeriod(p.key)}
           >
             {p.label}
           </button>
@@ -100,20 +95,24 @@ export default function Scoreboard({ user, onClose }) {
 
       {failed && <p className="sb-error">Couldn't load the scoreboard.</p>}
       {!failed && !board && <p className="sb-empty">Loading…</p>}
-      {board && board.entries.length === 0 && <p className="sb-empty">Nobody is on this board yet. Be the first!</p>}
-      {board && board.entries.length > 0 && (
-        <table className="sb-table">
-          <tbody>
-            {board.entries.map(entry => (
-              <tr key={entry.name} className={entry.you ? 'you' : undefined}>
-                <td className="rank">{entry.rank}</td>
-                <td className="name">{entry.name}{entry.you ? ' (you)' : ''}</td>
-                <td className="pts">{formatPoints(entry.points)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <div className={loading ? 'sb-board loading' : 'sb-board'}>
+        {!failed && board && board.entries.length === 0 && (
+          <p className="sb-empty">Nobody is on this board yet. Be the first!</p>
+        )}
+        {!failed && board && board.entries.length > 0 && (
+          <table className="sb-table">
+            <tbody>
+              {board.entries.map(entry => (
+                <tr key={entry.name} className={entry.you ? 'you' : undefined}>
+                  <td className="rank">{entry.rank}</td>
+                  <td className="name">{entry.name}{entry.you ? ' (you)' : ''}</td>
+                  <td className="pts">{formatPoints(entry.points)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
       {period === 'week' && <p className="sb-hint">Weeks start on Monday at 00:00 UTC.</p>}
 
       {user ? (
