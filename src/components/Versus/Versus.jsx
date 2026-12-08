@@ -13,6 +13,7 @@ const LEAVE_WARNING = 'Leave the match? You will lose it.';
 export default function Versus({ auth, code, onCode, onClose }) {
   const dialog = useRef(null);
   const [busy, setBusy] = useState(false); // true while a race is being run: leaving now forfeits it
+  const [over, setOver] = useState(false); // true once the match has ended (or was closed by the server)
 
   useEffect(() => {
     dialog.current.showModal();
@@ -31,7 +32,7 @@ export default function Versus({ auth, code, onCode, onClose }) {
         <a id="vsSignIn" href={signInUrl()}>Sign in</a> {code ? 'to join this match.' : 'to challenge a friend to a 1v1 race.'}
       </p>
     );
-  } else if (code) body = <MatchRoom code={code} onBusy={setBusy} onLeave={leave} />;
+  } else if (code) body = <MatchRoom code={code} onBusy={setBusy} onOver={setOver} onLeave={leave} />;
   else {
     body = (
       <>
@@ -48,9 +49,9 @@ export default function Versus({ auth, code, onCode, onClose }) {
       id="versus"
       onClose={onClose} // Esc, the Close button and a click outside all end up here
       onCancel={e => busy && !confirm(LEAVE_WARNING) && e.preventDefault()} // Esc: ask first during a race
-      // A stray click outside must not end a match you are in (a slip would forfeit it), so only the
-      // pre-match screens close that way. Inside a match use the Leave button or the cross.
-      onClick={e => e.target === dialog.current && !code && leave()}
+      // A stray click outside must not end a match you are in (a slip would forfeit it), so only the pre-match
+      // screens and a match that is over close that way. During one use the Leave button or the cross.
+      onClick={e => e.target === dialog.current && (!code || over) && leave()}
     >
       <div className="sb-head">
         <h2>1v1 race</h2>

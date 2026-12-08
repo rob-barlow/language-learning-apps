@@ -8,9 +8,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 
 ## Bugs
 
-- Once a 1v1 game is finished, a click outside the dialog should close it. [S. Since the "don't leave on a stray
-  click" fix, a click outside does nothing whenever there is a match code, including on the result screen. Close on
-  a backdrop click only when the match is over.]
+- (none recorded yet)
 
 ## To do
 

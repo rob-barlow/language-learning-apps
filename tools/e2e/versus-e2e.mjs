@@ -330,6 +330,8 @@ try {
         }
         if (i === 3) {
           expect('during the race the corner button still says Leave', (await text(h, 'dialog#versus .sb-head button')) === 'Leave', await text(h, 'dialog#versus .sb-head button'));
+          await g.page.mouse.click(5, 5); await g.page.waitForTimeout(300); // the backdrop: nothing may happen mid-race
+          expect('a click outside the dialog does not leave a race', (await g.page.locator('dialog#versus[open]').count()) === 1);
           await shot(h, 'race-plus3.png'); await shot(g, 'race-minus3.png');
         }
       }
@@ -343,6 +345,8 @@ try {
     expect('once the match is over the corner button is a cross (not "Leave")', JSON.stringify(await corner(h)) === JSON.stringify({ label: '✕', aria: 'Close' }) && (await corner(g)).label === '✕', JSON.stringify(await corner(h)));
     await shot(h, 'result-win.png'); await shot(g, 'result-lose.png');
     let asked = 0; h.page.on('dialog', d => { asked++; d.dismiss(); });
+    await g.page.mouse.click(5, 5); await g.page.waitForTimeout(300);
+    expect('once it is over, a click outside closes the dialog without asking', asked === 0 && (await g.page.locator('dialog#versus').count()) === 0);
     await h.page.click('#raceBack'); await h.page.waitForTimeout(300);
     expect('"Back to practice" closes it without asking (the match is over)', asked === 0 && (await h.page.locator('dialog#versus').count()) === 0);
     expect('no page errors', h.errors.length === 0 && g.errors.length === 0, [...h.errors, ...g.errors].join('; '));

@@ -54,7 +54,7 @@ function Waiting({ state, code }) {
   );
 }
 
-export default function MatchRoom({ code, onBusy, onLeave }) {
+export default function MatchRoom({ code, onBusy, onOver, onLeave }) {
   const { state, answer } = useMatch(code);
   const underway = state.phase === 'playing' || state.phase === 'sudden_death';
   const now = useNow(state.phase !== null && state.phase !== 'waiting' && state.phase !== 'finished');
@@ -66,6 +66,13 @@ export default function MatchRoom({ code, onBusy, onLeave }) {
     onBusy(inProgress);
     return () => onBusy(false);
   }, [inProgress]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // And when nothing is left to lose (the result is showing, or the server closed it): a click outside may close it.
+  const over = state.phase === 'finished' || state.connection === 'closed';
+  useEffect(() => {
+    onOver(over);
+    return () => onOver(false);
+  }, [over]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state.connection === 'closed') return <TurnedAway state={state} code={code} />;
   if (state.phase === null) return <p id="vsMessage">Connecting…</p>;
