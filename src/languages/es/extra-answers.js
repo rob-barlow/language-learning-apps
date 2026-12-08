@@ -5,4 +5,5 @@
 //   "<verb>|conj|<tense key>|<person>" -> forms, with or without the pronoun (person = index into `persons`)
 export default {
   "escuchar|meaning|fr-en": ["listen"],
+  "mirar|meaning|fr-en": ["look"],
 };
