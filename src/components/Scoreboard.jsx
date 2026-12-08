@@ -1,9 +1,8 @@
 // The scoreboard: a modal with tabs for All languages and each language, an All-time / This week switch,
 // the top players, and (signed in) your own position and your scoreboard name.
-// `user` is the signed-in user or null; the board itself is public.
+// `user` is the signed-in user or null; the board itself is public. `initialLang` is the tab to open on.
 
 import { useEffect, useRef, useState } from 'react';
-import language from '@language';
 import { signInUrl } from '../hooks/useUser.js';
 import { api } from '../lib/api.js';
 import { LANGUAGES } from '../lib/constants.js';
@@ -24,9 +23,9 @@ function YourPosition({ you }) {
   );
 }
 
-export default function Scoreboard({ user, onClose }) {
+export default function Scoreboard({ user, initialLang, onClose }) {
   const dialog = useRef(null);
-  const [lang, setLang] = useState(language.code); // opens on this site's language
+  const [lang, setLang] = useState(initialLang); // each site opens on its own language, the home page on 'all'
   const [period, setPeriod] = useState('all');
   const [board, setBoard] = useState(null); // null while loading
   const [failed, setFailed] = useState(false);

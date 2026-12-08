@@ -2,7 +2,7 @@
 // Both just talk to the shared auth service, which does the real work.
 // `auth` is { loaded, user } from useUser (App owns it so progress syncing can use it too).
 // The Scoreboard and 1v1 buttons are here too, for everyone; they open the panels App renders
-// (`onOpenScoreboard`, `onOpenVersus`).
+// (`onOpenScoreboard`, `onOpenVersus`; the home page has no 1v1, so it leaves that one out).
 
 import { AUTH_URL, signInUrl } from '../hooks/useUser.js';
 import { API_URL } from '../lib/api.js';
@@ -14,9 +14,11 @@ export default function AuthStatus({ auth: { loaded, user }, onOpenScoreboard, o
     <div id="auth" className="auth">
       {API_URL && (
         <>
-          <button type="button" id="versusBtn" className="ghost" onClick={onOpenVersus}>
-            1v1
-          </button>
+          {onOpenVersus && (
+            <button type="button" id="versusBtn" className="ghost" onClick={onOpenVersus}>
+              1v1
+            </button>
+          )}
           <button type="button" id="scoreboardBtn" className="ghost" onClick={onOpenScoreboard}>
             Scoreboard
           </button>

@@ -1,0 +1,18 @@
+{
+	// The page that lists the language sites, with sign-in and the scoreboard (source in site/).
+	// Deploy with:  npx wrangler deploy -c wrangler.home.jsonc
+	"name": "languages-home",
+	"compatibility_date": "2026-11-30",
+	"observability": {
+		"enabled": true
+	},
+	"build": {
+		"command": "npm run build:home",
+		"watch_dir": "site"
+	},
+	"assets": {
+		"directory": "./dist-home"
+	},
+	// Served at https://languages.robdev.uk (the domain must be on Cloudflare DNS).
+	"routes": [{ "pattern": "languages.robdev.uk", "custom_domain": true }]
+}

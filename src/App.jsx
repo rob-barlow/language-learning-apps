@@ -67,7 +67,7 @@ export default function App() {
         onOpenScoreboard={() => setScoreboardOpen(true)}
         onOpenVersus={() => setVersus({ open: true, code: null })}
       />
-      {scoreboardOpen && <Scoreboard user={auth.user} onClose={() => setScoreboardOpen(false)} />}
+      {scoreboardOpen && <Scoreboard user={auth.user} initialLang={language.code} onClose={() => setScoreboardOpen(false)} />}
       {versus.open && <Versus auth={auth} code={versus.code} onCode={startMatch} onClose={closeVersus} />}
       <Settings settings={settings} onChange={changeSetting} />
       <Stats session={quiz.session} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />

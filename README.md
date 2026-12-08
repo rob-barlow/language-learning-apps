@@ -85,6 +85,12 @@ Each site deploys separately: `wrangler.jsonc` is French, `wrangler.it.jsonc` an
 the others (`npx wrangler deploy -c wrangler.it.jsonc`). Before a new site can sign people in, its host
 must be allowed by the `ALLOWED_HOSTS` setting of both the `auth` and `languages-api` services.
 
+`site/` is the page at https://languages.robdev.uk: a card per language (from `src/lib/constants.js`, so a new language
+appears by itself), plus sign-in and the scoreboard, using the same components as the sites. It has its own build
+(`npm run build:home` into `dist-home/`, config `vite.home.config.js`) and deploys with
+`npx wrangler deploy -c wrangler.home.jsonc`. It has no 1v1. Because it signs people in and reads the scoreboard, its
+host `languages.robdev.uk` must be in `ALLOWED_HOSTS` for both the `auth` and `languages-api` services.
+
 ## Project layout
 
 A small React app (plain JavaScript/JSX, no other libraries). Logic is in plain modules with
@@ -107,6 +113,7 @@ src/
                       points.js, match.js, matchState.js, matchLink.js, versus.js
   style.css           styles (light/dark)
 test/                 unit tests (npm test): the logic, the sync rules, and every language's data
+site/                 the home page that links to the language sites (own build and wrangler.home.jsonc)
 tools/verb-data/      generates the Italian and Spanish verb data (needs Python, see its README)
 tools/reports/        review players' reports of wrongly marked answers into extra accepted answers (see its README)
 tools/e2e/            browser test of the 1v1 race against the real API (see its README; not part of npm test)

@@ -46,10 +46,8 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   [S-M. Found in App.jsx, useProgress.js and Versus.jsx. One shared confirm dialog component.]
 - Make the site look less sterile: colours. [M. Do it once through the CSS variables, check all three sites.]
 - Better streak display, e.g. an animation. [S-M.]
-- A central page that lists all the language sites. [S. A tiny static Worker or page; decide the domain.]
 - More languages: Welsh, Hindi, German. [L each. German is the easiest (verbecc and spaCy cover it). Welsh and Hindi
-  need a verb data source and a conjugation approach; Hindi also needs a script/keyboard decision. Do the central
-  page first.]
+  need a verb data source and a conjugation approach; Hindi also needs a script/keyboard decision.]
 - Gamification: a customisable character, points that can be spent. [XL, and the one that needs a decision first.
   Spending points clashes with points being the scoreboard score (decisions 0001 and 0004): it needs a separate
   "coins" balance. Also needs art and an API for owned items.]
