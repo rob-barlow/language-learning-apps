@@ -19,6 +19,7 @@ Verb data for Italian and Spanish is generated: see `tools/verb-data/README.md`.
 
 - `npm test` runs the unit and data tests (`node --test`). Run it before committing. The API repo has its own `npm test`.
 - `npm run dev` (French, 8788), `dev:it` (8790), `dev:es` (8791). Auth runs on 8787, the API on 8789.
+  `npm run dev:all` starts French + auth + API together in one terminal (`-- it es home` picks others by name).
 - `npm run build:all` builds `dist/`, `dist-it/`, `dist-es/`.
 - `cd tools/e2e && npm test` runs the browser test of the 1v1 race (about two minutes; needs Edge and the API repo next
   to this one). Run it after changing anything under `src/components/Versus/`, `src/lib/match*.js` or the API's `src/game/`.

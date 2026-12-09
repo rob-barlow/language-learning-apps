@@ -13,6 +13,7 @@ Built with [React](https://react.dev/) and [Vite](https://vite.dev/).
 ```bash
 npm install
 npm run dev       # French: Vite dev server with hot reload (port 8788, uses .env.development)
+npm run dev:all   # French + the sign-in service (8787) + the API (8789) in one terminal; or: npm run dev:all -- it es home
 npm run dev:it    # Italian (port 8790)      npm run dev:es    # Spanish (port 8791)
 npm run build     # French production build into dist/
 npm run build:it  # Italian into dist-it/    npm run build:es  # Spanish into dist-es/

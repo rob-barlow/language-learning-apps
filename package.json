@@ -9,6 +9,7 @@
     "dev:it": "cross-env VITE_LANG=it vite --port 8790 --host",
     "dev:es": "cross-env VITE_LANG=es vite --port 8791 --host",
     "dev:home": "vite --config vite.home.config.js --port 8792 --host",
+    "dev:all": "node tools/dev/dev-all.mjs",
     "dev:wrangler": "npx wrangler dev --port 8788 --ip 0.0.0.0",
     "build": "vite build",
     "build:it": "cross-env VITE_LANG=it vite build --outDir dist-it",
