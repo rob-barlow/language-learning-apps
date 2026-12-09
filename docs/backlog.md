@@ -25,6 +25,8 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   scoring keys, new API validation. Do verbs-only languages first; spec it before starting.]
 
 ### 1v1
+- Improve the 1v1 screen: first just "Host" or "Join", then show the options for whichever is chosen (the verb bands
+  and Create for hosting; the code box for joining). [S-M. Today both forms are stacked on one screen.]
 - Tell the other player when someone leaves. [M. Today a leaver just stops scoring (spec "Disconnects"). Needs the
   Match to see a socket close, wait a few seconds so a reconnect doesn't count, then send a message. Not hard, but
   decide whether leaving should forfeit.]

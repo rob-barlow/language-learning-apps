@@ -1,14 +1,13 @@
-// "Challenge a friend": the host picks how common the verbs are and creates the match; the parent then shows the
+// "Challenge a friend": the host ticks which verb bands to use and creates the match; the parent then shows the
 // waiting room for the new code. See docs/specs/versus-game.md.
 
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
+import { bandsOf } from '../../lib/deck.js';
 import { VERSUS } from '../../lib/versus.js';
 
-const POOL_LABELS = { 100: 'Top 100 (the most common verbs)', 300: 'Top 300', 500: 'Top 500', 1000: 'Top 1000 (everything, hardest)' };
-
 export default function CreateMatch({ onCreated }) {
-  const [maxRank, setMaxRank] = useState(VERSUS.DEFAULT_POOL);
+  const [bands, setBands] = useState(VERSUS.DEFAULT_BANDS);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
 
@@ -17,12 +16,17 @@ export default function CreateMatch({ onCreated }) {
     setCreating(true);
     setError(null);
     try {
-      const { code } = await api.createMatch({ maxRank });
+      const { code } = await api.createMatch({ bands });
       onCreated(code);
     } catch (err) {
       setError(err.status === 401 ? 'Your sign-in has expired. Please sign in again.' : err.detail || "Couldn't create the match. Please try again.");
       setCreating(false);
     }
+  }
+
+  // Any mix of bands; at least one stays ticked.
+  function toggle(to) {
+    setBands(bands.includes(to) ? bands.filter(b => b !== to) : [...bands, to].sort((a, b) => a - b));
   }
 
   return (
@@ -34,10 +38,18 @@ export default function CreateMatch({ onCreated }) {
       </p>
       <fieldset>
         <legend>Which verbs?</legend>
-        {VERSUS.POOLS.map(pool => (
-          <label key={pool} className="vs-option">
-            <input type="radio" name="pool" value={pool} checked={maxRank === pool} onChange={() => setMaxRank(pool)} />
-            {POOL_LABELS[pool]}
+        {bandsOf(VERSUS.BANDS).map(({ from, to }) => (
+          <label key={to} className="vs-option">
+            <input
+              type="checkbox"
+              value={to}
+              checked={bands.includes(to)}
+              disabled={bands.length === 1 && bands.includes(to)}
+              onChange={() => toggle(to)}
+            />
+            {`${from}-${to}`}
+            {to === 100 && ' (the most common verbs)'}
+            {to === 1000 && ' (the hardest)'}
           </label>
         ))}
       </fieldset>

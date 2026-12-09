@@ -43,8 +43,8 @@ test('the same rank always gives the same card; a rank with no verb gives null',
 test('the numbers the screen relies on match the rules in docs/specs/versus-game.md', () => {
   assert.equal(VERSUS.LEAD_TO_WIN, 5);
   assert.ok(VERSUS.LOCAL_GAP_MS > 500, 'we must wait longer than the 500 ms the server enforces');
-  assert.deepEqual(VERSUS.POOLS, [100, 300, 500, 1000]);
-  assert.ok(VERSUS.POOLS.includes(VERSUS.DEFAULT_POOL));
+  assert.deepEqual(VERSUS.BANDS, [100, 300, 500, 1000]);
+  assert.ok(VERSUS.DEFAULT_BANDS.length > 0 && VERSUS.DEFAULT_BANDS.every(b => VERSUS.BANDS.includes(b)));
 });
 
 // ---------------------------------------------------------------- match state
@@ -53,12 +53,12 @@ const run = (events, from = initialMatchState) => events.reduce(matchReducer, fr
 const at = (message, receivedAt = 0) => ({ ...message, receivedAt });
 const CARDS = [5, 9, 12, 3];
 
-const waiting = at({ type: 'hello', you: 1, phase: 'waiting', settings: { maxRank: 300 }, names: ['Hana', null] });
+const waiting = at({ type: 'hello', you: 1, phase: 'waiting', settings: { bands: [100, 300] }, names: ['Hana', null] });
 const start = at({ type: 'start', cards: CARDS, startAt: 13000, endsAt: 43000, serverNow: 10000 }, 100);
 
 test('hello while waiting: who you are and who is here; no cards yet', () => {
   const s = run([waiting]);
-  assert.deepEqual([s.you, s.phase, s.names, s.cards, s.settings], [1, 'waiting', ['Hana', null], null, { maxRank: 300 }]);
+  assert.deepEqual([s.you, s.phase, s.names, s.cards, s.settings], [1, 'waiting', ['Hana', null], null, { bands: [100, 300] }]);
   assert.equal(currentRank(s), null);
   assert.equal(run([waiting, at({ type: 'joined', names: ['Hana', 'Player 2'] })]).names[1], 'Player 2');
 });

@@ -63,9 +63,9 @@ export const api = {
   // -> the account's all-time points in this language
   getScore: () => request('/score').then(data => data.total ?? 0),
 
-  // Starts a 1v1 race with the caller as host. `maxRank` is how common the verbs are (100, 300, 500 or 1000).
+  // Starts a 1v1 race with the caller as host. `bands` is the verb bands to use, each named by its last rank (100, 300, 500, 1000).
   // -> { code }: share it in a link; both players then open the match's WebSocket (see lib/match.js).
-  createMatch: ({ maxRank }) => request('/games', { method: 'POST', body: { maxRank } }),
+  createMatch: ({ bands }) => request('/games', { method: 'POST', body: { bands } }),
   // Does a match with this code exist? Resolves if so; rejects with status 404 if not.
   findMatch: code => call(`/games/${encodeURIComponent(code)}`),
 

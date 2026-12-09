@@ -6,6 +6,6 @@ export const VERSUS = {
   // The server refuses an answer less than 500 ms after the player's last. We wait a little longer than that
   // ourselves, so network jitter (two messages arriving closer together than they were sent) cannot trip it.
   LOCAL_GAP_MS: 600,
-  POOLS: [100, 300, 500, 1000], // how common the verbs are: the host picks one
-  DEFAULT_POOL: 300,
+  BANDS: [100, 300, 500, 1000], // verb bands the host can tick, each named by its last rank: 1-100, 101-300, ...
+  DEFAULT_BANDS: [100, 300], // the top 300
 };
