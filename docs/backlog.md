@@ -12,12 +12,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 
 ## To do
 
-- Check a real answer report end to end: report from the site, then `node tools/reports/review.mjs list --remote`.
-  Then mark answer-feedback step 5 and versus-game step 8 as deployed in their specs.
-
 ### Quiz and word lists
-- Choose a band of verbs, e.g. 100-500 (the top 500 without the top 100). [S-M. The deck is limited by "top N"
-  now; a start and an end is a small change plus a picker.]
 - Accept minor typos (e.g. "rember" for "remember"). [M: the code is small, the care is in the rules. The marking is
   one file (`src/lib/grade.js`) and already has a "nearly" result for missing accents, so a typo could be another
   "nearly". The hard part is not accepting wrong answers: in conjugation mode one letter IS the answer ("mange" vs

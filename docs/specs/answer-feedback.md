@@ -1,6 +1,6 @@
 # Spec: answer reports and extra accepted answers
 
-Status: **proposed**; steps 1-4 (grader, API, button, review tool) are built; step 5 is the deploy. Decision: [0008](../decisions/0008-answer-reports-and-extra-answers.md).
+Status: **proposed**; all five steps are built and deployed; a real report has been reviewed end to end. Decision: [0008](../decisions/0008-answer-reports-and-extra-answers.md).
 
 ## Goal
 When a player thinks a marked-wrong answer should be right, one tap tells us, and after review it is right for
@@ -91,7 +91,7 @@ Reports are visible only to the owner, never returned by any endpoint. They hold
 4. Review tool. **Done** (not yet used on production). `tools/reports/` (`review.mjs`, `review-lib.mjs`, README),
    `test/review.test.js`; the three `extra-answers.js` files are now written in the tool's exact format. Tried end to end
    on a throwaway local database (list, accept, reject, a refused bad accept that changes nothing).
-5. Deploy: migrate D1, deploy the API, then the three sites. Try one real report and run the review end to end.
+5. Deploy: migrate D1, deploy the API, then the three sites. **Done**: a real report was reviewed end to end.
 
 ## Later
 A small review page instead of a script; telling the reporter when their answer was accepted; reporting a wrong

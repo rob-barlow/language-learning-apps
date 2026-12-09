@@ -1,6 +1,6 @@
 # Spec: 1v1 verb race
 
-Status: **built and deployed** (steps 1-7); step 8 is built but not yet deployed. Later ideas are listed at the end.
+Status: **built and deployed** (steps 1-8). Later ideas are listed at the end.
 Decisions this rests on: [0006](../decisions/0006-versus-realtime-architecture.md) architecture,
 [0007](../decisions/0007-versus-rules-and-trust.md) rules and trust.
 
