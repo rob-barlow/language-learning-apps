@@ -121,6 +121,12 @@ button.danger{background:var(--bad)}
 .race-result.win h3{color:var(--ok)}
 .race-result.lose h3{color:var(--bad)}
 .race-result p{margin:0 0 14px;color:var(--mute)}
+.race-result .sb-hint{margin:0 0 10px;min-height:1.4em}
+.vs-players{list-style:none;margin:14px 0;padding:0;display:grid;gap:8px}
+.vs-players li{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.vs-ready{font-size:.85rem;color:var(--mute)}
+.vs-ready.on{color:var(--ok)}
+button.vs-ready-btn{width:100%;padding:10px 14px}
 .sb-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .sb-head h2{font-size:1.05rem;margin:0}
 .sb-head button.ghost{padding:4px 10px;font-size:.8rem}

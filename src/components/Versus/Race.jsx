@@ -9,18 +9,27 @@ import { expectedText, grade, isCorrect } from '../../lib/grade.js';
 import { currentRank, formatClock, resultSummary, seatNames, view } from '../../lib/matchState.js';
 import TugOfWar from './TugOfWar.jsx';
 
-function Result({ state, onBack }) {
+// The match is over. "Rematch" is the same button as "Ready" was: when both players have pressed it, a new race starts.
+function Result({ state, onBack, setReady }) {
   const { headline, detail } = resultSummary(state);
+  const [, them] = seatNames(state);
+  const { you, them: theirs } = state.ready;
   return (
     <div id="raceResult" className={`race-result ${state.result}`}>
       <h3 id="raceHeadline">{headline}</h3>
       <p id="raceDetail">{detail}</p>
-      <button type="button" id="raceBack" onClick={onBack}>Back to practice</button>
+      <p id="rematchStatus" className="sb-hint" role="status">
+        {you ? `Waiting for ${them} to accept…` : theirs ? `${them} wants a rematch.` : '\u00a0'}
+      </p>
+      <div className="vs-actions">
+        <button type="button" className="ghost" id="raceBack" onClick={onBack}>Back to practice</button>
+        <button type="button" id="rematch" onClick={() => setReady(!you)}>{you ? 'Cancel rematch' : 'Rematch'}</button>
+      </div>
     </div>
   );
 }
 
-export default function Race({ state, answer, now, onBack }) {
+export default function Race({ state, answer, setReady, now, onBack }) {
   const v = view(state, now);
   const [me, them] = seatNames(state);
   const rank = currentRank(state);
@@ -68,7 +77,7 @@ export default function Race({ state, answer, now, onBack }) {
       <TugOfWar tug={v.tug} lead={v.lead} />
 
       {v.finished ? (
-        <Result state={state} onBack={onBack} />
+        <Result state={state} onBack={onBack} setReady={setReady} />
       ) : v.countdown !== null ? (
         <div className="race-wait">
           <p>Get ready…</p>

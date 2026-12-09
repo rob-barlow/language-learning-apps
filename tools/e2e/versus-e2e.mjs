@@ -100,6 +100,11 @@ async function visitor(sub, name, { width = 900, lang = 'es', scheme = 'light', 
 }
 const open = async (v, search = '', lang = v.lang) => { await v.page.goto(`${SITE(lang)}/${search}`); await v.page.waitForSelector('#prompt'); await v.page.waitForTimeout(300); };
 const text = (v, sel) => v.page.textContent(sel);
+// Both players press Ready (the race starts when the second one does).
+const readyUp = async (...vs) => {
+  for (const v of vs) await v.page.waitForSelector('#readyBtn');
+  for (const v of vs) await v.page.click('#readyBtn');
+};
 const shot = (v, name) => SHOTS && v.page.screenshot({ path: path.join(SHOTS, name) });
 
 try {
@@ -152,6 +157,12 @@ try {
   console.log('\nThe opponent joins');
   const guest = await visitor('guest-1', 'gus@private.example');
   await open(guest, `?match=${code}`);
+  await host.page.waitForSelector('#readyBtn'); await guest.page.waitForSelector('#readyBtn');
+  expect('both are shown, not ready, and nothing starts by itself', (await text(host, '#readyYou')) === 'Not ready' && (await text(host, '#readyThem')) === 'Not ready' && (await host.page.locator('#race').count()) === 0);
+  await host.page.click('#readyBtn');
+  await guest.page.waitForSelector('#readyThem.on');
+  expect("the guest sees that the host is ready", (await text(guest, '#readyThem')) === 'Ready');
+  await guest.page.click('#readyBtn');
   await guest.page.waitForSelector('#race');
   await host.page.waitForSelector('#race');
   expect('both are shown the countdown first', (await guest.page.locator('#raceCountdown').count()) + (await host.page.locator('#raceCountdown').count()) >= 1);
@@ -221,6 +232,7 @@ try {
     // the wrong-site visitor did not take the guest seat: the right guest can still join
     const g3 = await visitor('guest-3', 'g3');
     await open(g3, `?match=${code2}`);
+    await readyUp(h2, g3);
     await g3.page.waitForSelector('#race');
     expect('the seat was not taken, so the right guest can still join', true);
     expect('no page errors on any of these', [h2, g2, g3].every(v => v.errors.length === 0), [h2, g2, g3].flatMap(v => v.errors).join('; '));
@@ -237,6 +249,7 @@ try {
     const code3 = /match=([A-Z0-9]{6})$/.exec(await named.page.inputValue('#matchLink'))[1];
     const other = await visitor('other-1', 'other');
     await open(other, `?match=${code3}`);
+    await readyUp(named, other);
     await other.page.waitForSelector('#race');
     const t = await text(other, '#race');
     expect('profile saved', put === 200, String(put));
@@ -265,6 +278,7 @@ try {
       await g.page.evaluate(() => document.querySelector('.vs-join .sb-error').getBoundingClientRect().top >= document.querySelector('#joinCode').getBoundingClientRect().bottom));
     await shot(g, 'join-error.png');
     await g.page.fill('#joinCode', ` ${code4.toLowerCase()} `); await g.page.click('#joinMatch');
+    await readyUp(g, h);
     await Promise.all([g.page.waitForSelector('#race'), h.page.waitForSelector('#race')]);
     // (reaching #race on both pages above is the proof that typing the code, in any case, joined the match)
     expect('the address bar follows, so a refresh rejoins', g.page.url().endsWith(`?match=${code4}`), g.page.url());
@@ -282,6 +296,7 @@ try {
     const c = /match=([A-Z0-9]{6})$/.exec(await h.page.inputValue('#matchLink'))[1];
     const g = await visitor(`${tag}-g`, `${tag}-g@private.example`, guestOptions);
     await open(g, `?match=${c}`);
+    await readyUp(h, g);
     await Promise.all([h.page.waitForSelector('#raceAnswer'), g.page.waitForSelector('#raceAnswer')]);
     return { h, g, code: c };
   }
@@ -352,6 +367,7 @@ try {
     expect('the question is gone', (await h.page.locator('#raceAnswer').count()) === 0);
     const corner = async v => ({ label: await v.page.textContent('dialog#versus .sb-head button'), aria: await v.page.getAttribute('dialog#versus .sb-head button', 'aria-label') });
     expect('once the match is over the corner button is a cross (not "Leave")', JSON.stringify(await corner(h)) === JSON.stringify({ label: '✕', aria: 'Close' }) && (await corner(g)).label === '✕', JSON.stringify(await corner(h)));
+    expect('the result offers a Rematch where Ready was', (await text(h, '#rematch')) === 'Rematch' && (await text(g, '#rematch')) === 'Rematch');
     await shot(h, 'result-win.png'); await shot(g, 'result-lose.png');
     await g.page.mouse.click(5, 5); await g.page.waitForTimeout(300);
     expect('once it is over, a click outside closes the dialog without asking', (await g.page.locator('#confirm').count()) === 0 && (await g.page.locator('dialog#versus').count()) === 0);

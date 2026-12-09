@@ -15,6 +15,7 @@ export const initialMatchState = {
   you: null, // 1 = host, 2 = guest
   names: [null, null], // null = nobody in that seat yet
   settings: null,
+  ready: { you: false, them: false }, // ready to start; once the match is over, wants a rematch
   phase: null, // null until the server says hello, then 'waiting' | 'playing' | 'sudden_death' | 'finished'
   cards: null, // verb ranks, the same for both players
   next: 0, // the index of the card this player is on
@@ -49,6 +50,7 @@ export function matchReducer(state, event) {
         phase: event.phase,
         settings: event.settings,
         names: event.names,
+        ready: event.ready ?? { you: false, them: false },
         error: null,
         errorLang: null,
         // Once the match has started, hello carries everything: this is also how a reconnect catches up.
@@ -68,6 +70,9 @@ export function matchReducer(state, event) {
     case 'joined':
       return { ...state, names: event.names };
 
+    case 'ready':
+      return { ...state, ready: { you: event.you, them: event.them } };
+
     case 'start':
       return {
         ...state,
@@ -78,6 +83,12 @@ export function matchReducer(state, event) {
         offset: event.serverNow - event.receivedAt,
         next: 0,
         scores: { you: 0, them: 0 },
+        // A rematch starts in the same room, so forget the last match's result, flags and last answer.
+        result: null,
+        reason: null,
+        suddenEndsAt: null,
+        ready: { you: false, them: false },
+        lastAnswerAt: null,
         error: null,
       };
 

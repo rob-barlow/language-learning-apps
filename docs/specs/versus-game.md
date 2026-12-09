@@ -32,13 +32,23 @@ winning. Wrong answers cost nothing.
 ```
 host: POST /languages/:lang/games {settings}  ->  { code }          host shares  https://es.robdev.uk/?match=CODE
 host: opens  wss://api.robdev.uk/games/CODE/ws       phase: waiting
-guest: opens the link, same socket                    phase: countdown (3 s) -> playing (30 s) -> [sudden death (30 s)] -> finished
+guest: opens the link, same socket                    both press Ready
+                                                      phase: countdown (3 s) -> playing (30 s) -> [sudden death (30 s)] -> finished
+both press Rematch                                    a new game in the same room (new cards), countdown again
 ```
 Phases live in the Durable Object: `waiting`, `playing`, `sudden_death`, `finished`. The countdown is not a phase of
-its own: when both players are present the match becomes `playing` with `startAt` 3 seconds ahead, and answers sent
+its own: when both players are in the room and have said they are ready, the match becomes `playing` with `startAt` 3 seconds ahead, and answers sent
 before `startAt` are refused. The first signed-in person to join besides the host becomes the guest; a third
 person is told the match is full. The host opening the link again (another tab, a refresh) is the host
 reconnecting: the old socket is closed and the new one takes over. So you cannot play yourself.
+
+**Ready and rematch are one mechanism.** The Durable Object keeps a ready flag per player. While the match is `waiting`
+it means "ready to start"; once the match is `finished` it means "wants a rematch". When both flags are set (and both
+players have a seat and a connection) the flags are cleared and a race starts: for the first race by starting the
+match, for a rematch by replacing the finished match with a new one in the same room: same players and settings, new
+cards, a new `createdAt` and a new open row in the games table (the finished game keeps its own result row). A
+player whose last connection closes while the match is waiting or finished is no longer ready, and the other player is
+told. Ready messages are ignored while a race is on.
 
 ## Cards
 The server sends **all the cards when the game starts**: a list of **120 verb ranks**.
@@ -64,9 +74,10 @@ carrying `lang` (the match's language). The browser then shows "This is a Spanis
 Server to browser:
 | type | when | fields |
 |---|---|---|
-| `hello` | on connect and on every reconnect | `you` (1 = host, 2 = guest), `phase`, `settings`, `names`, and, once the match has started, `cards`, `startAt`, `endsAt`, `suddenEndsAt` (in sudden death), `serverNow`, `next` (the card index this player is on), `scores: { you, them }`, and `result` / `reason` if it is over |
+| `hello` | on connect and on every reconnect | `you` (1 = host, 2 = guest), `phase`, `settings`, `names`, `ready: { you, them }`, and, once the match has started, `cards`, `startAt`, `endsAt`, `suddenEndsAt` (in sudden death), `serverNow`, `next` (the card index this player is on), `scores: { you, them }`, and `result` / `reason` if it is over |
 | `joined` | the guest arrives | `names` |
-| `start` | both present | `cards`, `startAt`, `endsAt`, `serverNow` (all in ms; the browser works out its clock offset from `serverNow`) |
+| `ready` | a ready flag changed | `you`, `them` (booleans, from the receiver's point of view): ready to start, or after the end, wants a rematch |
+| `start` | both ready (first race or rematch) | `cards`, `startAt`, `endsAt`, `serverNow` (all in ms; the browser works out its clock offset from `serverNow`) |
 | `score` | after each accepted answer | `you`, `them` (correct counts, from the receiver's point of view) |
 | `overtime` | the 30 s ended level | `endsAt` (the end of the safety limit) |
 | `end` | decided | `result` (`win`/`lose`/`draw`), `reason` (`lead`/`time`/`sudden_death`), `you`, `them` |
@@ -77,7 +88,8 @@ A person who cannot take part (no such match, or the match is full) is connected
 code 4000. Handshakes that fail before that (not signed in: 401, wrong Origin: 403, a malformed code: 404) never
 become sockets.
 
-Browser to server: `{ type: 'answer', n, correct }` only. `n` is the index of the card answered.
+Browser to server: `{ type: 'ready', ready: true | false }` (ready to start, or after the end, wants a rematch) and
+`{ type: 'answer', n, correct }`. `n` is the index of the card answered.
 
 The server accepts an answer only if the match is in `playing` or sudden death, `n` is that player's **next** card, and
 at least 500 ms have passed since their last answer. Otherwise it is ignored (and `error` sent). The server's clock
@@ -88,7 +100,7 @@ decides when each phase starts and ends; the browser's timer is only a display. 
 A player who loses their connection simply stops scoring; the match runs to its normal end, and the browser
 reconnects automatically (`hello` brings it up to date). Leaving mid-game therefore usually means losing. If a match
 never gets a guest it expires after 10 minutes. A finished match closes its sockets and clears its storage after
-about a minute. One alarm drives all of this: the Durable Object stores the phase and the time of the next change.
+about two minutes (long enough to agree a rematch). One alarm drives all of this: the Durable Object stores the phase and the time of the next change.
 
 ## Data model (D1, migration `0004_games.sql`)
 ```sql
@@ -146,7 +158,11 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 ## UI
 - A **1v1** button in the header opens "Challenge a friend": first a choice of **Host a match** or **Join a match** (its Back button sits beside Create/Join); hosting shows the verb bands (tick-boxes: 1-100, 101-300, 301-500, 501-1000), **Create match**.
   Signed-out visitors see a sign-in link instead.
-- **Waiting room:** the link with a Copy button and "Waiting for your opponent...".
+- **Waiting room:** the link with a Copy button and "Waiting for your opponent..." until the guest arrives; then both
+  names with "Ready" / "Not ready" and an "I'm ready" button (it becomes "Not ready" once pressed). The race starts when
+  both are ready.
+- **Result:** "Back to practice" and **Rematch** (the Ready button's replacement). It shows "Waiting for X to accept..."
+  or "X wants a rematch."; pressing it again cancels.
 - Opening `?match=CODE` goes straight to that match (signed-out visitors are sent to sign in and back, keeping
   the query).
 - **Names:** each player's scoreboard display name if they have one, otherwise "Player 1" and "Player 2". Never the

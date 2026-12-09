@@ -28,9 +28,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 - Tell the other player when someone leaves. [M. Today a leaver just stops scoring (spec "Disconnects"). Needs the
   Match to see a socket close, wait a few seconds so a reconnect doesn't count, then send a message. Not hard, but
   decide whether leaving should forfeit.]
-- A restart (rematch) button once the game is done. [M. Needs a new match with the same two players: the host's
-  create endpoint plus a way to tell the other player, or a rematch request in the old Match before it cleans up.]
-- Ready-up before the race starts. [M. A new phase in the Match state machine.]
 - Time limit options (1 minute, infinite). [M. Infinite needs a different way to end: first to N, or someone quits.]
 - Handicaps: different points-to-win per player. [M. Rules are in the pure game code, so testable; UI and spec needed.]
 - After the game, see what each player answered (both lists, side by side). [M for your own answers: the browser
@@ -41,7 +38,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 - Different languages in 1v1. [M-L. Today a match has one language and each site serves one. Needs the site to
   offer a language picker or both players on one site.]
 - Public games anyone can join, alongside private ones. [L. A lobby list, listing and expiry rules, and abuse
-  handling. Do ready-up and join-by-code first.]
+  handling. Ready-up and join-by-code are done.]
 - Better look for the race, e.g. two wizards instead of a moving bar. [M, mostly art.]
 
 ### Site-wide

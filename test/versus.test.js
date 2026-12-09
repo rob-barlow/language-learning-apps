@@ -118,6 +118,30 @@ test('connection events: closed for a reason, and reset for a different match', 
   assert.equal(matchReducer(initialMatchState, { type: 'nonsense' }), initialMatchState);
 });
 
+test('ready: hello and ready messages set the flags; the start clears them', () => {
+  assert.deepEqual(run([waiting]).ready, { you: false, them: false }); // a hello without flags means nobody
+  const helloReady = at({ type: 'hello', you: 1, phase: 'waiting', settings: {}, names: ['A', 'B'], ready: { you: false, them: true } });
+  assert.deepEqual(run([helloReady]).ready, { you: false, them: true });
+  assert.deepEqual(run([waiting, { type: 'ready', you: true, them: false }]).ready, { you: true, them: false });
+  assert.deepEqual(run([waiting, { type: 'ready', you: true, them: true }, start]).ready, { you: false, them: false });
+});
+
+test('a rematch starts in the same room: the last match\'s result, flags and answer time are forgotten', () => {
+  const finished = run([
+    waiting, start, { type: 'answered', at: 14000 },
+    at({ type: 'end', result: 'win', reason: 'lead', you: 5, them: 0 }),
+    { type: 'ready', you: true, them: true },
+  ]);
+  assert.equal(finished.phase, 'finished');
+  assert.equal(finished.result, 'win');
+  const again = matchReducer(finished, at({ type: 'start', cards: CARDS, startAt: 63000, endsAt: 93000, serverNow: 60000 }, 100));
+  assert.deepEqual(
+    [again.phase, again.result, again.reason, again.next, again.scores, again.ready, again.lastAnswerAt],
+    ['playing', null, null, 0, { you: 0, them: 0 }, { you: false, them: false }, null],
+  );
+  assert.equal(again.startAt, 63000);
+});
+
 test('view: the 3-2-1, the 30 seconds, and nothing to answer until the clock starts', () => {
   const s = run([waiting, start]); // offset 9900: local 3100 = server 13000 = the moment play begins
   const v = ms => view(s, ms);
