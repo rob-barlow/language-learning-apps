@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { norm, stripAccents, meanings, dropPronoun } from '../src/lib/text.js';
 import fr from '../src/languages/fr/index.js';
 import { grade, expectedText, feedbackFor, isCorrect } from '../src/lib/grade.js';
-import { inPool, drawFromDeck } from '../src/lib/deck.js';
+import { inPool, drawFromDeck, bandsOf, bandsFromTier } from '../src/lib/deck.js';
 import { makeCard, describeCard } from '../src/lib/card.js';
 
 const ETRE = {
@@ -69,31 +69,49 @@ test('isCorrect: near misses count, wrong answers and "I don\'t know" do not', (
   assert.equal(isCorrect('skip'), false);
 });
 
-test('inPool: tier limit, pile filter, and "not mastered"', () => {
-  const v = { rank: 150, verb: 'x' };
-  assert.equal(inPool(v, { tier: '100', pile: 'all' }, {}), false);
-  assert.equal(inPool(v, { tier: '500', pile: 'all' }, {}), true);
-  assert.equal(inPool(v, { tier: '100', pile: 'dont' }, { x: 'dont' }), true); // a pile ignores the tier
-  assert.equal(inPool(v, { tier: '500', pile: 'notmastered' }, { x: 'always' }), false);
-  assert.equal(inPool(v, { tier: '500', pile: 'notmastered' }, { x: 'dont' }), true);
+const TIERS = [100, 300, 500, 1000];
+
+test('bandsOf: cuts the ranks at the tiers', () => {
+  assert.deepEqual(bandsOf(TIERS), [{ from: 1, to: 100 }, { from: 101, to: 300 }, { from: 301, to: 500 }, { from: 501, to: 1000 }]);
+});
+
+test('bandsFromTier: an old "top N" setting becomes every band up to N', () => {
+  assert.deepEqual(bandsFromTier('300', TIERS), [100, 300]);
+  assert.deepEqual(bandsFromTier('1000', TIERS), TIERS);
+});
+
+test('inPool: ticked bands, pile filter, and "not mastered"', () => {
+  const at = rank => ({ rank, verb: 'x' });
+  const second = { bands: [300], pile: 'all' }; // 101-300 only
+  assert.equal(inPool(at(100), second, {}, TIERS), false);
+  assert.equal(inPool(at(101), second, {}, TIERS), true);
+  assert.equal(inPool(at(300), second, {}, TIERS), true);
+  assert.equal(inPool(at(301), second, {}, TIERS), false);
+  // separate bands with a gap between them
+  const gap = { bands: [100, 500], pile: 'all' };
+  assert.equal(inPool(at(200), gap, {}, TIERS), false);
+  assert.equal(inPool(at(400), gap, {}, TIERS), true);
+  assert.equal(inPool(at(150), { bands: [100], pile: 'dont' }, { x: 'dont' }, TIERS), true); // a pile ignores the bands
+  assert.equal(inPool(at(150), { bands: [300], pile: 'notmastered' }, { x: 'always' }, TIERS), false);
+  assert.equal(inPool(at(150), { bands: [300], pile: 'notmastered' }, { x: 'dont' }, TIERS), true);
 });
 
 test('drawFromDeck: one pass visits each verb once, then refills', () => {
   const verbs = [1, 2, 3, 4].map(n => ({ rank: n, verb: 'v' + n }));
-  const settings = { tier: '100', pile: 'all' };
+  const settings = { bands: [100], pile: 'all' };
   const deck = [];
-  const first = [1, 2, 3, 4].map(() => drawFromDeck(deck, verbs, settings, {}, null).verb);
+  const first = [1, 2, 3, 4].map(() => drawFromDeck(deck, verbs, settings, {}, null, TIERS).verb);
   assert.deepEqual([...first].sort(), ['v1', 'v2', 'v3', 'v4']);
-  assert.ok(drawFromDeck(deck, verbs, settings, {}, 'v1')); // refilled
+  assert.ok(drawFromDeck(deck, verbs, settings, {}, 'v1', TIERS)); // refilled
 });
 
 test('drawFromDeck: skips verbs that left the selection, and handles an empty selection', () => {
   const verbs = [{ rank: 1, verb: 'a' }, { rank: 2, verb: 'b' }];
   const deck = [verbs[0], verbs[1]];
   const mastered = { a: 'always' };
-  const picked = drawFromDeck(deck, verbs, { tier: '100', pile: 'notmastered' }, mastered, null);
+  const picked = drawFromDeck(deck, verbs, { bands: [100], pile: 'notmastered' }, mastered, null, TIERS);
   assert.equal(picked.verb, 'b');
-  assert.equal(drawFromDeck([], verbs, { tier: '100', pile: 'dont' }, {}, null), undefined);
+  assert.equal(drawFromDeck([], verbs, { bands: [100], pile: 'dont' }, {}, null, TIERS), undefined);
 });
 
 test('cards: conjugation cards only ask about forms that exist', () => {

@@ -15,6 +15,7 @@ import language from '@language';
 import { useConfirm } from '../components/ConfirmDialog.jsx';
 import { api, API_URL } from '../lib/api.js';
 import { DEFAULT_SETTINGS } from '../lib/constants.js';
+import { bandsFromTier } from '../lib/deck.js';
 import { MAX_IMPORT_REQUEST_POINTS, MAX_IMPORTED_POINTS, pointsFor } from '../lib/points.js';
 import { importQuestion, mergePiles, planSync, samePiles } from '../lib/sync.js';
 
@@ -27,8 +28,12 @@ function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(language.storageKey));
     if (saved && saved.settings) {
+      const settings = { ...DEFAULT_SETTINGS, ...saved.settings };
+      // Older saves chose "top N" with one number; it becomes the matching ticked bands.
+      if (!saved.settings.bands && saved.settings.tier) settings.bands = bandsFromTier(saved.settings.tier, language.tiers);
+      delete settings.tier;
       return {
-        settings: { ...DEFAULT_SETTINGS, ...saved.settings },
+        settings,
         piles: saved.piles || {},
         points: saved.points || 0,
         owner: saved.owner ?? null,

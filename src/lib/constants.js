@@ -18,6 +18,7 @@ export const LANGUAGES = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  mode: 'meaning', dir: 'fr-en', tier: '100', pile: 'all',
+  mode: 'meaning', dir: 'fr-en', bands: [100], pile: 'all',
+  // bands: which verb ranks to practise, each named by its last rank (see bandsOf in deck.js)
   tenses: null, // conjugation mode: the tense keys to ask about; null means all of them
 };

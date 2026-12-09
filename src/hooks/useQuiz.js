@@ -37,7 +37,7 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
   // `forSettings`/`forPiles` default to the current ones; callers pass new values when they have
   // just changed them and React has not re-rendered yet.
   function nextCard(forSettings = settings, forPiles = piles) {
-    const verb = drawFromDeck(deck.current, language.verbs, forSettings, forPiles, lastVerb.current);
+    const verb = drawFromDeck(deck.current, language.verbs, forSettings, forPiles, lastVerb.current, language.tiers);
     setOutcome(null);
     setInput('');
     if (!verb) {
