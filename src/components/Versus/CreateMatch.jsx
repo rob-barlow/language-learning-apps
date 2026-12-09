@@ -6,7 +6,7 @@ import { api } from '../../lib/api.js';
 import { bandsOf } from '../../lib/deck.js';
 import { VERSUS } from '../../lib/versus.js';
 
-export default function CreateMatch({ onCreated }) {
+export default function CreateMatch({ onCreated, onBack }) {
   const [bands, setBands] = useState(VERSUS.DEFAULT_BANDS);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
@@ -53,7 +53,10 @@ export default function CreateMatch({ onCreated }) {
           </label>
         ))}
       </fieldset>
-      <button type="submit" id="createMatch" disabled={creating}>{creating ? 'Creating…' : 'Create match'}</button>
+      <div className="vs-actions">
+        <button type="button" className="ghost" id="vsBack" onClick={onBack}>← Back</button>
+        <button type="submit" id="createMatch" disabled={creating}>{creating ? 'Creating…' : 'Create match'}</button>
+      </div>
       {error && <p className="sb-error" role="alert">{error}</p>}
     </form>
   );

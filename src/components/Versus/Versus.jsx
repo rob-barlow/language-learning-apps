@@ -1,4 +1,4 @@
-// The 1v1 dialog: sign in, or create a match, or be in one. Which of those depends on whether you are signed in
+// The 1v1 dialog: sign in, or host / join a match (a first screen asks which), or be in one. Which of those depends on whether you are signed in
 // and whether there is a match code (from `?match=CODE` in the link, or from creating one here).
 // `auth` is { loaded, user } from useUser. `code` and `onCode` are owned by App so the address bar can follow.
 
@@ -16,6 +16,7 @@ export default function Versus({ auth, code, onCode, onClose }) {
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false); // true while a race is being run: leaving now forfeits it
   const [over, setOver] = useState(false); // true once the match has ended (or was closed by the server)
+  const [choice, setChoice] = useState(null); // before a match: null (asking), 'host' or 'join'
 
   useEffect(() => {
     dialog.current.showModal();
@@ -39,8 +40,22 @@ export default function Versus({ auth, code, onCode, onClose }) {
   else {
     body = (
       <>
-        <CreateMatch onCreated={onCode} />
-        <JoinMatch onJoin={onCode} />
+        {choice === null ? (
+          <div className="vs-choose">
+            <button type="button" id="chooseHost" onClick={() => setChoice('host')}>
+              <b>Host a match</b>
+              <span>Pick the verbs and send a friend the link.</span>
+            </button>
+            <button type="button" id="chooseJoin" onClick={() => setChoice('join')}>
+              <b>Join a match</b>
+              <span>Enter the code or link a friend gave you.</span>
+            </button>
+          </div>
+        ) : (
+          // Each form ends with a row of "Back" and its own main button.
+          choice === 'host' ? <CreateMatch onCreated={onCode} onBack={() => setChoice(null)} />
+            : <JoinMatch onJoin={onCode} onBack={() => setChoice(null)} />
+        )}
       </>
     );
   }
@@ -57,7 +72,7 @@ export default function Versus({ auth, code, onCode, onClose }) {
       onClick={e => e.target === dialog.current && (!code || over) && leave()}
     >
       <div className="sb-head">
-        <h2>1v1 race</h2>
+        <h2>{choice === 'host' && !code ? 'Host a match' : choice === 'join' && !code ? 'Join a match' : '1v1 race'}</h2>
         {/* "Leave" while a race is on (it forfeits it); once it is over, or before it starts, a plain cross. */}
         {code && busy ? (
           <button type="button" className="ghost" onClick={leave}>Leave</button>

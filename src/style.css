@@ -80,8 +80,13 @@ button.danger{background:var(--bad)}
 .vs-option{display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer}
 .vs-rules{margin:0;font-size:.95rem}
 /* display:block because every form is a flex row by default, which put the error beside the button */
-.vs-join{display:block;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
-.vs-join h3{margin:0 0 8px;font-size:.95rem;font-weight:600}
+.vs-choose{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vs-choose button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;text-align:left}
+.vs-choose button span{font-size:.8rem;font-weight:400;opacity:.85}
+.vs-actions{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:14px}
+.vs-actions button{padding:10px 14px}
+.vs-join{display:block}
+.vs-join .sb-name-row{margin-top:10px}
 .vs-join .sb-error{margin:8px 0 0}
 #joinCode{text-transform:uppercase}
 .vs-code-line{margin:12px 0 0;font-size:.9rem}

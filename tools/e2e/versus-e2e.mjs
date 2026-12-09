@@ -131,6 +131,7 @@ try {
   const host = await visitor('host-1', 'rob@private.example');
   await open(host);
   await host.page.click('#versusBtn');
+  await host.page.click('#chooseHost');
   await host.page.waitForSelector('#createMatch');
   expect('the create form shows the rules', (await text(host, 'dialog#versus')).includes('5 answers ahead'));
   expect('Top 300 is the default', await host.page.isChecked('input[value="300"]'));
@@ -209,7 +210,7 @@ try {
   console.log('\nA link for the wrong language');
   {
     const h2 = await visitor('host-2', 'h2');
-    await open(h2); await h2.page.click('#versusBtn'); await h2.page.click('#createMatch'); await h2.page.waitForSelector('#matchLink');
+    await open(h2); await h2.page.click('#versusBtn'); await h2.page.click('#chooseHost'); await h2.page.click('#createMatch'); await h2.page.waitForSelector('#matchLink');
     const code2 = /match=([A-Z0-9]{6})$/.exec(await h2.page.inputValue('#matchLink'))[1];
     const g2 = await visitor('guest-2', 'g2', { lang: 'fr' });
     await open(g2, `?match=${code2}`, 'fr');
@@ -232,7 +233,7 @@ try {
     await open(named);
     const put = await named.page.evaluate(async api => (await fetch(`${api}/me/profile`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: 'Hana', public: true }) })).status, API);
     await named.page.reload(); await named.page.waitForSelector('#prompt');
-    await named.page.click('#versusBtn'); await named.page.click('#createMatch'); await named.page.waitForSelector('#matchLink');
+    await named.page.click('#versusBtn'); await named.page.click('#chooseHost'); await named.page.click('#createMatch'); await named.page.waitForSelector('#matchLink');
     const code3 = /match=([A-Z0-9]{6})$/.exec(await named.page.inputValue('#matchLink'))[1];
     const other = await visitor('other-1', 'other');
     await open(other, `?match=${code3}`);
@@ -247,21 +248,21 @@ try {
   console.log('\nJoin with a code');
   {
     const h = await visitor('code-h', 'code-h@private.example');
-    await open(h); await h.page.click('#versusBtn'); await h.page.click('#createMatch'); await h.page.waitForSelector('#matchLink');
+    await open(h); await h.page.click('#versusBtn'); await h.page.click('#chooseHost'); await h.page.click('#createMatch'); await h.page.waitForSelector('#matchLink');
     const code4 = /match=([A-Z0-9]{6})$/.exec(await h.page.inputValue('#matchLink'))[1];
     expect('the host sees the code to read out, not only the link', (await text(h, '#matchCode')) === code4, await text(h, '#matchCode'));
     const g = await visitor('code-g', 'code-g@private.example');
-    await open(g); await g.page.click('#versusBtn');
+    await open(g); await g.page.click('#versusBtn'); await g.page.click('#chooseJoin');
     await g.page.waitForSelector('#joinCode');
     for (const [what, typed] of [['a malformed', 'nope'], ['a well-formed but unknown', 'ZZZZZZ']]) {
       await g.page.fill('#joinCode', typed); await g.page.click('#joinMatch');
       await g.page.waitForSelector('.vs-join .sb-error');
       expect(`${what} code says "Match not found" and keeps you on the same screen`,
-        (await text(g, '.vs-join .sb-error')).startsWith('Match not found') && (await g.page.locator('#createMatch').count()) === 1
+        (await text(g, '.vs-join .sb-error')).startsWith('Match not found') && (await g.page.locator('#joinCode').count()) === 1
         && (await g.page.locator('#race, #vsMessage').count()) === 0 && !g.page.url().includes('match='), await text(g, '.vs-join .sb-error'));
     }
-    expect('the error sits under the box, not squeezed beside the button',
-      await g.page.evaluate(() => document.querySelector('.vs-join .sb-error').getBoundingClientRect().top >= document.querySelector('#joinMatch').getBoundingClientRect().bottom));
+    expect('the error sits under the box, not squeezed beside the input',
+      await g.page.evaluate(() => document.querySelector('.vs-join .sb-error').getBoundingClientRect().top >= document.querySelector('#joinCode').getBoundingClientRect().bottom));
     await shot(g, 'join-error.png');
     await g.page.fill('#joinCode', ` ${code4.toLowerCase()} `); await g.page.click('#joinMatch');
     await Promise.all([g.page.waitForSelector('#race'), h.page.waitForSelector('#race')]);
@@ -277,7 +278,7 @@ try {
     const h = await visitor(`${tag}-h`, `${tag}@private.example`, hostOptions);
     await open(h);
     await h.page.fill('#answer', 'whatever'); await h.page.keyboard.press('Enter'); await h.page.waitForSelector('#result');
-    await h.page.click('#versusBtn'); await h.page.click('#createMatch'); await h.page.waitForSelector('#matchLink');
+    await h.page.click('#versusBtn'); await h.page.click('#chooseHost'); await h.page.click('#createMatch'); await h.page.waitForSelector('#matchLink');
     const c = /match=([A-Z0-9]{6})$/.exec(await h.page.inputValue('#matchLink'))[1];
     const g = await visitor(`${tag}-g`, `${tag}-g@private.example`, guestOptions);
     await open(g, `?match=${c}`);
@@ -425,7 +426,7 @@ try {
     const overflow = await phone.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect('the header (1v1, Scoreboard, name, Sign out) fits without sideways scrolling', !overflow);
     await shot(phone, 'phone-header.png');
-    await phone.page.click('#versusBtn'); await phone.page.waitForSelector('#createMatch');
+    await phone.page.click('#versusBtn'); await phone.page.click('#chooseHost'); await phone.page.waitForSelector('#createMatch');
     const dlg = await phone.page.evaluate(() => { const d = document.querySelector('dialog#versus'); return d.scrollWidth > d.clientWidth; });
     expect('the create dialog fits too', !dlg);
     await shot(phone, 'phone-create.png');

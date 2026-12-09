@@ -144,7 +144,7 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 ```
 
 ## UI
-- A **1v1** button in the header opens "Challenge a friend": the verb bands (tick-boxes: 1-100, 101-300, 301-500, 501-1000), **Create match**.
+- A **1v1** button in the header opens "Challenge a friend": first a choice of **Host a match** or **Join a match** (its Back button sits beside Create/Join); hosting shows the verb bands (tick-boxes: 1-100, 101-300, 301-500, 501-1000), **Create match**.
   Signed-out visitors see a sign-in link instead.
 - **Waiting room:** the link with a Copy button and "Waiting for your opponent...".
 - Opening `?match=CODE` goes straight to that match (signed-out visitors are sent to sign in and back, keeping
