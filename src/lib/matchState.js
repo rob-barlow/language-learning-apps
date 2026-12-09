@@ -25,7 +25,7 @@ export const initialMatchState = {
   endsAt: null,
   suddenEndsAt: null,
   result: null, // 'win' | 'lose' | 'draw' once finished
-  reason: null, // 'lead' | 'time' | 'sudden_death'
+  reason: null, // 'lead' | 'time' | 'sudden_death' | 'forfeit'
   error: null, // the server's latest complaint, shown to the player
   errorLang: null, // set when the complaint is "this match is for another language": that language's code
   lastAnswerAt: null, // our clock, ms
@@ -139,7 +139,9 @@ export function resultSummary(state) {
   const limit = VERSUS.LEAD_TO_WIN;
   const won = state.result === 'win';
   let detail = '';
-  if (state.reason === 'lead') {
+  if (state.reason === 'forfeit') {
+    detail = won ? `${them} left the match.` : 'You left the match.';
+  } else if (state.reason === 'lead') {
     detail = won ? `You got ${limit} answers ahead of ${them}.` : `${them} got ${limit} answers ahead of you.`;
   } else if (state.reason === 'time') {
     detail = won ? `You were ahead when time ran out, ${you} to ${theirs}.` : `${them} was ahead when time ran out, ${theirs} to ${you}.`;

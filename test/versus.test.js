@@ -201,6 +201,8 @@ test('how a finished match is described, from each side', () => {
   assert.deepEqual(say(finished(2, 'lose', 'lead', { you: 2, them: 7 })), { headline: 'You lost', detail: 'Hana got 5 answers ahead of you.' });
   assert.deepEqual(say(finished(1, 'win', 'time', { you: 4, them: 3 })), { headline: 'You won!', detail: 'You were ahead when time ran out, 4 to 3.' });
   assert.deepEqual(say(finished(1, 'lose', 'time', { you: 3, them: 4 })), { headline: 'You lost', detail: 'Gus was ahead when time ran out, 4 to 3.' });
+  assert.deepEqual(say(finished(1, 'win', 'forfeit', { you: 0, them: 3 })), { headline: 'You won!', detail: 'Gus left the match.' });
+  assert.deepEqual(say(finished(1, 'lose', 'forfeit', { you: 3, them: 0 })), { headline: 'You lost', detail: 'You left the match.' });
   assert.match(say(finished(1, 'win', 'sudden_death', { you: 3, them: 2 })).detail, /you got the first correct answer in sudden death/);
   assert.match(say(finished(1, 'lose', 'sudden_death', { you: 2, them: 3 })).detail, /Gus got the first correct answer in sudden death/);
   assert.deepEqual(say(finished(2, 'draw', 'sudden_death', { you: 0, them: 0 })), {

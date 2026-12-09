@@ -33,6 +33,11 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 - After the game, see what each player answered (both lists, side by side). [M for your own answers: the browser
   has them. L for the opponent's: the server only receives right/wrong today, so the typed text would have to be
   sent and relayed. Decide whether that is fine privacy-wise, and whether to show it only after the match.]
+- 1v1 history: for each opponent you have played, a head-to-head record such as 5-2, and maybe a list of past matches.
+  [M. The data is already there: every game is a row in the `games` table with host, guest and winner, and a rematch
+  is its own row. Needs a read endpoint that totals wins per opponent (both seats, ignoring expired and open games;
+  decide whether a forfeit counts as a win), a profile or section to show it, and a way to name opponents who share
+  no display name.]
 - Guests can play 1v1. [L, and risky. The API trusts the signed-in session; guests need a temporary identity,
   and the one-match-per-host and report limits rely on it. Needs a decision.]
 - Different languages in 1v1. [M-L. Today a match has one language and each site serves one. Needs the site to

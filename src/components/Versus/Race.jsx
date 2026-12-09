@@ -18,13 +18,20 @@ function Result({ state, onBack, setReady }) {
     <div id="raceResult" className={`race-result ${state.result}`}>
       <h3 id="raceHeadline">{headline}</h3>
       <p id="raceDetail">{detail}</p>
-      <p id="rematchStatus" className="sb-hint" role="status">
-        {you ? `Waiting for ${them} to accept…` : theirs ? `${them} wants a rematch.` : '\u00a0'}
-      </p>
-      <div className="vs-actions">
-        <button type="button" className="ghost" id="raceBack" onClick={onBack}>Back to practice</button>
-        <button type="button" id="rematch" onClick={() => setReady(!you)}>{you ? 'Cancel rematch' : 'Rematch'}</button>
-      </div>
+      {state.reason === 'forfeit' || state.connection === 'closed' ? (
+        // The room is closed (someone left, or it timed out): there is nobody to play again.
+        <button type="button" id="raceBack" onClick={onBack}>Back to practice</button>
+      ) : (
+        <>
+          <p id="rematchStatus" className="sb-hint" role="status">
+            {you ? `Waiting for ${them} to accept…` : theirs ? `${them} wants a rematch.` : '\u00a0'}
+          </p>
+          <div className="vs-actions">
+            <button type="button" className="ghost" id="raceBack" onClick={onBack}>Back to practice</button>
+            <button type="button" id="rematch" onClick={() => setReady(!you)}>{you ? 'Cancel rematch' : 'Rematch'}</button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

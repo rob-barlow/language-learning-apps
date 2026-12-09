@@ -216,6 +216,9 @@ try {
     await guest.page.click('#confirmYes'); await guest.page.waitForTimeout(300);
     expect('Leave leaves: the dialog closes and the address is clean', (await guest.page.locator('dialog#versus').count()) === 0 && !guest.page.url().includes('match='), guest.page.url());
     expect('no browser pop-up appeared at any point', native === 0, String(native));
+    await host.page.waitForSelector('#raceResult');
+    expect('no rematch is offered, and the result stays on screen after the room closes', (await host.page.locator('#rematch').count()) === 0 && (await host.page.locator('#raceBack').count()) === 1);
+    expect('the opponent is told straight away and wins', (await text(host, '#raceHeadline')) === 'You won!' && (await text(host, '#raceDetail')).includes('left the match'), await text(host, '#raceDetail'));
   }
 
   console.log('\nA link for the wrong language');

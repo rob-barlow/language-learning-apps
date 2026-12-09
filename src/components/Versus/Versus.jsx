@@ -9,13 +9,14 @@ import { useConfirm } from '../ConfirmDialog.jsx';
 import JoinMatch from './JoinMatch.jsx';
 import MatchRoom from './MatchRoom.jsx';
 
-const LEAVE_WARNING = { title: 'Leave the match?', message: 'You will lose it.', confirmLabel: 'Leave', cancelLabel: 'Stay', danger: true };
+const LEAVE_WARNING = { title: 'Leave the match?', message: 'You will lose this match.', confirmLabel: 'Leave', cancelLabel: 'Stay', danger: true };
 
 export default function Versus({ auth, code, onCode, onClose }) {
   const dialog = useRef(null);
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false); // true while a race is being run: leaving now forfeits it
   const [over, setOver] = useState(false); // true once the match has ended (or was closed by the server)
+  const forfeit = useRef(null); // set by the match room: tells the server we are leaving
   const [choice, setChoice] = useState(null); // before a match: null (asking), 'host' or 'join'
 
   useEffect(() => {
@@ -24,7 +25,9 @@ export default function Versus({ auth, code, onCode, onClose }) {
 
   // During a race, leaving forfeits it, so ask first. (The dialog may be gone by the time the answer comes.)
   const leave = async () => {
-    if (!busy || (await confirm(LEAVE_WARNING))) dialog.current?.close();
+    if (busy && !(await confirm(LEAVE_WARNING))) return;
+    if (busy) forfeit.current?.(); // the opponent is told, and wins
+    dialog.current?.close();
   };
 
   let body;
@@ -36,7 +39,7 @@ export default function Versus({ auth, code, onCode, onClose }) {
         <a id="vsSignIn" href={signInUrl()}>Sign in</a> {code ? 'to join this match.' : 'to challenge a friend to a 1v1 race.'}
       </p>
     );
-  } else if (code) body = <MatchRoom code={code} onBusy={setBusy} onOver={setOver} onLeave={leave} />;
+  } else if (code) body = <MatchRoom code={code} onBusy={setBusy} onOver={setOver} onLeave={leave} forfeitRef={forfeit} />;
   else {
     body = (
       <>

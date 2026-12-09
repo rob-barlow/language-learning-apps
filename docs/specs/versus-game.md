@@ -80,7 +80,7 @@ Server to browser:
 | `start` | both ready (first race or rematch) | `cards`, `startAt`, `endsAt`, `serverNow` (all in ms; the browser works out its clock offset from `serverNow`) |
 | `score` | after each accepted answer | `you`, `them` (correct counts, from the receiver's point of view) |
 | `overtime` | the 30 s ended level | `endsAt` (the end of the safety limit) |
-| `end` | decided | `result` (`win`/`lose`/`draw`), `reason` (`lead`/`time`/`sudden_death`), `you`, `them` |
+| `end` | decided | `result` (`win`/`lose`/`draw`), `reason` (`lead`/`time`/`sudden_death`/`forfeit`), `you`, `them` |
 | `error` | anything refused | `message`; a refused answer also carries `next`, the card the server expects. The browser moves on to the next card before the server confirms, so this is how it gets back in step. |
 
 A person who cannot take part (no such match, or the match is full) is connected just long enough to receive an
@@ -89,15 +89,21 @@ code 4000. Handshakes that fail before that (not signed in: 401, wrong Origin: 4
 become sockets.
 
 Browser to server: `{ type: 'ready', ready: true | false }` (ready to start, or after the end, wants a rematch) and
-`{ type: 'answer', n, correct }`. `n` is the index of the card answered.
+`{ type: 'answer', n, correct }` and `{ type: 'leave' }`. `n` is the index of the card answered.
 
 The server accepts an answer only if the match is in `playing` or sudden death, `n` is that player's **next** card, and
 at least 500 ms have passed since their last answer. Otherwise it is ignored (and `error` sent). The server's clock
 decides when each phase starts and ends; the browser's timer is only a display. An answer arriving after the final
 `endsAt` is ignored.
 
-## Disconnects
-A player who loses their connection simply stops scoring; the match runs to its normal end, and the browser
+## Leaving and disconnects
+**Leave.** The Leave button (shown during a race, after a confirmation) sends `{ type: 'leave' }` before the dialog closes. While
+a race is on (the countdown counts) that forfeits it: the other player gets `end` at once with `result: 'win'` and
+`reason: 'forfeit'`, the scores stay as they were, and the games row records `reason = 'forfeit'` (migration
+`0006_forfeit.sql`). The room then closes at once (sockets closed with 1000, storage cleared, no error message so the
+result stays on screen) and no rematch is offered, since the leaver has gone. Leaving before the race starts, or after it ends, changes nothing.
+
+**Disconnects.** A player who loses their connection simply stops scoring; the match runs to its normal end, and the browser
 reconnects automatically (`hello` brings it up to date). Leaving mid-game therefore usually means losing. If a match
 never gets a guest it expires after 10 minutes. A finished match closes its sockets and clears its storage after
 about two minutes (long enough to agree a rematch). One alarm drives all of this: the Durable Object stores the phase and the time of the next change.
@@ -115,7 +121,7 @@ CREATE TABLE games (
   host_correct  INTEGER,
   guest_correct INTEGER,
   winner        TEXT    CHECK (winner IN ('host', 'guest', 'draw')),
-  reason        TEXT    CHECK (reason IN ('lead', 'time', 'sudden_death')),
+  reason        TEXT    CHECK (reason IN ('lead', 'time', 'sudden_death', 'forfeit')),  -- 'forfeit' added by 0006
   created_at    INTEGER NOT NULL,
   ended_at      INTEGER
 );

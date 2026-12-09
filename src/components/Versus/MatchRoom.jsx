@@ -78,8 +78,13 @@ function Waiting({ state, code, setReady }) {
   );
 }
 
-export default function MatchRoom({ code, onBusy, onOver, onLeave }) {
-  const { state, answer, setReady } = useMatch(code);
+export default function MatchRoom({ code, onBusy, onOver, onLeave, forfeitRef }) {
+  const { state, answer, setReady, leave } = useMatch(code);
+  // Lets the dialog tell the server we are leaving, once the player has confirmed it.
+  useEffect(() => {
+    forfeitRef.current = leave;
+    return () => { forfeitRef.current = null; };
+  }, [leave, forfeitRef]);
   const underway = state.phase === 'playing' || state.phase === 'sudden_death';
   const now = useNow(state.phase !== null && state.phase !== 'waiting' && state.phase !== 'finished');
 
@@ -98,7 +103,8 @@ export default function MatchRoom({ code, onBusy, onOver, onLeave }) {
     return () => onOver(false);
   }, [over]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (state.connection === 'closed') return <TurnedAway state={state} code={code} />;
+  // A match that ended and was closed behind the result (someone left) keeps showing the result.
+  if (state.connection === 'closed' && state.phase !== 'finished') return <TurnedAway state={state} code={code} />;
   if (state.phase === null) return <p id="vsMessage">Connecting…</p>;
   return (
     <>

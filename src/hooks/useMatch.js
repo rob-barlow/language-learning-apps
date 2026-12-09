@@ -1,6 +1,7 @@
 // Connects the React app to one 1v1 match. Give it the match code (or null for "not in a match") and it returns
 //   state    what the match looks like now (see lib/matchState.js)
 //   answer   (correct) => boolean: tell the server how the current card went; false if it isn't allowed right now
+//   leave    () => boolean: tell the server we are leaving; during a race that forfeits it
 //   setReady (ready) => boolean: "I'm ready" before the race, "I want a rematch" after it (the same button)
 // The screen reads time-dependent things (countdown, seconds left) with `view(state, now)` and `useNow`.
 
@@ -45,7 +46,9 @@ export function useMatch(code) {
 
   const setReady = useCallback(ready => connection.current?.send({ type: 'ready', ready }) ?? false, []);
 
-  return { state, answer, setReady };
+  const leave = useCallback(() => connection.current?.send({ type: 'leave' }) ?? false, []);
+
+  return { state, answer, setReady, leave };
 }
 
 // The current time, refreshed several times a second while `active`, for countdowns and timers.
