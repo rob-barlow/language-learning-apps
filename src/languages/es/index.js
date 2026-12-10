@@ -20,7 +20,8 @@ export default {
     { key: 'perfecto', label: 'pretérito perfecto (present perfect)' },
     { key: 'futuro', label: 'futuro simple' },
   ],
-  pronouns: /^(yo|tú|él|ella|usted|nosotros|nosotras|vosotros|vosotras|ellos|ellas|ustedes)\s*/,
+  // Longer pronouns first ("ellas" before "ella", "ustedes" before "usted"): the first match wins.
+  pronouns: /^(yo|tú|él|ellas|ella|ustedes|usted|nosotros|nosotras|vosotros|vosotras|ellos)\s*/,
   // "ñ" is a letter, not an accented "n": soñar and sonar are different verbs.
   strip: s => stripAccents(s, 'ñ'),
   participle: { label: 'participio', auxiliary: false }, // always conjugated with "haber"

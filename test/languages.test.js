@@ -83,6 +83,8 @@ for (const [code, language] of Object.entries(LANGUAGES)) {
           const card = { ...makeCard(v, { mode: 'conj', dir: 'fr-en' }, 1, language), tense: key, person, expected: form };
           assert.equal(grade(form, card, language), 'ok', `${v.verb} ${key}[${person}]: "${form}"`);
           const bare = form.replace(language.pronouns, '');
+          // the whole pronoun comes off ("ils parlent" -> "parlent", not "s parlent"): what is taken ends at a space or apostrophe
+          assert.match(form.slice(0, form.length - bare.length), /[\s'’]$/, `${v.verb} ${key}[${person}] pronoun not taken off whole: "${form}" -> "${bare}"`);
           assert.equal(grade(bare, card, language), 'ok', `${v.verb} ${key}[${person}] without pronoun: "${bare}"`);
           assert.notEqual(grade(language.strip(form), card, language), 'bad', `${v.verb} ${key}[${person}] without accents`);
         });

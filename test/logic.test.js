@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { norm, stripAccents, meanings, dropPronoun } from '../src/lib/text.js';
 import fr from '../src/languages/fr/index.js';
+import es from '../src/languages/es/index.js';
 import { grade, expectedText, feedbackFor, isCorrect } from '../src/lib/grade.js';
 import { inPool, drawFromDeck, bandsOf, bandsFromTier } from '../src/lib/deck.js';
 import { makeCard, describeCard } from '../src/lib/card.js';
@@ -29,6 +30,11 @@ test('text helpers', () => {
   assert.deepEqual(meanings("to flee (s'enfuir: to run away, to escape)"), ['flee']);
   assert.equal(dropPronoun("j'étais", fr.pronouns), 'étais');
   assert.equal(dropPronoun('nous sommes', fr.pronouns), 'sommes');
+  // a pronoun that starts with a shorter one ("ils" with "il", "ellas" with "ella") comes off whole
+  assert.equal(dropPronoun('ils parlent', fr.pronouns), 'parlent');
+  assert.equal(dropPronoun('elles parlent', fr.pronouns), 'parlent');
+  assert.equal(dropPronoun('ellas hablan', es.pronouns), 'hablan');
+  assert.equal(dropPronoun('ustedes hablan', es.pronouns), 'hablan');
 });
 
 test('grading: French → English', () => {

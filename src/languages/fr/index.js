@@ -16,7 +16,8 @@ export default {
     { key: 'passe_compose', label: 'passé composé' },
     { key: 'futur_simple', label: 'futur simple' },
   ],
-  pronouns: /^(je|j'|tu|il|elle|on|nous|vous|ils|elles)\s*/,
+  // Longer pronouns first: the pattern takes the first that matches, so "il" before "ils" would leave a stray "s".
+  pronouns: /^(je|j'|tu|ils|elles|il|elle|on|nous|vous)\s*/,
   strip: s => stripAccents(s),
   participle: { label: 'participe passé', auxiliary: true },
 
