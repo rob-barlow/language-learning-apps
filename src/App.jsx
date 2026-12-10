@@ -6,6 +6,7 @@ import language from '@language';
 import FlashCard from './components/FlashCard.jsx';
 import Header from './components/Header.jsx';
 import PilesPanel from './components/PilesPanel.jsx';
+import RegularVerbs from './components/RegularVerbs.jsx';
 import Scoreboard from './components/Scoreboard.jsx';
 import Settings from './components/Settings.jsx';
 import Stats from './components/Stats.jsx';
@@ -76,6 +77,7 @@ export default function App() {
       <Stats session={quiz.session} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
       <FlashCard quiz={quiz} setPile={setPile} />
       <PilesPanel piles={piles} setPile={setPile} />
+      <RegularVerbs />
       <p className="foot">
         {`Tip: press Enter to check, Enter again for the next card. Accents are optional — a missing accent is marked "nearly". ${language.credit}`}
       </p>

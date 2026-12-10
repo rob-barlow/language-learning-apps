@@ -23,11 +23,12 @@ To add a language: copy a folder, change the config, provide `verbs.js`, then ad
 | `title`, `tagline` | page heading and the subtitle next to it |
 | `storageKey` | `localStorage` key for saved progress (never change one in use) |
 | `persons` | the six person labels, in the order the conjugation arrays use |
-| `tenses` | `[{ key, label }]`: the tenses asked about, in display order; `key` indexes `conjugations` |
+| `tenses` | `[{ key, label, about }]`: the tenses asked about, in display order; `key` indexes `conjugations`; `about` is a short note on what the tense is for, shown under its table in "Conjugation tables" |
 | `pronouns` | RegExp matching an optional leading subject pronoun, so "je suis" and "suis" both count |
 | `strip` | removes accents for "nearly" matches (Spanish keeps `ñ`, which is a different letter) |
 | `participle` | `{ label, auxiliary }`: heading of the participle row; whether to show the auxiliary verb |
 | `extraAnswers` | extra answers that count as correct but are never shown, from `extra-answers.js` (written by the review script; keys are in that file's header) |
+| `regularVerbs` | `[{ ending, model, note? }]`: the regular verb types for the "Conjugation tables" (`-er`, `-ir`, `-re` in French), each with a regular verb from the data as its model. The tables are built from the model's real forms, and a test checks each model is regular |
 | `tiers` | where the verb bands are cut: `[100, 300, 500, 1000]` gives the tick-boxes 1-100, 101-300, 301-500, 501-1000 (the last must not exceed the verbs available; the 1v1 pools use the same numbers) |
 | `credit` | attribution line for the frequency data |
 | `verbs` | the verb list (below) |

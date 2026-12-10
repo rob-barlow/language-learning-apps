@@ -33,6 +33,8 @@ for (const [code, language] of Object.entries(LANGUAGES)) {
     }
     assert.equal(language.persons.length, 6);
     assert.ok(language.tenses.length > 0);
+    // every tense says in a sentence or two what it is for (shown under its conjugation table)
+    for (const t of language.tenses) assert.match(t.about ?? '', /^.{20,300}$/, `${code}: ${t.key} needs an about note`);
     assert.ok(language.pronouns instanceof RegExp);
     assert.equal(typeof language.strip, 'function');
     assert.ok(language.participle.label);
