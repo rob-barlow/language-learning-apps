@@ -3,7 +3,7 @@
 // all the server ever tells you. A closed section by default so the result and the Rematch button stay in view.
 
 import language from '@language';
-import { cardFromRank, describeCard } from '../../lib/card.js';
+import { cardFromDeal, questionText } from '../../lib/card.js';
 import { expectedText } from '../../lib/grade.js';
 import { reviewRows, seatNames } from '../../lib/matchState.js';
 
@@ -21,9 +21,9 @@ export default function Review({ state }) {
         </thead>
         <tbody>
           {rows.map(row => {
-            const card = cardFromRank(row.rank, language, row.n, state.settings?.dir);
+            const card = cardFromDeal(row.rank, row.roll, language, row.n, state.settings ?? {});
             if (!card) return null;
-            const { prompt } = describeCard(card, language);
+            const prompt = questionText(card, language);
             return (
               <tr key={row.n}>
                 <td>

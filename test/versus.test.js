@@ -3,7 +3,7 @@
 
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardFromRank } from '../src/lib/card.js';
+import { cardFromDeal, cardFromRank, questionText } from '../src/lib/card.js';
 import { grade } from '../src/lib/grade.js';
 import { meanings } from '../src/lib/text.js';
 import { connectToMatch, reconnectDelay, socketUrl } from '../src/lib/match.js';
@@ -11,7 +11,7 @@ import { codeFromSearch, codeFromText, matchLink } from '../src/lib/matchLink.js
 import {
   currentRank, formatClock, headToHead, initialMatchState, leadText, matchReducer, resultSummary, reviewRows, seatNames, view, winsText,
 } from '../src/lib/matchState.js';
-import { VERSUS, timeOf } from '../src/lib/versus.js';
+import { VERSUS, modeOf, timeOf } from '../src/lib/versus.js';
 
 import fr from '../src/languages/fr/index.js';
 import it from '../src/languages/it/index.js';
@@ -50,9 +50,101 @@ test('the same rank always gives the same card; a rank with no verb gives null',
   assert.equal(cardFromRank(5, fr).id, 5);
 });
 
+// ---------------------------------------------------------------- conjugation cards from a rank and a roll
+
+const ROLLS = [0, 1, 2, 3, 7, 12, 99, 1234, 55555, 999999999];
+
+for (const [code, language] of Object.entries({ fr, it, es })) {
+  test(`${code}: every rank with any roll is a conjugation card whose expected form the marking accepts`, () => {
+    for (let rank = 1; rank <= 1000; rank++) {
+      for (const roll of ROLLS) {
+        const card = cardFromDeal(rank, roll, language, rank, { mode: 'conj' });
+        assert.equal(card.mode, 'conj', `${code} #${rank} roll ${roll}`);
+        assert.ok(language.tenses.some(t => t.key === card.tense));
+        assert.ok(card.expected, `${code} #${rank} ${card.tense} ${card.person}`); // never a form that does not exist
+        assert.equal(card.expected, card.v.conjugations[card.tense][card.person]);
+        assert.equal(grade(card.expected, card, language), 'ok');
+      }
+    }
+  });
+}
+
+test('conjugation cards: the same rank and roll are the same question, and different rolls vary it', () => {
+  const ask = roll => cardFromDeal(1, roll, fr, 0, { mode: 'conj' });
+  assert.deepEqual(ask(41), ask(41));
+  const seen = new Set(ROLLS.concat(Array.from({ length: 50 }, (_, i) => i)).map(roll => `${ask(roll).tense}|${ask(roll).person}`));
+  assert.ok(seen.size > 6, 'the roll chooses among tenses and persons');
+});
+
+test('conjugation cards: only the tenses the host ticked, and an unknown list falls back to all of them', () => {
+  for (const roll of ROLLS) {
+    assert.equal(cardFromDeal(3, roll, fr, 0, { mode: 'conj', tenses: ['imparfait'] }).tense, 'imparfait');
+    const two = cardFromDeal(3, roll, fr, 0, { mode: 'conj', tenses: ['imparfait', 'futur_simple'] }).tense;
+    assert.ok(['imparfait', 'futur_simple'].includes(two));
+  }
+  const unknown = cardFromDeal(3, 5, fr, 0, { mode: 'conj', tenses: ['not_a_tense'] });
+  assert.ok(fr.tenses.some(t => t.key === unknown.tense));
+  assert.deepEqual(cardFromDeal(3, 5, fr, 0, { mode: 'conj', tenses: [] }), cardFromDeal(3, 5, fr, 0, { mode: 'conj' }));
+});
+
+test('conjugation cards: forms a verb lacks are never asked, and a verb with none is a meaning card', () => {
+  const gappy = {
+    tenses: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }],
+    verbs: [
+      { rank: 1, verb: 'x', english: 'to x', conjugations: { a: ['', '', 'p3', '', '', 'p6'], b: ['', '', '', '', '', ''] } },
+      { rank: 2, verb: 'y', english: 'to y', conjugations: { a: ['', '', '', '', '', ''], b: ['', '', '', '', '', ''] } },
+    ],
+  };
+  for (const roll of ROLLS) {
+    const card = cardFromDeal(1, roll, gappy, 0, { mode: 'conj', tenses: ['a', 'b'] });
+    assert.equal(card.tense, 'a'); // b has no forms at all
+    assert.ok([2, 5].includes(card.person));
+    assert.equal(cardFromDeal(2, roll, gappy, 0, { mode: 'conj' }).mode, 'meaning');
+  }
+});
+
+test('mixed matches: an even roll asks the meaning, an odd one the conjugation; a meaning match ignores rolls', () => {
+  assert.equal(cardFromDeal(1, 4, fr, 0, { mode: 'both', dir: 'en-fr' }).mode, 'meaning');
+  assert.equal(cardFromDeal(1, 4, fr, 0, { mode: 'both', dir: 'en-fr' }).dir, 'en-fr');
+  assert.equal(cardFromDeal(1, 5, fr, 0, { mode: 'both' }).mode, 'conj');
+  assert.deepEqual(cardFromDeal(1, 5, fr, 0, { mode: 'meaning' }), cardFromRank(1, fr, 0));
+  assert.deepEqual(cardFromDeal(1, undefined, fr, 0, { mode: 'meaning', dir: 'en-fr' }), cardFromRank(1, fr, 0, 'en-fr'));
+  assert.equal(cardFromDeal(1, null, fr, 0, { mode: 'conj' }).mode, 'meaning'); // no roll was dealt: nothing to conjugate by
+  assert.equal(cardFromDeal(1, 5, fr, 0).mode, 'meaning'); // an older match has no settings
+  assert.equal(cardFromDeal(1001, 5, fr, 0, { mode: 'conj' }), null);
+  // the share of conjugation in a mix is about half
+  const conj = Array.from({ length: 1000 }, (_, i) => cardFromDeal(1, i * 7919 + 3, fr, 0, { mode: 'both' }).mode).filter(m => m === 'conj').length;
+  assert.ok(conj > 400 && conj < 600, String(conj));
+});
+
+test('the question as one line: the verb, and for a conjugation card the tense and person', () => {
+  const meaning = cardFromRank(1, fr);
+  assert.equal(questionText(meaning, fr), 'être');
+  const conj = { ...cardFromDeal(1, 0, fr, 0, { mode: 'conj', tenses: ['present'] }), person: 0 };
+  assert.equal(questionText(conj, fr), 'être (présent, je)');
+});
+
+test('the rolls come in the start and hello messages and are kept with the cards for the review', () => {
+  const rolls = [11, 22, 33];
+  const hello = matchReducer(initialMatchState, {
+    type: 'hello', you: 1, phase: 'playing', settings: { mode: 'conj', tenses: ['present'] }, names: ['A', 'B'], cards: [1, 2, 3], rolls,
+    startAt: 1, endsAt: 2, serverNow: 3, next: 1, scores: { you: 1, them: 0 }, answers: { you: [true], them: [] }, receivedAt: 0,
+  });
+  assert.deepEqual(hello.rolls, rolls);
+  assert.deepEqual(reviewRows(hello).map(r => [r.rank, r.roll]), [[1, 11]]);
+  const begun = matchReducer(hello, { type: 'start', cards: [4, 5], rolls: [44, 55], startAt: 9, endsAt: 99, serverNow: 8, receivedAt: 0 });
+  assert.deepEqual(begun.rolls, [44, 55]);
+  const meaning = matchReducer(begun, { type: 'start', cards: [4, 5], startAt: 9, endsAt: 99, serverNow: 8, receivedAt: 0 });
+  assert.equal(meaning.rolls, null); // a meaning match has none
+  assert.equal(meaning.rolls === null && reviewRows({ ...meaning, answers: { you: [true], them: [] } })[0].roll, null);
+});
+
 test('the numbers the screen relies on match the rules in docs/specs/versus-game.md', () => {
   assert.deepEqual(VERSUS.TIMES.map(t => [t.seconds, t.lead]), [[30, 5], [60, 8], [120, 12], [300, 20], [1800, 40]]);
   assert.equal(VERSUS.DEFAULT_SECONDS, 30);
+  assert.deepEqual(VERSUS.MODES.map(m => m.mode), ['meaning', 'conj', 'both']);
+  assert.equal(modeOf({ mode: 'conj' }).playing, 'verb conjugations');
+  assert.equal(modeOf({}).mode, 'meaning'); // a match from before the choice existed
   assert.ok(VERSUS.LOCAL_GAP_MS > 500, 'we must wait longer than the 500 ms the server enforces');
   assert.deepEqual(VERSUS.BANDS, [100, 300, 500, 1000]);
   assert.ok(VERSUS.DEFAULT_BANDS.length > 0 && VERSUS.DEFAULT_BANDS.every(b => VERSUS.BANDS.includes(b)));
@@ -456,14 +548,14 @@ test('the review: your typed answers are kept here, the server gives right/wrong
   assert.deepEqual(s.typed, { 0: 'go', 1: '' });
   s = matchReducer(s, at({ type: 'end', result: 'lose', reason: 'time', you: 1, them: 3, answers: { you: [true, false], them: [true, true, false] } }));
   assert.deepEqual(reviewRows(s), [
-    { n: 0, rank: 10, you: true, them: true, typed: 'go' },
-    { n: 1, rank: 11, you: false, them: true, typed: '' },
-    { n: 2, rank: 12, you: null, them: false, typed: null }, // you never got to this card, so nothing typed
+    { n: 0, rank: 10, roll: null, you: true, them: true, typed: 'go' },
+    { n: 1, rank: 11, roll: null, you: false, them: true, typed: '' },
+    { n: 2, rank: 12, roll: null, you: null, them: false, typed: null }, // you never got to this card, so nothing typed
   ]);
   // a rematch forgets all of it
   const again = matchReducer(s, at({ type: 'start', cards: [1], startAt: 1, endsAt: 2, serverNow: 1 }));
   assert.deepEqual([again.typed, again.answers, reviewRows(again)], [{}, null, []]);
   // a reload mid-review: the server's hello still has the lists, but what you typed is gone
   const reloaded = matchReducer(initialMatchState, at({ type: 'hello', you: 1, phase: 'finished', settings: {}, names: ['Hana', 'Gus'], cards: [10, 11], startAt: 1, endsAt: 2, serverNow: 1, next: 1, scores: { you: 1, them: 0 }, result: 'win', reason: 'time', answers: { you: [true], them: [] } }));
-  assert.deepEqual(reviewRows(reloaded), [{ n: 0, rank: 10, you: true, them: null, typed: null }]);
+  assert.deepEqual(reviewRows(reloaded), [{ n: 0, rank: 10, roll: null, you: true, them: null, typed: null }]);
 });

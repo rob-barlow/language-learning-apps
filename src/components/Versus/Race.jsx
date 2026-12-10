@@ -4,9 +4,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import language from '@language';
-import { cardFromRank, describeCard } from '../../lib/card.js';
+import { cardFromDeal, describeCard, questionText } from '../../lib/card.js';
 import { expectedText, grade, isCorrect } from '../../lib/grade.js';
-import { currentRank, formatClock, headToHead, resultSummary, seatNames, view } from '../../lib/matchState.js';
+import { currentRank, currentRoll, formatClock, headToHead, resultSummary, seatNames, view } from '../../lib/matchState.js';
 import { timeOf } from '../../lib/versus.js';
 import Review from './Review.jsx';
 import TugOfWar from './TugOfWar.jsx';
@@ -49,7 +49,7 @@ export default function Race({ state, answer, setReady, now, onBack }) {
   const v = view(state, now);
   const [me, them] = seatNames(state);
   const rank = currentRank(state);
-  const card = rank === null ? null : cardFromRank(rank, language, state.next, state.settings?.dir);
+  const card = rank === null ? null : cardFromDeal(rank, currentRoll(state), language, state.next, state.settings ?? {});
   const text = card ? describeCard(card, language) : null;
 
   const [input, setInput] = useState('');
@@ -64,7 +64,7 @@ export default function Race({ state, answer, setReady, now, onBack }) {
   // Sends the answer; `answer` says no if it is too soon after the last one, and then the typed text stays.
   function send(correct, typed = input.trim()) {
     if (!card || !answer(correct, typed)) return;
-    setLast({ prompt: text.prompt, answer: expectedText(card), correct }); // the question as shown, so "go = aller" when asked in English
+    setLast({ prompt: questionText(card, language), answer: expectedText(card), correct }); // the question as shown, so "go = aller" when asked in English
     setInput('');
   }
 
@@ -106,6 +106,8 @@ export default function Race({ state, answer, setReady, now, onBack }) {
             <>
               <div className="tag">{text.tag}</div>
               <p className="prompt" id="raceVerb">{text.prompt}</p>
+              {/* A conjugation card needs the meaning and the person ("to go — je"); a meaning card's line is only its rank. */}
+              {card.mode === 'conj' && <p className="sub" id="raceSub">{text.sub}</p>}
             </>
           )}
           <form onSubmit={submit} autoComplete="off">

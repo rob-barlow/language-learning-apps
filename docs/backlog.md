@@ -33,7 +33,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   offer a language picker or both players on one site.]
 - Public games anyone can join, alongside private ones. [L. A lobby list, listing and expiry rules, and abuse
   handling. Ready-up and join-by-code are done.]
-- Conjugation questions in 1v1, alongside meaning ones. [M-L. The race is meaning-only today (spec: "Meaning questions only"). Needs a mode setting (meaning, conjugation or both) and a tense choice for the host, cards that carry tense and person, not just a verb rank, and the same marking rules for both players. One letter is the answer in conjugation ("mange" vs "manges"), so it ties in with the typo item. The answer-checking code already handles conjugation cards; the card list, the Review table and the API's validation are what change.]
 - A multiple choice 1v1 quiz, where each card offers a few answers to pick from instead of typing. [M. Shares the option-picking with the multiple choice item above. Both players must get the same options in the same order, so the server deals them with the cards, and an answer becomes the chosen option instead of typed text (the Review would show the option picked). Faster to play, so the card count and the answer gap need a second look.]
 - Better look for the race, e.g. two wizards instead of a moving bar. [M, mostly art.]
 - Make 1v1 its own page instead of a modal. [M. Today it is a `<dialog>` opened from the header (`Versus.jsx`), with the

@@ -33,10 +33,41 @@ export function makeCard(verb, settings, id, language) {
 // -> null if this language has no verb with that rank. `id` is only a key for React.
 const verbsByRank = new WeakMap(); // language -> Map(rank -> verb), built once
 
-export function cardFromRank(rank, language, id = rank, dir = 'fr-en') {
+function verbWithRank(rank, language) {
   if (!verbsByRank.has(language)) verbsByRank.set(language, new Map(language.verbs.map(v => [v.rank, v])));
-  const verb = verbsByRank.get(language).get(rank);
+  return verbsByRank.get(language).get(rank);
+}
+
+export function cardFromRank(rank, language, id = rank, dir = 'fr-en') {
+  const verb = verbWithRank(rank, language);
   return verb ? { id, v: verb, mode: 'meaning', dir } : null;
+}
+
+// The card for one place in a 1v1 match, from the verb rank and the roll the server dealt with it, and the match's
+// settings ({ mode: 'meaning' | 'conj' | 'both', dir, tenses }). Both players run this on the same numbers and the
+// same verb data, so they always get the same question: the server needs to know nothing about tenses or forms.
+// A meaning match has no rolls and this is just cardFromRank. Otherwise the roll picks, in turn: meaning or conjugation
+// (odd = conjugation, in 'both'), then the tense, then the person, from only those the verb really has a form for.
+export function cardFromDeal(rank, roll, language, id = rank, settings = {}) {
+  const { mode = 'meaning', dir = 'fr-en', tenses: picked } = settings;
+  const verb = verbWithRank(rank, language);
+  if (!verb) return null;
+  const meaning = { id, v: verb, mode: 'meaning', dir };
+  if (mode === 'meaning' || !Number.isInteger(roll) || (mode === 'both' && roll % 2 === 0)) return meaning;
+
+  const has = key => verb.conjugations[key]?.some(Boolean);
+  const keys = language.tenses.map(t => t.key);
+  // The host's tenses (none given, or none we know: all of them); a verb without any of those falls back to its own.
+  let choices = keys.filter(key => (picked?.length ? picked.includes(key) : true) && has(key));
+  if (!choices.length) choices = keys.filter(has);
+  if (!choices.length) return meaning; // a verb with no forms at all
+  let rest = mode === 'both' ? Math.floor(roll / 2) : roll;
+  const tense = choices[rest % choices.length];
+  rest = Math.floor(rest / choices.length);
+  const forms = verb.conjugations[tense];
+  const persons = forms.map((form, i) => (form ? i : -1)).filter(i => i >= 0);
+  const person = persons[rest % persons.length];
+  return { id, v: verb, mode: 'conj', dir, tense, person, expected: forms[person] };
 }
 
 // What to show for a card: a small label, the big prompt, and a line underneath.
@@ -54,6 +85,14 @@ export function describeCard(card, language) {
     return { tag: `${language.name} → English`, prompt: v.verb, sub: '#' + v.rank };
   }
   return { tag: `English → ${language.name}`, prompt: v.english, sub: 'Type the infinitive · #' + v.rank };
+}
+
+// The question as one short line, for lists and the "last answer" line: "aller" for a meaning card, "aller (présent, je)"
+// for a conjugation one, so it is clear which form was asked.
+export function questionText(card, language) {
+  const { prompt } = describeCard(card, language);
+  if (card.mode !== 'conj') return prompt;
+  return `${prompt} (${language.tenses.find(t => t.key === card.tense).label}, ${language.persons[card.person]})`;
 }
 
 // The fields that say which question a report is about (the API's POST /reports body, plus `typed`): the verb and

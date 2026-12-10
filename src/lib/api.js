@@ -64,9 +64,10 @@ export const api = {
   getScore: () => request('/score').then(data => data.total ?? 0),
 
   // Starts a 1v1 race with the caller as host. `bands` is the verb bands to use, each named by its last rank (100, 300, 500, 1000);
-  // `dir` is 'fr-en' (the language into English) or 'en-fr'.
+  // `dir` is 'fr-en' (the language into English) or 'en-fr'; `seconds` the length; `mode` 'meaning', 'conj' or 'both' and
+  // `tenses` the tense keys to conjugate (see the API README).
   // -> { code }: share it in a link; both players then open the match's WebSocket (see lib/match.js).
-  createMatch: ({ bands, dir, seconds }) => request('/games', { method: 'POST', body: { bands, dir, seconds } }),
+  createMatch: settings => request('/games', { method: 'POST', body: settings }),
   // The host pressed Back before anyone joined: closes their match. Rejects with status 409 if a guest has joined.
   cancelMatch: code => call(`/games/${encodeURIComponent(code)}`, { method: 'DELETE' }),
   // Does a match with this code exist? Resolves if so; rejects with status 404 if not.

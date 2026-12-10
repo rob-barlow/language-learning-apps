@@ -17,8 +17,19 @@ export const VERSUS = {
   LOCAL_GAP_MS: 600,
   BANDS: [100, 300, 500, 1000], // verb bands the host can tick, each named by its last rank: 1-100, 101-300, ...
   DEFAULT_BANDS: [100, 300], // the top 300
+  MODES: [
+    { mode: 'meaning', label: 'Meaning', playing: 'verbs' },
+    { mode: 'conj', label: 'Conjugation', playing: 'verb conjugations' },
+    { mode: 'both', label: 'Both, mixed', playing: 'verbs and conjugations' },
+  ],
+  DEFAULT_MODE: 'meaning',
   DEFAULT_DIR: 'fr-en', // the language into English; the other choice is 'en-fr'
 };
+
+// The kind of questions for a match's settings. A match from before the choice existed has no `mode`: meaning.
+export function modeOf(settings) {
+  return VERSUS.MODES.find(m => m.mode === settings?.mode) ?? VERSUS.MODES[0];
+}
 
 // The time setting for a match's settings. A match from before the choice existed has no `seconds`: it was 30.
 export function timeOf(settings) {

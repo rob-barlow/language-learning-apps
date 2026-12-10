@@ -20,6 +20,7 @@ export const initialMatchState = {
   history: null, // games won by you and by them, and drawn, against each other so far: { you, them, draws } (null until told)
   phase: null, // null until the server says hello, then 'waiting' | 'playing' | 'sudden_death' | 'finished'
   cards: null, // verb ranks, the same for both players
+  rolls: null, // a random number per card when conjugation is asked (see cardFromDeal); null for a meaning match
   next: 0, // the index of the card this player is on
   scores: { you: 0, them: 0 },
   offset: 0, // server clock minus ours, in ms
@@ -60,6 +61,7 @@ export function matchReducer(state, event) {
         // Once the match has started, hello carries everything: this is also how a reconnect catches up.
         ...(event.phase !== 'waiting' && {
           cards: event.cards,
+          rolls: event.rolls ?? null,
           startAt: event.startAt,
           endsAt: event.endsAt,
           suddenEndsAt: event.suddenEndsAt ?? null,
@@ -86,6 +88,7 @@ export function matchReducer(state, event) {
         ...state,
         phase: 'playing',
         cards: event.cards,
+        rolls: event.rolls ?? null,
         startAt: event.startAt,
         endsAt: event.endsAt,
         offset: event.serverNow - event.receivedAt,
@@ -152,7 +155,7 @@ export function reviewRows(state) {
   const { you, them } = state.answers;
   const rows = [];
   for (let n = 0; n < Math.max(you.length, them.length); n++) {
-    rows.push({ n, rank: state.cards[n], you: you[n] ?? null, them: them[n] ?? null, typed: state.typed[n] ?? null });
+    rows.push({ n, rank: state.cards[n], roll: state.rolls?.[n] ?? null, you: you[n] ?? null, them: them[n] ?? null, typed: state.typed[n] ?? null });
   }
   return rows;
 }
@@ -191,6 +194,9 @@ export function resultSummary(state) {
 
 // The verb rank of the card to show now, or null when there is none (before the start, or after the last card).
 export const currentRank = state => state.cards?.[state.next] ?? null;
+
+// The roll that goes with the current card (null when the match is meaning-only).
+export const currentRoll = state => state.rolls?.[state.next] ?? null;
 
 // Everything the screen needs that depends on the time. `now` is the local clock in ms, so a test can pass any.
 // The browser only displays the clock; the server decides when the match really ends.

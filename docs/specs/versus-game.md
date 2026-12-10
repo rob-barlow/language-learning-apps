@@ -13,8 +13,10 @@ otherwise whoever is ahead when time runs out; a level score goes to sudden deat
 winning. Wrong answers cost nothing.
 
 ## Scope of the first version
-- **Meaning questions only** (no conjugation). The host picks the direction: language to English (`aller` -> `go`, the
-  default) or English to the language (`go` -> `aller`).
+- **Meaning, conjugation, or a mix of both.** The host picks the kind of question (default: meaning). For meaning the host also
+  picks the direction: language to English (`aller` -> `go`, the default) or English to the language (`go` -> `aller`). For
+  conjugation the host ticks the tenses (default: all), and each card asks one tense and person ("aller", présent, "je"):
+  the answer is the form ("je vais" or "vais"). In a mix about half the cards are each.
 - One language per match, the site's language. No points, no piles (see 0007).
 - Marking is the app's normal `grade()`: "go" and "to go" both count, a missing accent counts, "near" is correct.
 
@@ -65,10 +67,15 @@ The server sends **all the cards when the game starts**: a list of verb ranks: *
 - The browser looks each rank up in its own language's data and builds the card as `{ v, mode: 'meaning',
   dir }` where `dir` is the match's direction setting, 'fr-en' by default (the same shape `grade()` already takes).
   A small `cardFromRank(rank, language, id, dir)` in `src/lib/card.js` does this, with unit tests.
-- Later versions (conjugation, mixed languages) can add a per-card random number; it isn't needed now.
+- **Conjugation and mixes** need the tense and person too, and the server knows nothing about verbs, so it also deals a
+  **roll** for each card (a random whole number, sent as `rolls` next to `cards`, only when conjugation is asked). Each
+  browser works out the question from the verb, the roll and the match settings (`cardFromDeal` in `src/lib/card.js`):
+  in a mix an odd roll is a conjugation question; then the roll picks the tense (from the host's ticked ones that the verb
+  has) and then the person (from those it has a form for). Same data and same roll give the same card on both sides,
+  and a verb with no forms at all falls back to a meaning question. Mixed languages in one match could use the same idea.
 
 ## Settings (chosen by the host)
-`{ bands: [100, 300, 500, 1000], dir: 'fr-en' | 'en-fr', seconds: 30 | 60 | 120 | 300 | 1800 }`: seconds the length of the race (default 30); bands any non-empty subset (a band is named by its last rank); dir the direction, 'fr-en' (the language into English) by default. Both ride along in the match's settings, so a rematch keeps them, and the server sends them in `hello`. The older `{ maxRank }` ("top N") is still accepted by the API. The language is the site's language. The host's link already points at the right site. If someone opens it on
+`{ bands: [100, 300, 500, 1000], dir: 'fr-en' | 'en-fr', seconds: 30 | 60 | 120 | 300 | 1800, mode: 'meaning' | 'conj' | 'both', tenses: [tense keys] }`: mode the kind of questions (default meaning); tenses for conjugation, `[]` meaning all of the language's (the server only checks the shape of the keys, and a browser ignores any it does not know); seconds the length of the race (default 30); bands any non-empty subset (a band is named by its last rank); dir the direction, 'fr-en' (the language into English) by default. Both ride along in the match's settings, so a rematch keeps them, and the server sends them in `hello`. The older `{ maxRank }` ("top N") is still accepted by the API. The language is the site's language. The host's link already points at the right site. If someone opens it on
 another language's site anyway, the browser connects with `?lang=fr` (its own language); the Durable Object compares
 that with the match's language and, if they differ, turns the visitor away **before seating them**, with an `error`
 carrying `lang` (the match's language). The browser then shows "This is a Spanish match" with a link to that site
@@ -178,7 +185,7 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 ```
 
 ## UI
-- A **1v1** button in the header opens "Challenge a friend": first a choice of **Host a match** or **Join a match** (its Back button sits beside Create/Join); hosting shows the length (30 seconds, 1, 2, 5 or 30 minutes), the direction (language → English or English → language) and the verb bands (tick-boxes: 1-100, 101-300, 301-500, 501-1000), **Create match**. The waiting room (before anyone has joined) has a **Back** button in the dialog's header, left of the title: it closes the match (`DELETE /games/:code`, host only, `409` once a guest has joined) and returns to the settings as they were, so they can be changed and a new match created.
+- A **1v1** button in the header opens "Challenge a friend": first a choice of **Host a match** or **Join a match** (its Back button sits beside Create/Join); hosting shows the length (30 seconds, 1, 2, 5 or 30 minutes), the kind of questions (meaning, conjugation, both), then the direction (not for conjugation) and the tenses (not for meaning), and the verb bands (tick-boxes: 1-100, 101-300, 301-500, 501-1000), **Create match**. The waiting room (before anyone has joined) has a **Back** button in the dialog's header, left of the title: it closes the match (`DELETE /games/:code`, host only, `409` once a guest has joined) and returns to the settings as they were, so they can be changed and a new match created.
   Signed-out visitors see a sign-in link instead.
 - **Waiting room:** the link with a Copy button and "Waiting for your opponent..." until the guest arrives; then both
   names with "Ready" / "Not ready" and an "I'm ready" button (it becomes "Not ready" once pressed). The race starts when
