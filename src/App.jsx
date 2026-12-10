@@ -77,7 +77,8 @@ export default function App() {
       <Stats session={quiz.session} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
       <FlashCard quiz={quiz} setPile={setPile} />
       <PilesPanel piles={piles} setPile={setPile} />
-      <RegularVerbs />
+      {/* the tables are for learning conjugation, so only in that mode */}
+      {settings.mode === 'conj' && <RegularVerbs />}
       <p className="foot">
         {`Tip: press Enter to check, Enter again for the next card. Accents are optional — a missing accent is marked "nearly". ${language.credit}`}
       </p>
