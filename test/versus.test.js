@@ -11,7 +11,7 @@ import { codeFromSearch, codeFromText, matchLink } from '../src/lib/matchLink.js
 import {
   currentRank, formatClock, headToHead, initialMatchState, leadText, matchReducer, resultSummary, reviewRows, seatNames, view, winsText,
 } from '../src/lib/matchState.js';
-import { VERSUS } from '../src/lib/versus.js';
+import { VERSUS, timeOf } from '../src/lib/versus.js';
 
 import fr from '../src/languages/fr/index.js';
 import it from '../src/languages/it/index.js';
@@ -51,7 +51,8 @@ test('the same rank always gives the same card; a rank with no verb gives null',
 });
 
 test('the numbers the screen relies on match the rules in docs/specs/versus-game.md', () => {
-  assert.equal(VERSUS.LEAD_TO_WIN, 5);
+  assert.deepEqual(VERSUS.TIMES.map(t => [t.seconds, t.lead]), [[30, 5], [60, 8], [120, 12], [300, 20], [1800, 40]]);
+  assert.equal(VERSUS.DEFAULT_SECONDS, 30);
   assert.ok(VERSUS.LOCAL_GAP_MS > 500, 'we must wait longer than the 500 ms the server enforces');
   assert.deepEqual(VERSUS.BANDS, [100, 300, 500, 1000]);
   assert.ok(VERSUS.DEFAULT_BANDS.length > 0 && VERSUS.DEFAULT_BANDS.every(b => VERSUS.BANDS.includes(b)));
@@ -162,6 +163,22 @@ test('view: the 3-2-1, the 30 seconds, and nothing to answer until the clock sta
   assert.equal(v(3101 + 10000).secondsLeft, 20);
   assert.equal(v(3100 + 30000).secondsLeft, 0); // the server decides what happens next
   assert.equal(v(3100 + 29999).secondsLeft, 1);
+});
+
+test('the length of the race: from the match settings, 30 seconds when there is none (an older match)', () => {
+  assert.equal(timeOf({ seconds: 300 }).lead, 20);
+  assert.equal(timeOf({ seconds: 1800 }).label, '30 minutes');
+  assert.equal(timeOf({ bands: [100] }).seconds, 30);
+  assert.equal(timeOf(undefined).seconds, 30);
+  const long = { ...run([waiting, start]), settings: { bands: [100], dir: 'fr-en', seconds: 300 } };
+  assert.equal(view(long, 3100).limit, 20); // the tug-of-war bar is 20 steps each way, and the clock starts from 5:00
+  assert.equal(view({ ...long, endsAt: 13000 + 300000 }, 3100).secondsLeft, 300);
+  const scores = { you: 4, them: 0 };
+  assert.equal(view({ ...long, scores }, 3100).tug, 4);
+  assert.equal(view({ ...long, scores: { you: 99, them: 0 } }, 3100).tug, 20); // stays on the bar
+  const done = { you: 1, names: ['Hana', 'Gus'], phase: 'finished', result: 'win', reason: 'lead', scores: { you: 30, them: 9 }, settings: { seconds: 300 } };
+  assert.equal(resultSummary(done).detail, 'You got 20 answers ahead of Gus.');
+  assert.match(resultSummary({ ...done, result: 'draw', reason: 'sudden_death' }).detail, /^Drawing after 5 minutes,/);
 });
 
 test('view: the gap between our own answers, the lead, and the tug-of-war marker staying on the bar', () => {

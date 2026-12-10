@@ -7,8 +7,8 @@ Decisions this rests on: [0006](../decisions/0006-versus-realtime-architecture.m
 Touches both repos: `languages-api` (Durable Object, one REST endpoint, a migration) and this one (the game UI).
 
 ## Goal
-Two signed-in players race over the same verbs for 30 seconds. The card shows a verb in the language
-("aller") and the first to type its meaning ("go") scores. The one who gets 5 answers ahead wins at once;
+Two signed-in players race over the same verbs for a length the host picks (30 seconds by default). The card shows a verb in the language
+("aller") and the first to type its meaning ("go") scores. The one who gets far enough ahead (5 answers in a 30 second race) wins at once;
 otherwise whoever is ahead when time runs out; a level score goes to sudden death. A tug-of-war bar shows who is
 winning. Wrong answers cost nothing.
 
@@ -19,14 +19,17 @@ winning. Wrong answers cost nothing.
 - Marking is the app's normal `grade()`: "go" and "to go" both count, a missing accent counts, "near" is correct.
 
 ## Rules
-- **Lead** = my correct answers minus the opponent's. The match ends the moment a lead reaches **+5**.
-- After **30 seconds** the higher number of correct answers wins.
-- **Level at 30 seconds: sudden death.** Play carries straight on and **the next correct answer wins**, whoever
+- **Length.** The host picks 30 seconds, 1, 2, 5 or 30 minutes (default 30 seconds). It is the match's `seconds` setting.
+- **Lead** = my correct answers minus the opponent's. The match ends the moment a lead reaches the **lead to win**, which
+  grows with the length so one early run cannot decide a long race: **5** (30 s), **8** (1 min), **12** (2 min),
+  **20** (5 min), **40** (30 min). The table is `GAME.TIMES` in the API and `VERSUS.TIMES` on the sites, which a test pins.
+- When the time is up the higher number of correct answers wins.
+- **Level when time is up: sudden death.** Play carries straight on and **the next correct answer wins**, whoever
   gives it (the server sees them one at a time, so there is never a tie). A wrong answer or skip just moves you on.
   If nobody answers correctly within another **30 seconds**, the match is a draw (a safety limit so a match can never
   hang forever).
 - A wrong answer, "I don't know" and a skip all move you on to the next card for 0.
-- Cards are the same for both players, in the same order. The 30 seconds start for both at the same moment, after
+- Cards are the same for both players, in the same order. The clock starts for both at the same moment, after
   a 3-second countdown.
 
 ## How a match goes
@@ -52,20 +55,20 @@ player whose last connection closes while the match is waiting or finished is no
 told. Ready messages are ignored while a race is on.
 
 ## Cards
-The server sends **all the cards when the game starts**: a list of **120 verb ranks**.
+The server sends **all the cards when the game starts**: a list of verb ranks: **120** for a 30 second race, up to **3,660** for 30 minutes.
 - A rank is a verb's popularity rank (1 = most common). All three languages have ranks 1 to 1000 with no gaps.
 - The ranks are drawn at random from the bands the host ticked: 1-100, 101-300, 301-500, 501-1000, any non-empty mix
   (default: the first two, i.e. the top 300). The pool is shuffled and used in order; if more cards are needed than the pool holds (Top 100 with 120 cards), it
   is shuffled again and carries on, never putting the same verb twice in a row.
-- 120 is enough for the 30 s of play plus 30 s of sudden death, because the server accepts at most one answer per
-  500 ms from a player (60 s / 0.5 s).
+- That is enough for the race plus 30 s of sudden death, because the server accepts at most one answer per
+  500 ms from a player: (length + 30 s) / 0.5 s, which is 120 for 30 seconds.
 - The browser looks each rank up in its own language's data and builds the card as `{ v, mode: 'meaning',
   dir }` where `dir` is the match's direction setting, 'fr-en' by default (the same shape `grade()` already takes).
   A small `cardFromRank(rank, language, id, dir)` in `src/lib/card.js` does this, with unit tests.
 - Later versions (conjugation, mixed languages) can add a per-card random number; it isn't needed now.
 
 ## Settings (chosen by the host)
-`{ bands: [100, 300, 500, 1000], dir: 'fr-en' | 'en-fr' }`: bands any non-empty subset (a band is named by its last rank); dir the direction, 'fr-en' (the language into English) by default. Both ride along in the match's settings, so a rematch keeps them, and the server sends them in `hello`. The older `{ maxRank }` ("top N") is still accepted by the API. The language is the site's language. The host's link already points at the right site. If someone opens it on
+`{ bands: [100, 300, 500, 1000], dir: 'fr-en' | 'en-fr', seconds: 30 | 60 | 120 | 300 | 1800 }`: seconds the length of the race (default 30); bands any non-empty subset (a band is named by its last rank); dir the direction, 'fr-en' (the language into English) by default. Both ride along in the match's settings, so a rematch keeps them, and the server sends them in `hello`. The older `{ maxRank }` ("top N") is still accepted by the API. The language is the site's language. The host's link already points at the right site. If someone opens it on
 another language's site anyway, the browser connects with `?lang=fr` (its own language); the Durable Object compares
 that with the match's language and, if they differ, turns the visitor away **before seating them**, with an `error`
 carrying `lang` (the match's language). The browser then shows "This is a Spanish match" with a link to that site
@@ -81,7 +84,7 @@ Server to browser:
 | `ready` | a ready flag changed | `you`, `them` (booleans, from the receiver's point of view): ready to start, or after the end, wants a rematch |
 | `start` | both ready (first race or rematch) | `cards`, `startAt`, `endsAt`, `serverNow` (all in ms; the browser works out its clock offset from `serverNow`) |
 | `score` | after each accepted answer | `you`, `them` (correct counts, from the receiver's point of view) |
-| `overtime` | the 30 s ended level | `endsAt` (the end of the safety limit) |
+| `overtime` | the race ended level | `endsAt` (the end of the safety limit) |
 | `end` | decided | `result` (`win`/`lose`/`draw`), `reason` (`lead`/`time`/`sudden_death`/`forfeit`), `you`, `them`, `answers`: `{ you: [true, false, ...], them: [...] }` right/wrong for every card each player answered, by card index (also in `hello` once finished) |
 | `error` | anything refused | `message`; a refused answer also carries `next`, the card the server expects. The browser moves on to the next card before the server confirms, so this is how it gets back in step. |
 
@@ -174,7 +177,7 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 ```
 
 ## UI
-- A **1v1** button in the header opens "Challenge a friend": first a choice of **Host a match** or **Join a match** (its Back button sits beside Create/Join); hosting shows the direction (language → English or English → language) and the verb bands (tick-boxes: 1-100, 101-300, 301-500, 501-1000), **Create match**.
+- A **1v1** button in the header opens "Challenge a friend": first a choice of **Host a match** or **Join a match** (its Back button sits beside Create/Join); hosting shows the length (30 seconds, 1, 2, 5 or 30 minutes), the direction (language → English or English → language) and the verb bands (tick-boxes: 1-100, 101-300, 301-500, 501-1000), **Create match**.
   Signed-out visitors see a sign-in link instead.
 - **Waiting room:** the link with a Copy button and "Waiting for your opponent..." until the guest arrives; then both
   names with "Ready" / "Not ready" and an "I'm ready" button (it becomes "Not ready" once pressed). The race starts when
@@ -191,7 +194,7 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
   the query).
 - **Names:** each player's scoreboard display name if they have one, otherwise "Player 1" and "Player 2". Never the
   account name or email (0003).
-- **Race screen:** a 3-2-1 countdown, a 30 s timer, the two names with their correct counts, and the current verb
+- **Race screen:** a 3-2-1 countdown, a timer counting down from the chosen length, the two names with their correct counts, and the current verb
   with the normal answer box and marking. The answer box auto-advances: correct, wrong or skip shows the next card
   at once, with a small "Last: aller = to go" line so you can still learn from misses. In sudden death the timer is
   replaced by "Sudden death: next correct answer wins".
@@ -203,9 +206,9 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 - Match answers do not touch piles, local points or the scoreboard.
 
 ## Testing
-- `rules.js`: `node --test` (lead; early finish at exactly +5; higher score wins at 30 s; level goes to sudden death;
+- `rules.js`: `node --test` (lead; early finish at exactly the lead for the chosen length; higher score wins when time is up; level goes to sudden death;
   first correct answer in sudden death wins; sudden death with no correct answer is a draw; answers out of order
-  or too fast rejected; the card list is 120 long, in range, with no verb twice in a row, including for Top 100).
+  or too fast rejected; the card list is as long as the length needs (120 for 30 s), in range, with no verb twice in a row, including for Top 100).
 - `cardFromRank`: `node --test`.
 - Durable Object: a script `scripts/play-test.mjs` runs against `wrangler dev` with two WebSocket clients (using the
   dev-only `ws` package, which can send a cookie) and plays out whole matches. It is run by hand, not in `npm test`.

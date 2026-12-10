@@ -5,11 +5,12 @@ import { useState } from 'react';
 import language from '@language';
 import { api } from '../../lib/api.js';
 import { bandsOf } from '../../lib/deck.js';
-import { VERSUS } from '../../lib/versus.js';
+import { VERSUS, timeOf } from '../../lib/versus.js';
 
 export default function CreateMatch({ onCreated, onBack }) {
   const [bands, setBands] = useState(VERSUS.DEFAULT_BANDS);
   const [dir, setDir] = useState(VERSUS.DEFAULT_DIR);
+  const [seconds, setSeconds] = useState(VERSUS.DEFAULT_SECONDS);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
 
@@ -18,7 +19,7 @@ export default function CreateMatch({ onCreated, onBack }) {
     setCreating(true);
     setError(null);
     try {
-      const { code } = await api.createMatch({ bands, dir });
+      const { code } = await api.createMatch({ bands, dir, seconds });
       onCreated(code);
     } catch (err) {
       setError(err.status === 401 ? 'Your sign-in has expired. Please sign in again.' : err.detail || "Couldn't create the match. Please try again.");
@@ -35,9 +36,18 @@ export default function CreateMatch({ onCreated, onBack }) {
     <form className="vs-create" onSubmit={create}>
       <p className="vs-rules">
         Race a friend over the same verbs. Translate each verb as fast as you can: the first to get{' '}
-        <b>{VERSUS.LEAD_TO_WIN} answers ahead</b> wins, or whoever is ahead when 30 seconds are up. Wrong answers cost
-        nothing.
+        <b>{timeOf({ seconds }).lead} answers ahead</b> wins, or whoever is ahead when {timeOf({ seconds }).label} are up.
+        Wrong answers cost nothing.
       </p>
+      <fieldset>
+        <legend>How long?</legend>
+        {VERSUS.TIMES.map(({ seconds: value, label }) => (
+          <label key={value} className="vs-option">
+            <input type="radio" name="vsTime" value={value} checked={seconds === value} onChange={() => setSeconds(value)} />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <fieldset>
         <legend>Which way?</legend>
         {[['fr-en', `${language.name} → English`], ['en-fr', `English → ${language.name}`]].map(([value, label]) => (

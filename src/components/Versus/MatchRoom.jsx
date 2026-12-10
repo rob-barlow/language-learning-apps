@@ -6,6 +6,7 @@ import { useMatch, useNow } from '../../hooks/useMatch.js';
 import { LANGUAGES } from '../../lib/constants.js';
 import { matchLink } from '../../lib/matchLink.js';
 import { headToHead, seatNames, winsText } from '../../lib/matchState.js';
+import { timeOf } from '../../lib/versus.js';
 import Race from './Race.jsx';
 
 // A person can end up here with the wrong site (a link for another language), too late (full) or in two tabs.
@@ -47,7 +48,7 @@ function ReadyUp({ state, setReady }) {
       <button type="button" id="readyBtn" className={state.ready.you ? 'ghost vs-ready-btn' : 'vs-ready-btn'} onClick={() => setReady(!state.ready.you)}>
         {state.ready.you ? 'Not ready' : "I'm ready"}
       </button>
-      <p className="sb-hint">The race starts when you are both ready. You are playing {language.name} verbs.</p>
+      <p className="sb-hint">The race starts when you are both ready. You are playing {language.name} verbs for {timeOf(state.settings).label}.</p>
     </>
   );
 }

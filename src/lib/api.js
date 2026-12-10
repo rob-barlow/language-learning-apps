@@ -66,7 +66,7 @@ export const api = {
   // Starts a 1v1 race with the caller as host. `bands` is the verb bands to use, each named by its last rank (100, 300, 500, 1000);
   // `dir` is 'fr-en' (the language into English) or 'en-fr'.
   // -> { code }: share it in a link; both players then open the match's WebSocket (see lib/match.js).
-  createMatch: ({ bands, dir }) => request('/games', { method: 'POST', body: { bands, dir } }),
+  createMatch: ({ bands, dir, seconds }) => request('/games', { method: 'POST', body: { bands, dir, seconds } }),
   // Does a match with this code exist? Resolves if so; rejects with status 404 if not.
   findMatch: code => call(`/games/${encodeURIComponent(code)}`),
 

@@ -8,7 +8,7 @@
 //                                     show the next one at once
 //   { type: 'reset' }             a different match
 
-import { VERSUS } from './versus.js';
+import { VERSUS, timeOf } from './versus.js';
 
 export const initialMatchState = {
   connection: 'connecting', // 'connecting' | 'open' | 'closed'
@@ -171,7 +171,7 @@ export function resultSummary(state) {
   const [, them] = seatNames(state);
   const { you, them: theirs } = state.scores;
   const headline = { win: 'You won!', lose: 'You lost', draw: "It's a draw" }[state.result];
-  const limit = VERSUS.LEAD_TO_WIN;
+  const { lead: limit, label } = timeOf(state.settings);
   const won = state.result === 'win';
   let detail = '';
   if (state.reason === 'forfeit') {
@@ -182,9 +182,9 @@ export function resultSummary(state) {
     detail = won ? `You were ahead when time ran out, ${you} to ${theirs}.` : `${them} was ahead when time ran out, ${theirs} to ${you}.`;
   } else if (state.reason === 'sudden_death') {
     detail =
-      state.result === 'draw' ? 'Drawing after 30 seconds, and nobody got a correct answer in sudden death.'
-      : won ? 'Drawing after 30 seconds, and you got the first correct answer in sudden death.'
-      : `Drawing after 30 seconds, and ${them} got the first correct answer in sudden death.`;
+      state.result === 'draw' ? `Drawing after ${label}, and nobody got a correct answer in sudden death.`
+      : won ? `Drawing after ${label}, and you got the first correct answer in sudden death.`
+      : `Drawing after ${label}, and ${them} got the first correct answer in sudden death.`;
   }
   return { headline, detail };
 }
@@ -199,14 +199,15 @@ export function view(state, now) {
   const live = state.phase === 'playing' || state.phase === 'sudden_death';
   const racing = live && serverNow >= state.startAt; // false during the 3-2-1
   const lead = state.scores.you - state.scores.them;
-  const limit = VERSUS.LEAD_TO_WIN;
+  const limit = timeOf(state.settings).lead;
   return {
     countdown: state.phase === 'playing' && !racing ? Math.ceil((state.startAt - serverNow) / 1000) : null, // 3, 2, 1
     racing,
     secondsLeft: state.phase === 'playing' && racing ? Math.max(0, Math.ceil((state.endsAt - serverNow) / 1000)) : null,
     suddenDeath: state.phase === 'sudden_death',
     lead,
-    tug: Math.max(-limit, Math.min(limit, lead)), // where the marker sits on the bar, -5 (losing) to +5 (winning)
+    tug: Math.max(-limit, Math.min(limit, lead)), // where the marker sits on the bar, -limit (losing) to +limit (winning)
+    limit, // the lead that ends the match early: the bar's steps each way
     canAnswer: racing && (state.lastAnswerAt === null || now - state.lastAnswerAt >= VERSUS.LOCAL_GAP_MS),
     finished: state.phase === 'finished',
   };

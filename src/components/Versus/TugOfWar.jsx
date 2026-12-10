@@ -3,13 +3,15 @@
 // of text under it that screen readers announce too.
 
 import { leadText } from '../../lib/matchState.js';
-import { VERSUS } from '../../lib/versus.js';
 
-const STEPS = Array.from({ length: 2 * VERSUS.LEAD_TO_WIN + 1 }, (_, i) => i); // 11 marks, from -5 to +5
+// Always 11 marks along the bar, however long the race: they are only a guide. In a 30 second race (a lead of 5 wins)
+// there is one for every step.
+const STEPS = Array.from({ length: 11 }, (_, i) => i);
 
-export default function TugOfWar({ tug, lead }) {
-  // tug +5 (you are winning) is the left end, -5 the right end
-  const left = 50 - (tug / VERSUS.LEAD_TO_WIN) * 50;
+// `limit` is the lead that wins early, which depends on how long the race is.
+export default function TugOfWar({ tug, lead, limit }) {
+  // tug +limit (you are winning) is the left end, -limit the right end
+  const left = 50 - (tug / limit) * 50;
   return (
     <div className="tug">
       <div className="tug-track" id="raceTug" role="img" aria-label={leadText(lead)}>

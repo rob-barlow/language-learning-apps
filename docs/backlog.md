@@ -25,7 +25,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   scoring keys, new API validation. Do verbs-only languages first; spec it before starting.]
 
 ### 1v1
-- Time limit options (1 minute, infinite). [M. Infinite needs a different way to end: first to N, or someone quits.]
 - Handicaps: different points-to-win per player. [M. Rules are in the pure game code, so testable; UI and spec needed.]
 - Guests can play 1v1. [L, and risky. The API trusts the signed-in session; guests need a temporary identity,
   and the one-match-per-host and report limits rely on it. Needs a decision.]
@@ -33,6 +32,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   offer a language picker or both players on one site.]
 - Public games anyone can join, alongside private ones. [L. A lobby list, listing and expiry rules, and abuse
   handling. Ready-up and join-by-code are done.]
+- After pressing Create match, let the host go back and change the settings (length, direction, verbs) instead of having to close the dialog and start again. [S-M. Today the match exists as soon as it is created, with its settings fixed in the Durable Object, and the host's other unfinished match is cancelled. Going back needs a choice: cancel the new match and make another when they press Create again (simple), or let the host edit the settings while still waiting for the guest (needs a settings-change message and care once the guest has joined).]
 - Better look for the race, e.g. two wizards instead of a moving bar. [M, mostly art.]
 - Make 1v1 its own page instead of a modal. [M. Today it is a `<dialog>` opened from the header (`Versus.jsx`), with the
   address bar following `?match=CODE`. A page would give the race the whole screen, a real back button and a link that

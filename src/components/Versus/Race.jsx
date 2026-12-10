@@ -7,6 +7,7 @@ import language from '@language';
 import { cardFromRank, describeCard } from '../../lib/card.js';
 import { expectedText, grade, isCorrect } from '../../lib/grade.js';
 import { currentRank, formatClock, headToHead, resultSummary, seatNames, view } from '../../lib/matchState.js';
+import { timeOf } from '../../lib/versus.js';
 import Review from './Review.jsx';
 import TugOfWar from './TugOfWar.jsx';
 
@@ -73,7 +74,7 @@ export default function Race({ state, answer, setReady, now, onBack }) {
     send(isCorrect(grade(input, card, language)));
   }
 
-  const clock = v.suddenDeath ? 'Sudden death' : formatClock(v.secondsLeft ?? 30);
+  const clock = v.suddenDeath ? 'Sudden death' : formatClock(v.secondsLeft ?? timeOf(state.settings).seconds);
 
   return (
     <div id="race" className="race">
@@ -89,7 +90,7 @@ export default function Race({ state, answer, setReady, now, onBack }) {
         </div>
       </div>
 
-      <TugOfWar tug={v.tug} lead={v.lead} />
+      <TugOfWar tug={v.tug} lead={v.lead} limit={v.limit} />
 
       {v.finished ? (
         <Result state={state} onBack={onBack} setReady={setReady} />
