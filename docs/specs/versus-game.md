@@ -13,7 +13,8 @@ otherwise whoever is ahead when time runs out; a level score goes to sudden deat
 winning. Wrong answers cost nothing.
 
 ## Scope of the first version
-- **Meaning questions only, language to English** (`aller` -> `go`). No conjugation, no English-to-language.
+- **Meaning questions only** (no conjugation). The host picks the direction: language to English (`aller` -> `go`, the
+  default) or English to the language (`go` -> `aller`).
 - One language per match, the site's language. No points, no piles (see 0007).
 - Marking is the app's normal `grade()`: "go" and "to go" both count, a missing accent counts, "near" is correct.
 
@@ -59,12 +60,12 @@ The server sends **all the cards when the game starts**: a list of **120 verb ra
 - 120 is enough for the 30 s of play plus 30 s of sudden death, because the server accepts at most one answer per
   500 ms from a player (60 s / 0.5 s).
 - The browser looks each rank up in its own language's data and builds the card as `{ v, mode: 'meaning',
-  dir: 'fr-en' }` (the same shape `grade()` already takes). A small `cardFromRank(rank, language)` in
-  `src/lib/card.js` does this, with unit tests.
+  dir }` where `dir` is the match's direction setting, 'fr-en' by default (the same shape `grade()` already takes).
+  A small `cardFromRank(rank, language, id, dir)` in `src/lib/card.js` does this, with unit tests.
 - Later versions (conjugation, mixed languages) can add a per-card random number; it isn't needed now.
 
 ## Settings (chosen by the host)
-`{ bands: [100, 300, 500, 1000] }`, any non-empty subset (a band is named by its last rank). The older `{ maxRank }` ("top N") is still accepted by the API. The language is the site's language. The host's link already points at the right site. If someone opens it on
+`{ bands: [100, 300, 500, 1000], dir: 'fr-en' | 'en-fr' }`: bands any non-empty subset (a band is named by its last rank); dir the direction, 'fr-en' (the language into English) by default. Both ride along in the match's settings, so a rematch keeps them, and the server sends them in `hello`. The older `{ maxRank }` ("top N") is still accepted by the API. The language is the site's language. The host's link already points at the right site. If someone opens it on
 another language's site anyway, the browser connects with `?lang=fr` (its own language); the Durable Object compares
 that with the match's language and, if they differ, turns the visitor away **before seating them**, with an `error`
 carrying `lang` (the match's language). The browser then shows "This is a Spanish match" with a link to that site
@@ -162,7 +163,7 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 ```
 
 ## UI
-- A **1v1** button in the header opens "Challenge a friend": first a choice of **Host a match** or **Join a match** (its Back button sits beside Create/Join); hosting shows the verb bands (tick-boxes: 1-100, 101-300, 301-500, 501-1000), **Create match**.
+- A **1v1** button in the header opens "Challenge a friend": first a choice of **Host a match** or **Join a match** (its Back button sits beside Create/Join); hosting shows the direction (language → English or English → language) and the verb bands (tick-boxes: 1-100, 101-300, 301-500, 501-1000), **Create match**.
   Signed-out visitors see a sign-in link instead.
 - **Waiting room:** the link with a Copy button and "Waiting for your opponent..." until the guest arrives; then both
   names with "Ready" / "Not ready" and an "I'm ready" button (it becomes "Not ready" once pressed). The race starts when
@@ -229,6 +230,6 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
    close frame is reported about 10 seconds after the message; the message is what the browser shows.
 
 ## Later (not in this spec)
-Conjugation and English-to-language questions; random-opponent queue; guests; players on different languages;
+Conjugation questions; random-opponent queue; guests; players on different languages;
 rematch; results history and a wins board; ratings; match points; marking answers on the server; a limit on matches
 created, if it is ever abused.

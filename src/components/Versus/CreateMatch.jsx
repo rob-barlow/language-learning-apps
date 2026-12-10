@@ -2,12 +2,14 @@
 // waiting room for the new code. See docs/specs/versus-game.md.
 
 import { useState } from 'react';
+import language from '@language';
 import { api } from '../../lib/api.js';
 import { bandsOf } from '../../lib/deck.js';
 import { VERSUS } from '../../lib/versus.js';
 
 export default function CreateMatch({ onCreated, onBack }) {
   const [bands, setBands] = useState(VERSUS.DEFAULT_BANDS);
+  const [dir, setDir] = useState(VERSUS.DEFAULT_DIR);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
 
@@ -16,7 +18,7 @@ export default function CreateMatch({ onCreated, onBack }) {
     setCreating(true);
     setError(null);
     try {
-      const { code } = await api.createMatch({ bands });
+      const { code } = await api.createMatch({ bands, dir });
       onCreated(code);
     } catch (err) {
       setError(err.status === 401 ? 'Your sign-in has expired. Please sign in again.' : err.detail || "Couldn't create the match. Please try again.");
@@ -32,10 +34,19 @@ export default function CreateMatch({ onCreated, onBack }) {
   return (
     <form className="vs-create" onSubmit={create}>
       <p className="vs-rules">
-        Race a friend over the same verbs. Type each verb's meaning as fast as you can: the first to get{' '}
+        Race a friend over the same verbs. Translate each verb as fast as you can: the first to get{' '}
         <b>{VERSUS.LEAD_TO_WIN} answers ahead</b> wins, or whoever is ahead when 30 seconds are up. Wrong answers cost
         nothing.
       </p>
+      <fieldset>
+        <legend>Which way?</legend>
+        {[['fr-en', `${language.name} → English`], ['en-fr', `English → ${language.name}`]].map(([value, label]) => (
+          <label key={value} className="vs-option">
+            <input type="radio" name="vsDir" value={value} checked={dir === value} onChange={() => setDir(value)} />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <fieldset>
         <legend>Which verbs?</legend>
         {bandsOf(VERSUS.BANDS).map(({ from, to }) => (

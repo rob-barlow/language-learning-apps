@@ -31,6 +31,16 @@ for (const [code, language] of Object.entries({ fr, it, es })) {
   });
 }
 
+for (const [code, language] of Object.entries({ fr, it, es })) {
+  test(`${code}: English -> language cards (dir en-fr) show the English and accept the verb itself`, () => {
+    for (let rank = 1; rank <= 1000; rank++) {
+      const card = cardFromRank(rank, language, rank, 'en-fr');
+      assert.equal(card.dir, 'en-fr');
+      assert.equal(grade(card.v.verb, card, language), 'ok', `${code} #${rank} ${card.v.verb}`);
+    }
+  });
+}
+
 test('the same rank always gives the same card; a rank with no verb gives null', () => {
   assert.equal(cardFromRank(1, fr).v.verb, 'être');
   assert.deepEqual(cardFromRank(7, fr), cardFromRank(7, fr));

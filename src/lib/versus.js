@@ -8,4 +8,5 @@ export const VERSUS = {
   LOCAL_GAP_MS: 600,
   BANDS: [100, 300, 500, 1000], // verb bands the host can tick, each named by its last rank: 1-100, 101-300, ...
   DEFAULT_BANDS: [100, 300], // the top 300
+  DEFAULT_DIR: 'fr-en', // the language into English; the other choice is 'en-fr'
 };

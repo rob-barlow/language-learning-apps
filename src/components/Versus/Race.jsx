@@ -40,7 +40,7 @@ export default function Race({ state, answer, setReady, now, onBack }) {
   const v = view(state, now);
   const [me, them] = seatNames(state);
   const rank = currentRank(state);
-  const card = rank === null ? null : cardFromRank(rank, language, state.next);
+  const card = rank === null ? null : cardFromRank(rank, language, state.next, state.settings?.dir);
   const text = card ? describeCard(card, language) : null;
 
   const [input, setInput] = useState('');
@@ -55,7 +55,7 @@ export default function Race({ state, answer, setReady, now, onBack }) {
   // Sends the answer; `answer` says no if it is too soon after the last one, and then the typed text stays.
   function send(correct) {
     if (!card || !answer(correct)) return;
-    setLast({ verb: card.v.verb, answer: expectedText(card), correct });
+    setLast({ prompt: text.prompt, answer: expectedText(card), correct }); // the question as shown, so "go = aller" when asked in English
     setInput('');
   }
 
@@ -119,7 +119,7 @@ export default function Race({ state, answer, setReady, now, onBack }) {
           </div>
           {last && (
             <p id="raceLast" className={last.correct ? 'race-last ok' : 'race-last bad'}>
-              {last.correct ? '✓' : '✗'} {last.verb} = {last.answer}
+              {last.correct ? '✓' : '✗'} {last.prompt} = {last.answer}
             </p>
           )}
         </div>
