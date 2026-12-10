@@ -4,7 +4,8 @@
 // The reducer takes either a server message (which the caller stamps with `receivedAt`, the local time it arrived)
 // or one of these local events:
 //   { type: 'connection', status: 'connecting' | 'open' | 'closed', code?, reason? }   from the socket client
-//   { type: 'answered', at }      the player answered the current card; show the next one at once
+//   { type: 'answered', at, typed }   the player answered the current card (typed is what they entered, '' for a skip);
+//                                     show the next one at once
 //   { type: 'reset' }             a different match
 
 import { VERSUS } from './versus.js';
@@ -25,6 +26,8 @@ export const initialMatchState = {
   startAt: null, // server times, ms
   endsAt: null,
   suddenEndsAt: null,
+  typed: {}, // what you typed for each card, by card index: only you ever see it (lost on a page refresh)
+  answers: null, // once finished: { you: [true, false, ...], them: [...] } right/wrong per card, by index, for both players
   result: null, // 'win' | 'lose' | 'draw' once finished
   reason: null, // 'lead' | 'time' | 'sudden_death' | 'forfeit'
   error: null, // the server's latest complaint, shown to the player
@@ -65,6 +68,7 @@ export function matchReducer(state, event) {
           scores: event.scores,
           result: event.result ?? null,
           reason: event.reason ?? null,
+          answers: event.answers ?? null,
         }),
       };
 
@@ -90,6 +94,8 @@ export function matchReducer(state, event) {
         // A rematch starts in the same room, so forget the last match's result, flags and last answer.
         result: null,
         reason: null,
+        answers: null,
+        typed: {},
         suddenEndsAt: null,
         ready: { you: false, them: false },
         lastAnswerAt: null,
@@ -103,7 +109,7 @@ export function matchReducer(state, event) {
       return { ...state, phase: 'sudden_death', suddenEndsAt: event.endsAt, offset: event.serverNow - event.receivedAt };
 
     case 'end':
-      return { ...state, phase: 'finished', result: event.result, reason: event.reason, scores: { you: event.you, them: event.them } };
+      return { ...state, phase: 'finished', result: event.result, reason: event.reason, scores: { you: event.you, them: event.them }, answers: event.answers ?? null };
 
     case 'error':
       // A refused answer says which card the server expects; take its word for it. Being turned away because the
@@ -116,7 +122,7 @@ export function matchReducer(state, event) {
       };
 
     case 'answered':
-      return { ...state, next: state.next + 1, lastAnswerAt: event.at };
+      return { ...state, next: state.next + 1, lastAnswerAt: event.at, typed: { ...state.typed, [state.next]: event.typed ?? '' } };
 
     default:
       return state;
@@ -137,6 +143,19 @@ export function headToHead(state) {
 
 // "1 win" / "2 wins" / "0 wins"
 export const winsText = n => `${n} ${n === 1 ? 'win' : 'wins'}`;
+
+// The rows of the review after the race, one per card either player reached: { n, rank, you, them, typed }.
+// `you` and `them` are true (right), false (wrong or skipped) or null (never got to that card); `typed` is what you
+// typed ('' for a skip), or null if this browser did not see it (the page was reloaded). Empty until the match is over.
+export function reviewRows(state) {
+  if (!state.answers || !state.cards) return [];
+  const { you, them } = state.answers;
+  const rows = [];
+  for (let n = 0; n < Math.max(you.length, them.length); n++) {
+    rows.push({ n, rank: state.cards[n], you: you[n] ?? null, them: them[n] ?? null, typed: state.typed[n] ?? null });
+  }
+  return rows;
+}
 
 // A plain-words line for the tug of war (also what screen readers are told).
 export function leadText(lead) {

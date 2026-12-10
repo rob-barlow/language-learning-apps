@@ -7,6 +7,7 @@ import language from '@language';
 import { cardFromRank, describeCard } from '../../lib/card.js';
 import { expectedText, grade, isCorrect } from '../../lib/grade.js';
 import { currentRank, formatClock, headToHead, resultSummary, seatNames, view } from '../../lib/matchState.js';
+import Review from './Review.jsx';
 import TugOfWar from './TugOfWar.jsx';
 
 // The match is over. "Rematch" is the same button as "Ready" was: when both players have pressed it, a new race starts.
@@ -24,6 +25,7 @@ function Result({ state, onBack, setReady }) {
           {me} <b>{record.you} – {record.them}</b> {them}{record.drawsText && ` · ${record.drawsText}`}
         </p>
       )}
+      <Review state={state} />
       {state.reason === 'forfeit' || state.connection === 'closed' ? (
         // The room is closed (someone left, or it timed out): there is nobody to play again.
         <button type="button" id="raceBack" onClick={onBack}>Back to practice</button>
@@ -59,8 +61,8 @@ export default function Race({ state, answer, setReady, now, onBack }) {
   }, [state.next, v.racing, v.finished]);
 
   // Sends the answer; `answer` says no if it is too soon after the last one, and then the typed text stays.
-  function send(correct) {
-    if (!card || !answer(correct)) return;
+  function send(correct, typed = input.trim()) {
+    if (!card || !answer(correct, typed)) return;
     setLast({ prompt: text.prompt, answer: expectedText(card), correct }); // the question as shown, so "go = aller" when asked in English
     setInput('');
   }
@@ -121,7 +123,7 @@ export default function Race({ state, answer, setReady, now, onBack }) {
             <button type="submit" id="raceSubmit">Go</button>
           </form>
           <div className="actions">
-            <button type="button" className="ghost" id="raceSkip" onClick={() => send(false)}>I don't know</button>
+            <button type="button" className="ghost" id="raceSkip" onClick={() => send(false, '')}>I don't know</button>
           </div>
           {last && (
             <p id="raceLast" className={last.correct ? 'race-last ok' : 'race-last bad'}>

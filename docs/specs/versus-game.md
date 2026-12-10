@@ -82,7 +82,7 @@ Server to browser:
 | `start` | both ready (first race or rematch) | `cards`, `startAt`, `endsAt`, `serverNow` (all in ms; the browser works out its clock offset from `serverNow`) |
 | `score` | after each accepted answer | `you`, `them` (correct counts, from the receiver's point of view) |
 | `overtime` | the 30 s ended level | `endsAt` (the end of the safety limit) |
-| `end` | decided | `result` (`win`/`lose`/`draw`), `reason` (`lead`/`time`/`sudden_death`/`forfeit`), `you`, `them` |
+| `end` | decided | `result` (`win`/`lose`/`draw`), `reason` (`lead`/`time`/`sudden_death`/`forfeit`), `you`, `them`, `answers`: `{ you: [true, false, ...], them: [...] }` right/wrong for every card each player answered, by card index (also in `hello` once finished) |
 | `error` | anything refused | `message`; a refused answer also carries `next`, the card the server expects. The browser moves on to the next card before the server confirms, so this is how it gets back in step. |
 
 A person who cannot take part (no such match, or the match is full) is connected just long enough to receive an
@@ -180,6 +180,11 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
   names with "Ready" / "Not ready" and an "I'm ready" button (it becomes "Not ready" once pressed). The race starts when
   both are ready. Each name carries how many games that player has won against the other, with a "N draws" line under the
   names only if there have been draws.
+- **Review:** under the result, a closed "Review the N questions" section lists every card either player reached: the
+  question and its correct answer, what **you** typed ("skipped" for I don't know) with a tick or cross, and a tick or
+  cross for your opponent (a dash if they never got to it). **Your opponent's typed text is never sent**, only right or
+  wrong. What you typed is kept in your browser only, so it is missing after a page reload (the ticks and crosses still
+  come from the server).
 - **Result:** the record as one small line, "Rob 1 – 2 Hana" (updated with the game just played), "Back to practice" and **Rematch** (the Ready button's replacement). It shows "Waiting for X to accept..."
   or "X wants a rematch."; pressing it again cancels.
 - Opening `?match=CODE` goes straight to that match (signed-out visitors are sent to sign in and back, keeping

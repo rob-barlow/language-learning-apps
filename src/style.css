@@ -160,3 +160,14 @@ table.sb-table{margin-top:8px}
 .auth button,.auth a.btn{white-space:nowrap}
 /* On a phone the title and the buttons (1v1, Scoreboard, name, Sign out) cannot share one row: let the buttons drop below. */
 @media (max-width:520px){.top{flex-wrap:wrap}.auth{flex-wrap:wrap}.auth .who{max-width:100px}}
+.vs-review{margin:10px 0;text-align:left;font-size:.85rem}
+.vs-review summary{cursor:pointer;color:var(--mute);text-align:center}
+.vs-review[open] summary{margin-bottom:6px}
+.vs-review-list{max-height:34vh;overflow-y:auto}
+.vs-review table{width:100%;margin-top:0}
+.vs-review th{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);font-weight:500;text-align:left;padding:4px 8px}
+.vs-review td.ok{color:var(--ok)}
+.vs-review td.bad{color:var(--bad)}
+.vs-review-q{display:block;font-weight:600;color:var(--ink)}
+.vs-review-a{display:block;color:var(--mute)}
+.vs-review-typed{margin-left:6px;color:var(--ink)}

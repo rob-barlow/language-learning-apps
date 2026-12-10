@@ -27,11 +27,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 ### 1v1
 - Time limit options (1 minute, infinite). [M. Infinite needs a different way to end: first to N, or someone quits.]
 - Handicaps: different points-to-win per player. [M. Rules are in the pure game code, so testable; UI and spec needed.]
-- After the game, review it question by question: each card, what you typed, whether your opponent got it right, and
-  the correct answer. [M-L. The browser already has the cards and your own answers; the server only receives right/wrong
-  from each player today, so "did the opponent get it right" needs the Match to keep (and send at the end) each
-  player's right/wrong per card, which is not private. Showing what the opponent typed is a bigger step (the typed
-  text would have to be sent and relayed): decide separately whether that is fine privacy-wise.]
 - Guests can play 1v1. [L, and risky. The API trusts the signed-in session; guests need a temporary identity,
   and the one-match-per-host and report limits rely on it. Needs a decision.]
 - Different languages in 1v1. [M-L. Today a match has one language and each site serves one. Needs the site to

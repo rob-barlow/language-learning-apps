@@ -9,7 +9,7 @@ import { meanings } from '../src/lib/text.js';
 import { connectToMatch, reconnectDelay, socketUrl } from '../src/lib/match.js';
 import { codeFromSearch, codeFromText, matchLink } from '../src/lib/matchLink.js';
 import {
-  currentRank, formatClock, headToHead, initialMatchState, leadText, matchReducer, resultSummary, seatNames, view, winsText,
+  currentRank, formatClock, headToHead, initialMatchState, leadText, matchReducer, resultSummary, reviewRows, seatNames, view, winsText,
 } from '../src/lib/matchState.js';
 import { VERSUS } from '../src/lib/versus.js';
 
@@ -428,4 +428,25 @@ test('the head-to-head record: told by the server, a first meeting is 0 and 0, d
   // the counts are always yours first, whichever seat you are in (the server sends them from your side)
   const guestSide = matchReducer(matchReducer(initialMatchState, { type: 'hello', you: 2, phase: 'waiting', settings: {}, names: ['Hana', 'Gus'] }), { type: 'history', you: 2, them: 5, draws: 0 });
   assert.deepEqual(headToHead(guestSide), { you: 2, them: 5, drawsText: null });
+});
+
+test('the review: your typed answers are kept here, the server gives right/wrong for both, and unreached cards are null', () => {
+  let s = matchReducer(initialMatchState, at({ type: 'hello', you: 1, phase: 'waiting', settings: {}, names: ['Hana', 'Gus'] }));
+  assert.deepEqual(reviewRows(s), [], 'nothing before the match is over');
+  s = matchReducer(s, at({ type: 'start', cards: [10, 11, 12, 13], startAt: 1, endsAt: 2, serverNow: 1 }));
+  s = matchReducer(s, { type: 'answered', at: 100, typed: 'go' });
+  s = matchReducer(s, { type: 'answered', at: 900, typed: '' }); // skipped
+  assert.deepEqual(s.typed, { 0: 'go', 1: '' });
+  s = matchReducer(s, at({ type: 'end', result: 'lose', reason: 'time', you: 1, them: 3, answers: { you: [true, false], them: [true, true, false] } }));
+  assert.deepEqual(reviewRows(s), [
+    { n: 0, rank: 10, you: true, them: true, typed: 'go' },
+    { n: 1, rank: 11, you: false, them: true, typed: '' },
+    { n: 2, rank: 12, you: null, them: false, typed: null }, // you never got to this card, so nothing typed
+  ]);
+  // a rematch forgets all of it
+  const again = matchReducer(s, at({ type: 'start', cards: [1], startAt: 1, endsAt: 2, serverNow: 1 }));
+  assert.deepEqual([again.typed, again.answers, reviewRows(again)], [{}, null, []]);
+  // a reload mid-review: the server's hello still has the lists, but what you typed is gone
+  const reloaded = matchReducer(initialMatchState, at({ type: 'hello', you: 1, phase: 'finished', settings: {}, names: ['Hana', 'Gus'], cards: [10, 11], startAt: 1, endsAt: 2, serverNow: 1, next: 1, scores: { you: 1, them: 0 }, result: 'win', reason: 'time', answers: { you: [true], them: [] } }));
+  assert.deepEqual(reviewRows(reloaded), [{ n: 0, rank: 10, you: true, them: null, typed: null }]);
 });
