@@ -6,18 +6,24 @@ import { useEffect, useRef, useState } from 'react';
 import language from '@language';
 import { cardFromRank, describeCard } from '../../lib/card.js';
 import { expectedText, grade, isCorrect } from '../../lib/grade.js';
-import { currentRank, formatClock, resultSummary, seatNames, view } from '../../lib/matchState.js';
+import { currentRank, formatClock, headToHead, resultSummary, seatNames, view } from '../../lib/matchState.js';
 import TugOfWar from './TugOfWar.jsx';
 
 // The match is over. "Rematch" is the same button as "Ready" was: when both players have pressed it, a new race starts.
 function Result({ state, onBack, setReady }) {
   const { headline, detail } = resultSummary(state);
-  const [, them] = seatNames(state);
+  const [me, them] = seatNames(state);
   const { you, them: theirs } = state.ready;
+  const record = headToHead(state);
   return (
     <div id="raceResult" className={`race-result ${state.result}`}>
       <h3 id="raceHeadline">{headline}</h3>
       <p id="raceDetail">{detail}</p>
+      {record && (
+        <p id="headToHead" className="vs-h2h-line">
+          {me} <b>{record.you} – {record.them}</b> {them}{record.drawsText && ` · ${record.drawsText}`}
+        </p>
+      )}
       {state.reason === 'forfeit' || state.connection === 'closed' ? (
         // The room is closed (someone left, or it timed out): there is nobody to play again.
         <button type="button" id="raceBack" onClick={onBack}>Back to practice</button>

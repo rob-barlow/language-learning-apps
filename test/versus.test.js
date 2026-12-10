@@ -9,7 +9,7 @@ import { meanings } from '../src/lib/text.js';
 import { connectToMatch, reconnectDelay, socketUrl } from '../src/lib/match.js';
 import { codeFromSearch, codeFromText, matchLink } from '../src/lib/matchLink.js';
 import {
-  currentRank, formatClock, initialMatchState, leadText, matchReducer, resultSummary, seatNames, view,
+  currentRank, formatClock, headToHead, initialMatchState, leadText, matchReducer, resultSummary, seatNames, view, winsText,
 } from '../src/lib/matchState.js';
 import { VERSUS } from '../src/lib/versus.js';
 
@@ -409,4 +409,23 @@ test('while connected it pings every 20 seconds to keep the connection alive', (
   } finally {
     mock.timers.reset();
   }
+});
+
+test('the head-to-head record: told by the server, a first meeting is 0 and 0, draws only when there are some', () => {
+  const room = matchReducer(matchReducer(initialMatchState, waiting), { type: 'joined', names: ['Hana', 'Gus'] });
+  assert.equal(room.history, null);
+  assert.equal(headToHead(room), null, 'nothing until the server says');
+  const none = matchReducer(room, { type: 'history', you: 0, them: 0, draws: 0 });
+  assert.deepEqual(headToHead(none), { you: 0, them: 0, drawsText: null });
+  const some = matchReducer(room, { type: 'history', you: 5, them: 2, draws: 0 });
+  assert.deepEqual(headToHead(some), { you: 5, them: 2, drawsText: null });
+  assert.equal(headToHead(matchReducer(some, { type: 'history', you: 5, them: 2, draws: 1 })).drawsText, '1 draw');
+  assert.equal(headToHead(matchReducer(some, { type: 'history', you: 5, them: 2, draws: 3 })).drawsText, '3 draws');
+  assert.deepEqual([winsText(0), winsText(1), winsText(2)], ['0 wins', '1 win', '2 wins']);
+  // it survives a rematch starting, and is forgotten when the room is left
+  assert.deepEqual(matchReducer(some, { type: 'start', cards: [1], startAt: 1, endsAt: 2, serverNow: 1, receivedAt: 1 }).history, some.history);
+  assert.equal(matchReducer(some, { type: 'reset' }).history, null);
+  // the counts are always yours first, whichever seat you are in (the server sends them from your side)
+  const guestSide = matchReducer(matchReducer(initialMatchState, { type: 'hello', you: 2, phase: 'waiting', settings: {}, names: ['Hana', 'Gus'] }), { type: 'history', you: 2, them: 5, draws: 0 });
+  assert.deepEqual(headToHead(guestSide), { you: 2, them: 5, drawsText: null });
 });

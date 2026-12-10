@@ -90,6 +90,10 @@ button.danger{background:var(--bad)}
 .vs-join .sb-error{margin:8px 0 0}
 #joinCode{text-transform:uppercase}
 .vs-code-line{margin:12px 0 0;font-size:.9rem}
+.vs-wins{margin-left:8px;font-size:.78rem;color:var(--mute)}
+.vs-draws{margin:-6px 0 12px;font-size:.78rem;color:var(--mute)}
+.vs-h2h-line{margin:0 0 10px;font-size:.85rem;color:var(--mute)}
+.vs-h2h-line b{color:var(--ink);font-variant-numeric:tabular-nums}
 .vs-code{font-size:1.15rem;letter-spacing:3px;font-variant-numeric:tabular-nums}
 #matchLink{flex:1;min-width:0;font:inherit;font-size:.9rem;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 /* 1v1 race screen */

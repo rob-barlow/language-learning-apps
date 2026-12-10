@@ -5,7 +5,7 @@ import language from '@language';
 import { useMatch, useNow } from '../../hooks/useMatch.js';
 import { LANGUAGES } from '../../lib/constants.js';
 import { matchLink } from '../../lib/matchLink.js';
-import { seatNames } from '../../lib/matchState.js';
+import { headToHead, seatNames, winsText } from '../../lib/matchState.js';
 import Race from './Race.jsx';
 
 // A person can end up here with the wrong site (a link for another language), too late (full) or in two tabs.
@@ -27,18 +27,23 @@ function TurnedAway({ state, code }) {
 // Both players are in the room: who is ready, and the button. The race starts when the second one presses it.
 function ReadyUp({ state, setReady }) {
   const [me, them] = seatNames(state);
-  const row = (name, ready, id) => (
+  const record = headToHead(state); // how many games each has won against the other (null until the server says)
+  const row = (name, ready, id, wins) => (
     <li>
-      <span>{name}</span>
+      <span>
+        {name}
+        {record && <small className="vs-wins">{winsText(wins)}</small>}
+      </span>
       <b id={id} className={ready ? 'vs-ready on' : 'vs-ready'}>{ready ? 'Ready' : 'Not ready'}</b>
     </li>
   );
   return (
     <>
       <ul className="vs-players">
-        {row(me, state.ready.you, 'readyYou')}
-        {row(them, state.ready.them, 'readyThem')}
+        {row(me, state.ready.you, 'readyYou', record?.you)}
+        {row(them, state.ready.them, 'readyThem', record?.them)}
       </ul>
+      {record?.drawsText && <p id="headToHead" className="vs-draws">{record.drawsText}</p>}
       <button type="button" id="readyBtn" className={state.ready.you ? 'ghost vs-ready-btn' : 'vs-ready-btn'} onClick={() => setReady(!state.ready.you)}>
         {state.ready.you ? 'Not ready' : "I'm ready"}
       </button>

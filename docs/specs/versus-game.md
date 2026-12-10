@@ -77,6 +77,7 @@ Server to browser:
 |---|---|---|
 | `hello` | on connect and on every reconnect | `you` (1 = host, 2 = guest), `phase`, `settings`, `names`, `ready: { you, them }`, and, once the match has started, `cards`, `startAt`, `endsAt`, `suddenEndsAt` (in sudden death), `serverNow`, `next` (the card index this player is on), `scores: { you, them }`, and `result` / `reason` if it is over |
 | `joined` | the guest arrives | `names` |
+| `history` | both players are in the room, and again after each result is written | `you`, `them` (games each has won against the other, from the receiver's point of view), `draws` |
 | `ready` | a ready flag changed | `you`, `them` (booleans, from the receiver's point of view): ready to start, or after the end, wants a rematch |
 | `start` | both ready (first race or rematch) | `cards`, `startAt`, `endsAt`, `serverNow` (all in ms; the browser works out its clock offset from `serverNow`) |
 | `score` | after each accepted answer | `you`, `them` (correct counts, from the receiver's point of view) |
@@ -134,8 +135,18 @@ The row is written when the match is created (`open`) and completed when it ends
 are told the result first and the row is written after; if that write fails it is logged and tried once more when the
 match is cleaned up a minute later, and writing twice is harmless. A match nobody joined is marked `expired` after
 10 minutes. Whoever opens the socket gets a `users` row if they lack one, because the finished row points at it. There is **no limit on how many
-matches a host can create** (owner's choice); creating needs a signed-in session and the Origin check. Nothing reads
-the table yet; it is there so results history, a wins board or ratings can be added later without losing past games.
+matches a host can create** (owner's choice); creating needs a signed-in session and the Origin check. The table
+feeds the **head-to-head record** (below); a wins board or ratings could be added later from it too.
+
+**Head-to-head record.** While two players are in a room they see how they have done against each other: a small
+"2 wins" beside each name on the ready screen, and a line such as "Rob 1 – 2 Hana" on the result screen. The room (Durable Object) knows both players, so it adds up their finished games from
+the `games` table (no new table, no extra endpoint) and sends each of them a `history` message from their own side.
+Every finished game between the two in this language counts, whichever seat each had, a rematch being a game of its own;
+a **forfeit is a win** for the player who stayed; open and expired games are ignored. Each language site counts its
+own matches. It is sent when the guest arrives (and to a player who reconnects) and again once a finished game's
+result has been written, so the Rematch screen already includes the game just played. Draws are rare (a level score
+that stays level through sudden death), so they are only mentioned ("2 draws") when there has been one. A first meeting
+shows "0 wins" each, and a failed lookup only means the record is not shown. It carries only counts, never an account.
 
 ## API (`languages-api`)
 - `POST /languages/:lang/games`, signed in, same Origin check as other writes. Body is the settings. Validates them,
@@ -167,8 +178,9 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
   Signed-out visitors see a sign-in link instead.
 - **Waiting room:** the link with a Copy button and "Waiting for your opponent..." until the guest arrives; then both
   names with "Ready" / "Not ready" and an "I'm ready" button (it becomes "Not ready" once pressed). The race starts when
-  both are ready.
-- **Result:** "Back to practice" and **Rematch** (the Ready button's replacement). It shows "Waiting for X to accept..."
+  both are ready. Each name carries how many games that player has won against the other, with a "N draws" line under the
+  names only if there have been draws.
+- **Result:** the record as one small line, "Rob 1 – 2 Hana" (updated with the game just played), "Back to practice" and **Rematch** (the Ready button's replacement). It shows "Waiting for X to accept..."
   or "X wants a rematch."; pressing it again cancels.
 - Opening `?match=CODE` goes straight to that match (signed-out visitors are sent to sign in and back, keeping
   the query).
@@ -231,5 +243,5 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 
 ## Later (not in this spec)
 Conjugation questions; random-opponent queue; guests; players on different languages;
-rematch; results history and a wins board; ratings; match points; marking answers on the server; a limit on matches
+a list of past matches (not just the totals); a wins board; ratings; match points; marking answers on the server; a limit on matches
 created, if it is ever abused.

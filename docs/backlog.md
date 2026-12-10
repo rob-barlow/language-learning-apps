@@ -25,19 +25,13 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   scoring keys, new API validation. Do verbs-only languages first; spec it before starting.]
 
 ### 1v1
-- Tell the other player when someone leaves. [M. Today a leaver just stops scoring (spec "Disconnects"). Needs the
-  Match to see a socket close, wait a few seconds so a reconnect doesn't count, then send a message. Not hard, but
-  decide whether leaving should forfeit.]
 - Time limit options (1 minute, infinite). [M. Infinite needs a different way to end: first to N, or someone quits.]
 - Handicaps: different points-to-win per player. [M. Rules are in the pure game code, so testable; UI and spec needed.]
-- After the game, see what each player answered (both lists, side by side). [M for your own answers: the browser
-  has them. L for the opponent's: the server only receives right/wrong today, so the typed text would have to be
-  sent and relayed. Decide whether that is fine privacy-wise, and whether to show it only after the match.]
-- 1v1 history: for each opponent you have played, a head-to-head record such as 5-2, and maybe a list of past matches.
-  [M. The data is already there: every game is a row in the `games` table with host, guest and winner, and a rematch
-  is its own row. Needs a read endpoint that totals wins per opponent (both seats, ignoring expired and open games;
-  decide whether a forfeit counts as a win), a profile or section to show it, and a way to name opponents who share
-  no display name.]
+- After the game, review it question by question: each card, what you typed, whether your opponent got it right, and
+  the correct answer. [M-L. The browser already has the cards and your own answers; the server only receives right/wrong
+  from each player today, so "did the opponent get it right" needs the Match to keep (and send at the end) each
+  player's right/wrong per card, which is not private. Showing what the opponent typed is a bigger step (the typed
+  text would have to be sent and relayed): decide separately whether that is fine privacy-wise.]
 - Guests can play 1v1. [L, and risky. The API trusts the signed-in session; guests need a temporary identity,
   and the one-match-per-host and report limits rely on it. Needs a decision.]
 - Different languages in 1v1. [M-L. Today a match has one language and each site serves one. Needs the site to
@@ -45,6 +39,10 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 - Public games anyone can join, alongside private ones. [L. A lobby list, listing and expiry rules, and abuse
   handling. Ready-up and join-by-code are done.]
 - Better look for the race, e.g. two wizards instead of a moving bar. [M, mostly art.]
+- Make 1v1 its own page instead of a modal. [M. Today it is a `<dialog>` opened from the header (`Versus.jsx`), with the
+  address bar following `?match=CODE`. A page would give the race the whole screen, a real back button and a link that
+  is just the page. Needs a small router or a second entry point per site, moving the dialog-only behaviour (Esc and
+  outside-click guards, the leave confirmation) to page navigation, and care that all three sites stay in step.]
 
 ### Site-wide
 - Make the site look less sterile: colours. [M. Do it once through the CSS variables, check all three sites.]

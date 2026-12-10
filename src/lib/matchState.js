@@ -16,6 +16,7 @@ export const initialMatchState = {
   names: [null, null], // null = nobody in that seat yet
   settings: null,
   ready: { you: false, them: false }, // ready to start; once the match is over, wants a rematch
+  history: null, // games won by you and by them, and drawn, against each other so far: { you, them, draws } (null until told)
   phase: null, // null until the server says hello, then 'waiting' | 'playing' | 'sudden_death' | 'finished'
   cards: null, // verb ranks, the same for both players
   next: 0, // the index of the card this player is on
@@ -73,6 +74,9 @@ export function matchReducer(state, event) {
     case 'ready':
       return { ...state, ready: { you: event.you, them: event.them } };
 
+    case 'history':
+      return { ...state, history: { you: event.you, them: event.them, draws: event.draws } };
+
     case 'start':
       return {
         ...state,
@@ -121,6 +125,18 @@ export function matchReducer(state, event) {
 
 // [your name, your opponent's name]. The server calls the seats 1 (host) and 2 (guest); on screen you are always "me".
 export const seatNames = state => (state.you === 1 ? [state.names[0], state.names[1]] : [state.names[1], state.names[0]]);
+
+// Your record against this opponent: { you, them, draws } as numbers, and `drawsText` ('1 draw', '2 draws') only when
+// there have been some (draws are rare: only a level score that stays level through sudden death). null until the
+// server has said; a first meeting is 0 and 0.
+export function headToHead(state) {
+  const h = state.history;
+  if (!h) return null;
+  return { you: h.you, them: h.them, drawsText: h.draws ? `${h.draws} ${h.draws === 1 ? 'draw' : 'draws'}` : null };
+}
+
+// "1 win" / "2 wins" / "0 wins"
+export const winsText = n => `${n} ${n === 1 ? 'win' : 'wins'}`;
 
 // A plain-words line for the tug of war (also what screen readers are told).
 export function leadText(lead) {
