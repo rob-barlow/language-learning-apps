@@ -48,6 +48,13 @@ button.small{padding:3px 8px;font-size:.75rem}
 .prow .ptxt{flex:1 1 200px;min-width:0}
 .pilecheck{display:inline-flex;align-items:center;gap:6px;align-self:center;font-size:.95rem;cursor:pointer;color:var(--ok)}
 .pilecheck input{width:18px;height:18px;accent-color:var(--ok);cursor:pointer}
+.choices{display:grid;gap:8px;margin-bottom:4px}
+.choice{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line,#d8d5cc);border-radius:10px;font:inherit;cursor:pointer}
+.choice:hover:not(:disabled){border-color:var(--ink)}
+.choice:disabled{cursor:default;opacity:1}
+.choice-key{flex:none;width:22px;height:22px;display:inline-grid;place-items:center;border-radius:6px;background:rgba(0,0,0,.07);font-size:.75rem;color:var(--mute)}
+.choice.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.choice.bad{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
 .tense-tip{margin-top:8px;font-size:.9rem}
 .tense-tip-title{opacity:.8}
 .tense-tip table{margin-top:6px;border-collapse:collapse;width:100%}

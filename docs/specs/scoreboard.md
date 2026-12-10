@@ -19,6 +19,7 @@ who opt in appear on the board.
 | Meaning, language → English (`dir = 'fr-en'`) | 100 |
 | Meaning, English → language (`dir = 'en-fr'`) | 150 |
 | Conjugation | 100 |
+| Meaning picked from options (`format = 'choice'`, either direction), [decision 0009](../decisions/0009-multiple-choice-points.md) | 50 |
 
 Correct means `grade` is `ok` or `near` (the app already treats a missing accent as correct). Wrong, "I don't know" and
 skip earn 0. Points never decrease. The same table lives in the API (`config.js`, authoritative) and in the front end

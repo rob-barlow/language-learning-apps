@@ -1,7 +1,8 @@
 // The quiz: which card is showing, whether it has been answered, and the session score.
 //
 //   card     the current question (see lib/card.js), or null when the selection is empty
-//   outcome  null while unanswered, afterwards { grade, correct, prev }
+//   outcome  null while unanswered, afterwards { grade, correct, prev, chosen }
+//              chosen: for a multiple choice card, the option picked (its index), else null
 //              grade: 'ok' | 'near' | 'bad' | 'skip'
 //              correct: whether it counts as correct (can be flipped by "Count as correct")
 //              prev: the verb's pile *before* this answer, so it can be restored
@@ -64,13 +65,13 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
     setSession(EMPTY_SESSION);
   }
 
-  // Record an answer. `gradeResult` is 'ok' | 'near' | 'bad' | 'skip'.
-  function answer(gradeResult) {
+  // Record an answer. `gradeResult` is 'ok' | 'near' | 'bad' | 'skip'; `chosen` the option picked on a multiple choice card.
+  function answer(gradeResult, chosen = null) {
     const verb = card.v.verb;
     const correct = isCorrect(gradeResult);
     onAnswer(card, correct);
 
-    setOutcome({ grade: gradeResult, correct, prev: piles[verb], prevStreak: session.streak });
+    setOutcome({ grade: gradeResult, correct, prev: piles[verb], prevStreak: session.streak, chosen });
     setSession(s => ({
       correct: s.correct + (correct ? 1 : 0),
       total: s.total + 1,
@@ -91,6 +92,12 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
     if (input.trim() === '') return giveUp(); // Enter on an empty box is the same as "I don't know"
     const result = grade(input, card, language);
     if (result) answer(result);
+  }
+
+  // Multiple choice: the option at `index` was picked. Right or wrong, there is no in-between.
+  function choose(index) {
+    if (!card || outcome || card.format !== 'choice') return;
+    answer(index === card.answerIndex ? 'ok' : 'bad', index);
   }
 
   function giveUp() {
@@ -128,6 +135,6 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
 
   return {
     card, outcome, input, session,
-    setInput, submit, giveUp, countAsCorrect, nextCard, startOver, resetSession,
+    setInput, submit, choose, giveUp, countAsCorrect, nextCard, startOver, resetSession,
   };
 }

@@ -52,6 +52,7 @@ export const api = {
         verb: card.v.verb,
         mode: card.mode,
         ...(card.mode === 'meaning' ? { dir: card.dir } : { tense: card.tense }),
+        ...(card.format === 'choice' && { format: 'choice' }),
         correct,
         ...(correction && { correction }),
       },

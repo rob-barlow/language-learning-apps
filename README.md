@@ -47,8 +47,8 @@ All of this lives in `src/hooks/useProgress.js` (the rules are in `src/lib/sync.
 
 ## Points and the scoreboard
 
-Correct answers earn points: 100 for a meaning into English, 150 out of English, 100 for conjugation
-(`src/lib/points.js`). Signed out, they add up in the browser. Signed in, each answer is sent to the API, which
+Correct answers earn points: 100 for a meaning into English, 150 out of English, 100 for conjugation,
+and 50 for a meaning question answered by picking from options (`src/lib/points.js`). Signed out, they add up in the browser. Signed in, each answer is sent to the API, which
 decides the points; the stats bar shows the account's total. On first sign-in the browser's points are offered to the
 account along with the piles (the server caps them at 150,000).
 

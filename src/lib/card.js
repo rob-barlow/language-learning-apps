@@ -1,16 +1,49 @@
 // A "card" is one question: a verb plus how it is being asked.
 //
-//   { id, v, mode, dir, tense, person, expected }
+//   { id, v, mode, dir, tense, person, expected, format, options, answerIndex }
 //
 // mode 'meaning': translate the verb. dir 'fr-en' means "from the language into English" and
 //                 'en-fr' the other way (the codes are historical; they apply to every language).
 // mode 'conj':    conjugate it; `tense` (a tense key) and `person` (index into language.persons)
 //                 pick the form to type, and `expected` is that form.
+// format 'choice' (meaning cards only, a setting): instead of typing, pick from `options` (strings, one of them right:
+//                 `answerIndex`). Cards typed as usual have no `format`.
+
+import { shuffle } from './deck.js';
+import { meanings } from './text.js';
 
 const randomItem = items => items[Math.floor(Math.random() * items.length)];
 
+// How many options a multiple choice card offers, the right one included.
+export const CHOICE_COUNT = 4;
+
+// The options for a multiple choice meaning card: the right answer and wrong ones, in a random order.
+// -> { options: [string], answerIndex }. Going language -> English the options are English meanings (as the verb's
+// `english` is written, with its hints such as "(permanent)"); English -> language they are the infinitives.
+// The wrong ones are other verbs from the ranks being practised, never one that shares a meaning with the right
+// answer ("to start" and "to begin" must not both be offered), so exactly one option is right.
+export function choiceOptions(verb, dir, language, settings) {
+  const text = v => (dir === 'fr-en' ? v.english : v.verb);
+  const mine = new Set(meanings(verb.english));
+  const clash = v => v.verb === verb.verb || text(v) === text(verb) || meanings(v.english).some(m => mine.has(m));
+
+  const top = Math.max(100, ...(settings.bands ?? []));
+  const near = language.verbs.filter(v => v.rank <= top && !clash(v));
+  const pool = near.length >= CHOICE_COUNT - 1 ? near : language.verbs.filter(v => !clash(v)); // a tiny selection: look further
+  const wrong = [];
+  for (const v of shuffle([...pool])) {
+    if (wrong.length === CHOICE_COUNT - 1) break;
+    if (!wrong.some(w => text(w) === text(v))) wrong.push(v);
+  }
+  const options = shuffle([verb, ...wrong]);
+  return { options: options.map(text), answerIndex: options.indexOf(verb) };
+}
+
 export function makeCard(verb, settings, id, language) {
   const card = { id, v: verb, mode: settings.mode, dir: settings.dir };
+  if (settings.mode === 'meaning' && settings.format === 'choice') {
+    Object.assign(card, { format: 'choice' }, choiceOptions(verb, settings.dir, language, settings));
+  }
   if (settings.mode === 'conj') {
     // Some verbs have gaps (empty strings) for forms that don't exist; only ask about real ones.
     // Only the tenses the user picked (settings.tenses; null = all).

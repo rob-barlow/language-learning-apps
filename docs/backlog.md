@@ -19,7 +19,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   "manges"), so typos would be for meaning cards only; short words need a stricter rule (an edit of 1 only from
   about 5 letters, none for 3-letter words like "go"/"do"); and 1v1 must use the same rules for both players.
   Needs a decision on how forgiving to be, then a good set of tests of near-miss pairs that must and must not pass.]
-- Multiple choice in the regular meaning mode, as an alternative to typing. [M. Needs a way to pick wrong options that are plausible but not also right (other verbs with a similar meaning would be unfair), the same choice on all three sites, and a decision on points: choosing from four is easier than typing, so it should pay less (decision 0001 sets the points).]
 - Top 1000 nouns, other word types and modes. [XL. New data pipeline per type and language, new card kinds, new
   scoring keys, new API validation. Do verbs-only languages first; spec it before starting.]
 
@@ -31,7 +30,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   offer a language picker or both players on one site.]
 - Public games anyone can join, alongside private ones. [L. A lobby list, listing and expiry rules, and abuse
   handling. Ready-up and join-by-code are done.]
-- A multiple choice 1v1 quiz, where each card offers a few answers to pick from instead of typing. [M. Shares the option-picking with the multiple choice item above. Both players must get the same options in the same order, so the server deals them with the cards, and an answer becomes the chosen option instead of typed text (the Review would show the option picked). Faster to play, so the card count and the answer gap need a second look.]
+- A multiple choice 1v1 quiz, where each card offers a few answers to pick from instead of typing. [M. The quiz's multiple choice is built (`choiceOptions` in `src/lib/card.js`; decision 0009), so this reuses its option-picking. Both players must get the same options in the same order, so the server deals them with the cards, and an answer becomes the chosen option instead of typed text (the Review would show the option picked). Faster to play, so the card count and the answer gap need a second look.]
 - Better look for the race, e.g. two wizards instead of a moving bar. [M, mostly art.]
 - Make 1v1 its own page instead of a modal. [M. Today it is a `<dialog>` opened from the header (`Versus.jsx`), with the
   address bar following `?match=CODE`. A page would give the race the whole screen, a real back button and a link that

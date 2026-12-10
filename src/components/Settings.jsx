@@ -37,6 +37,15 @@ export default function Settings({ settings, onChange }) {
         </select>
       </label>
 
+      {/* How a meaning question is answered; conjugation is always typed. Hidden, not removed, to keep the grid. */}
+      <label className={settings.mode === 'conj' ? 'f hidden' : 'f'} id="formatWrap">
+        Answer by
+        <select {...field('format')}>
+          <option value="typed">Typing</option>
+          <option value="choice">Choosing</option>
+        </select>
+      </label>
+
       <label className="f">
         Practise
         <select {...field('pile')}>
