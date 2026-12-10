@@ -20,8 +20,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   about 5 letters, none for 3-letter words like "go"/"do"); and 1v1 must use the same rules for both players.
   Needs a decision on how forgiving to be, then a good set of tests of near-miss pairs that must and must not pass.]
 - Multiple choice in the regular meaning mode, as an alternative to typing. [M. Needs a way to pick wrong options that are plausible but not also right (other verbs with a similar meaning would be unfair), the same choice on all three sites, and a decision on points: choosing from four is easier than typing, so it should pay less (decision 0001 sets the points).]
-- Tips when a conjugation is wrong: show the table for the correct tense. [M. Needs the tense table from the verb
-  data and a good place in the marking screen. Spanish and Italian data is generated, so check the tool.]
 - Top 1000 nouns, other word types and modes. [XL. New data pipeline per type and language, new card kinds, new
   scoring keys, new API validation. Do verbs-only languages first; spec it before starting.]
 

@@ -48,6 +48,13 @@ button.small{padding:3px 8px;font-size:.75rem}
 .prow .ptxt{flex:1 1 200px;min-width:0}
 .pilecheck{display:inline-flex;align-items:center;gap:6px;align-self:center;font-size:.95rem;cursor:pointer;color:var(--ok)}
 .pilecheck input{width:18px;height:18px;accent-color:var(--ok);cursor:pointer}
+.tense-tip{margin-top:8px;font-size:.9rem}
+.tense-tip-title{opacity:.8}
+.tense-tip table{margin-top:6px;border-collapse:collapse;width:100%}
+.tense-tip td{padding:3px 8px;border-bottom:1px solid rgba(0,0,0,.1)}
+.tense-tip td:first-child{opacity:.65;width:38%}
+.tense-tip tr.asked td{background:rgba(0,0,0,.09);font-weight:700}
+.tense-tip tr.asked td:first-child{opacity:1}
 .conj{margin-top:12px;font-size:.9rem}
 .conj summary{cursor:pointer;color:var(--mute)}
 .conj table{margin-top:6px}
