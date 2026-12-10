@@ -79,12 +79,12 @@ function Waiting({ state, code, setReady }) {
       <p className="vs-code-line">
         Or give them the code: <b id="matchCode" className="vs-code">{code}</b>. They can type it after choosing "Join a match" in the 1v1 box.
       </p>
-      <p className="sb-hint">Waiting for your opponent… You are playing {language.name} verbs.</p>
+      <p className="sb-hint">Waiting for your opponent… You are playing {language.name} verbs for {timeOf(state.settings).label}.</p>
     </>
   );
 }
 
-export default function MatchRoom({ code, onBusy, onOver, onLeave, forfeitRef }) {
+export default function MatchRoom({ code, onBusy, onOver, onCanGoBack, onLeave, forfeitRef }) {
   const { state, answer, setReady, leave } = useMatch(code);
   // Lets the dialog tell the server we are leaving, once the player has confirmed it.
   useEffect(() => {
@@ -108,6 +108,13 @@ export default function MatchRoom({ code, onBusy, onOver, onLeave, forfeitRef })
     onOver(over);
     return () => onOver(false);
   }, [over]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The host, still alone in the waiting room, may go Back to the settings (the dialog shows the button in its header).
+  const canGoBack = state.phase === 'waiting' && state.you === 1 && state.names[1] === null && state.connection !== 'closed';
+  useEffect(() => {
+    onCanGoBack(canGoBack);
+    return () => onCanGoBack(false);
+  }, [canGoBack]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A match that ended and was closed behind the result (someone left) keeps showing the result.
   if (state.connection === 'closed' && state.phase !== 'finished') return <TurnedAway state={state} code={code} />;

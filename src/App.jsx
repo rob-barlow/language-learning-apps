@@ -41,8 +41,9 @@ export default function App() {
   }
 
   // Keep the address bar in step with the match, so refreshing rejoins it and the page address is the invite.
+  // `code` is null when the host goes Back from the waiting room to the settings: no match then, the dialog stays open.
   function startMatch(code) {
-    window.history.replaceState(null, '', `?match=${code}`);
+    window.history.replaceState(null, '', code ? `?match=${code}` : window.location.pathname);
     setVersus({ open: true, code });
   }
 

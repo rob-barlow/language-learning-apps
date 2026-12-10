@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AUTH_URL, signInUrl } from '../../hooks/useUser.js';
+import { api } from '../../lib/api.js';
 import CreateMatch from './CreateMatch.jsx';
 import { useConfirm } from '../ConfirmDialog.jsx';
 import JoinMatch from './JoinMatch.jsx';
@@ -15,9 +16,11 @@ export default function Versus({ auth, code, onCode, onClose }) {
   const dialog = useRef(null);
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false); // true while a race is being run: leaving now forfeits it
+  const [canGoBack, setCanGoBack] = useState(false); // true while the host waits alone: Back closes the match
   const [over, setOver] = useState(false); // true once the match has ended (or was closed by the server)
   const forfeit = useRef(null); // set by the match room: tells the server we are leaving
   const [choice, setChoice] = useState(null); // before a match: null (asking), 'host' or 'join'
+  const [hostSettings, setHostSettings] = useState(null); // what the host last picked, kept for coming Back to it
 
   useEffect(() => {
     dialog.current.showModal();
@@ -30,6 +33,18 @@ export default function Versus({ auth, code, onCode, onClose }) {
     dialog.current?.close();
   };
 
+  // Back from the waiting room to the settings: the match is closed first, so its link leads nowhere. If a guest has
+  // just joined (409) it is a real match now, so stay. Any other problem still goes back: creating the next match
+  // cancels this one anyway.
+  async function backToSettings() {
+    try {
+      await api.cancelMatch(code);
+    } catch (err) {
+      if (err.status === 409) return;
+    }
+    onCode(null);
+  }
+
   let body;
   if (!AUTH_URL) body = <p id="vsMessage">Sign-in is not set up here, so 1v1 matches are not available.</p>;
   else if (!auth.loaded) body = <p id="vsMessage">Checking your sign-in…</p>;
@@ -39,7 +54,7 @@ export default function Versus({ auth, code, onCode, onClose }) {
         <a id="vsSignIn" href={signInUrl()}>Sign in</a> {code ? 'to join this match.' : 'to challenge a friend to a 1v1 race.'}
       </p>
     );
-  } else if (code) body = <MatchRoom code={code} onBusy={setBusy} onOver={setOver} onLeave={leave} forfeitRef={forfeit} />;
+  } else if (code) body = <MatchRoom code={code} onBusy={setBusy} onOver={setOver} onCanGoBack={setCanGoBack} onLeave={leave} forfeitRef={forfeit} />;
   else {
     body = (
       <>
@@ -56,7 +71,7 @@ export default function Versus({ auth, code, onCode, onClose }) {
           </div>
         ) : (
           // Each form ends with a row of "Back" and its own main button.
-          choice === 'host' ? <CreateMatch onCreated={onCode} onBack={() => setChoice(null)} />
+          choice === 'host' ? <CreateMatch initial={hostSettings} onCreated={(newCode, settings) => { setHostSettings(settings); onCode(newCode); }} onBack={() => setChoice(null)} />
             : <JoinMatch onJoin={onCode} onBack={() => setChoice(null)} />
         )}
       </>
@@ -75,6 +90,8 @@ export default function Versus({ auth, code, onCode, onClose }) {
       onClick={e => e.target === dialog.current && (!code || over) && leave()}
     >
       <div className="sb-head">
+        {/* Back, to the left of the title, only while the host waits alone for an opponent */}
+        {canGoBack && <button type="button" className="ghost vs-back" id="vsBackToSettings" onClick={backToSettings}>← Back</button>}
         <h2>{choice === 'host' && !code ? 'Host a match' : choice === 'join' && !code ? 'Join a match' : '1v1 race'}</h2>
         {/* "Leave" while a race is on (it forfeits it); once it is over, or before it starts, a plain cross. */}
         {code && busy ? (

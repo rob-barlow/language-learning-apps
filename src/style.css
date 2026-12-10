@@ -85,6 +85,7 @@ button.danger{background:var(--bad)}
 .vs-choose button span{font-size:.8rem;font-weight:400;opacity:.85}
 .vs-actions{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:14px}
 .vs-actions button{padding:10px 14px}
+.sb-head .vs-back{margin-right:10px}
 .vs-join{display:block}
 .vs-join .sb-name-row{margin-top:10px}
 .vs-join .sb-error{margin:8px 0 0}
@@ -132,7 +133,7 @@ button.danger{background:var(--bad)}
 .vs-ready.on{color:var(--ok)}
 button.vs-ready-btn{width:100%;padding:10px 14px}
 .sb-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.sb-head h2{font-size:1.05rem;margin:0}
+.sb-head h2{font-size:1.05rem;margin:0 auto 0 0} /* the title stays beside Back; the right-hand button is pushed to the edge */
 .sb-head button.ghost{padding:4px 10px;font-size:.8rem}
 .sb-head button.cross{padding:0;width:32px;height:32px;font-size:1.1rem;line-height:1;border-radius:8px}
 .sb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}

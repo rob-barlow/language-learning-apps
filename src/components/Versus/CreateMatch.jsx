@@ -7,10 +7,11 @@ import { api } from '../../lib/api.js';
 import { bandsOf } from '../../lib/deck.js';
 import { VERSUS, timeOf } from '../../lib/versus.js';
 
-export default function CreateMatch({ onCreated, onBack }) {
-  const [bands, setBands] = useState(VERSUS.DEFAULT_BANDS);
-  const [dir, setDir] = useState(VERSUS.DEFAULT_DIR);
-  const [seconds, setSeconds] = useState(VERSUS.DEFAULT_SECONDS);
+// `initial` is the settings last used ({ bands, dir, seconds }), so going Back from the waiting room finds them as they were.
+export default function CreateMatch({ initial, onCreated, onBack }) {
+  const [bands, setBands] = useState(initial?.bands ?? VERSUS.DEFAULT_BANDS);
+  const [dir, setDir] = useState(initial?.dir ?? VERSUS.DEFAULT_DIR);
+  const [seconds, setSeconds] = useState(initial?.seconds ?? VERSUS.DEFAULT_SECONDS);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
 
@@ -20,7 +21,7 @@ export default function CreateMatch({ onCreated, onBack }) {
     setError(null);
     try {
       const { code } = await api.createMatch({ bands, dir, seconds });
-      onCreated(code);
+      onCreated(code, { bands, dir, seconds });
     } catch (err) {
       setError(err.status === 401 ? 'Your sign-in has expired. Please sign in again.' : err.detail || "Couldn't create the match. Please try again.");
       setCreating(false);

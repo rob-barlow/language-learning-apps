@@ -67,6 +67,8 @@ export const api = {
   // `dir` is 'fr-en' (the language into English) or 'en-fr'.
   // -> { code }: share it in a link; both players then open the match's WebSocket (see lib/match.js).
   createMatch: ({ bands, dir, seconds }) => request('/games', { method: 'POST', body: { bands, dir, seconds } }),
+  // The host pressed Back before anyone joined: closes their match. Rejects with status 409 if a guest has joined.
+  cancelMatch: code => call(`/games/${encodeURIComponent(code)}`, { method: 'DELETE' }),
   // Does a match with this code exist? Resolves if so; rejects with status 404 if not.
   findMatch: code => call(`/games/${encodeURIComponent(code)}`),
 

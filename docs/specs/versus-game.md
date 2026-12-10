@@ -155,6 +155,7 @@ shows "0 wins" each, and a failed lookup only means the record is not shown. It 
 - `POST /languages/:lang/games`, signed in, same Origin check as other writes. Body is the settings. Validates them,
   creates the row and the Durable Object, returns `{ code }`. Codes are 6 characters from an alphabet without
   look-alikes (no 0/O, 1/I/L). The Durable Object refuses to be set up twice, so a code clash just picks a new code.
+- `DELETE /games/:code`: the host closes their own match before anyone has joined (the waiting room's Back button); `409` after. Anyone else's code, or one that is gone, is a quiet `{ ok: true }`.
 - `GET /games/:code/ws?lang=es`, a WebSocket upgrade (`lang` optional; an unknown one is a 404). Checks the session cookie **and the Origin header** (see 0006) before
   forwarding to the Durable Object.
 - `wrangler.jsonc`: a `durable_objects` binding for class `Match`, and a migration tagged `v1` with
@@ -177,7 +178,7 @@ src/components/Versus/*.jsx       create dialog, waiting room, race screen, tug-
 ```
 
 ## UI
-- A **1v1** button in the header opens "Challenge a friend": first a choice of **Host a match** or **Join a match** (its Back button sits beside Create/Join); hosting shows the length (30 seconds, 1, 2, 5 or 30 minutes), the direction (language → English or English → language) and the verb bands (tick-boxes: 1-100, 101-300, 301-500, 501-1000), **Create match**.
+- A **1v1** button in the header opens "Challenge a friend": first a choice of **Host a match** or **Join a match** (its Back button sits beside Create/Join); hosting shows the length (30 seconds, 1, 2, 5 or 30 minutes), the direction (language → English or English → language) and the verb bands (tick-boxes: 1-100, 101-300, 301-500, 501-1000), **Create match**. The waiting room (before anyone has joined) has a **Back** button in the dialog's header, left of the title: it closes the match (`DELETE /games/:code`, host only, `409` once a guest has joined) and returns to the settings as they were, so they can be changed and a new match created.
   Signed-out visitors see a sign-in link instead.
 - **Waiting room:** the link with a Copy button and "Waiting for your opponent..." until the guest arrives; then both
   names with "Ready" / "Not ready" and an "I'm ready" button (it becomes "Not ready" once pressed). The race starts when
