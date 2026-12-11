@@ -2,7 +2,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHOICE_COUNT, choiceOptions, makeCard } from '../src/lib/card.js';
+import { CHOICE_COUNT, cardFromDeal, choiceOptions, makeCard, seededRandom } from '../src/lib/card.js';
+import { VERSUS, modeOf } from '../src/lib/versus.js';
 import { DEFAULT_SETTINGS } from '../src/lib/constants.js';
 import { meanings } from '../src/lib/text.js';
 import fr from '../src/languages/fr/index.js';
@@ -65,4 +66,61 @@ test('the wrong options come from the ranks being practised, and the right one l
 test('a tiny selection still gets four options by looking further', () => {
   const { options } = choiceOptions(fr.verbs[0], 'fr-en', fr, { bands: [], pile: 'always' });
   assert.equal(options.length, CHOICE_COUNT);
+});
+
+// ---------------------------------------------------------------- 1v1: the roll picks the options
+
+test('a seeded random source repeats: same seed, same numbers; another seed, other numbers; all within [0, 1)', () => {
+  const take = seed => { const r = seededRandom(seed); return Array.from({ length: 20 }, () => r()); };
+  assert.deepEqual(take(42), take(42));
+  assert.notDeepEqual(take(42), take(43));
+  assert.ok(take(7).every(n => n >= 0 && n < 1));
+});
+
+const MATCH = { mode: 'choice', dir: 'fr-en', bands: [100, 300] };
+const ROLLS = [0, 1, 5, 99, 12345, 999999999];
+
+for (const [code, language] of Object.entries({ fr, it, es })) {
+  for (const dir of ['fr-en', 'en-fr']) {
+    test(`${code} ${dir}: the same rank and roll give both players the same options in the same order`, () => {
+      for (const rank of [1, 2, 13, 250, 700, 1000]) {
+        for (const roll of ROLLS) {
+          const one = cardFromDeal(rank, roll, language, 0, { ...MATCH, dir });
+          const two = cardFromDeal(rank, roll, language, 0, { ...MATCH, dir });
+          assert.equal(one.format, 'choice');
+          assert.deepEqual(one.options, two.options);
+          assert.equal(one.answerIndex, two.answerIndex);
+          assert.equal(one.options.length, CHOICE_COUNT);
+          assert.equal(one.options[one.answerIndex], dir === 'fr-en' ? one.v.english : one.v.verb);
+        }
+      }
+    });
+  }
+}
+
+test('different rolls give different options for the same verb, and the right one lands in every place', () => {
+  const seen = new Set();
+  const places = new Set();
+  for (let roll = 0; roll < 200; roll++) {
+    const card = cardFromDeal(5, roll, fr, 0, MATCH);
+    seen.add(card.options.join('|'));
+    places.add(card.answerIndex);
+  }
+  assert.ok(seen.size > 20, 'the roll chooses the wrong options');
+  assert.deepEqual([...places].sort(), [0, 1, 2, 3]);
+});
+
+test('a multiple choice match with no roll falls back to a typed meaning card, and the options keep the usual rules', () => {
+  const none = cardFromDeal(1, null, fr, 0, MATCH);
+  assert.equal(none.format, undefined);
+  assert.deepEqual([none.mode, none.dir], ['meaning', 'fr-en']);
+  for (const roll of ROLLS) {
+    const card = cardFromDeal(6, roll, fr, 0, MATCH);
+    assert.equal(new Set(card.options).size, CHOICE_COUNT);
+  }
+});
+
+test('multiple choice is one of the 1v1 kinds of question, and says what is being played', () => {
+  assert.deepEqual(VERSUS.MODES.map(m => m.mode), ['meaning', 'conj', 'both', 'choice']);
+  assert.equal(modeOf({ mode: 'choice' }).playing, 'multiple choice verbs');
 });

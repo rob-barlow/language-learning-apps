@@ -21,6 +21,7 @@ export const VERSUS = {
     { mode: 'meaning', label: 'Meaning', playing: 'verbs' },
     { mode: 'conj', label: 'Conjugation', playing: 'verb conjugations' },
     { mode: 'both', label: 'Both, mixed', playing: 'verbs and conjugations' },
+    { mode: 'choice', label: 'Multiple choice', playing: 'multiple choice verbs' },
   ],
   DEFAULT_MODE: 'meaning',
   DEFAULT_DIR: 'fr-en', // the language into English; the other choice is 'en-fr'

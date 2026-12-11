@@ -17,12 +17,26 @@ const randomItem = items => items[Math.floor(Math.random() * items.length)];
 // How many options a multiple choice card offers, the right one included.
 export const CHOICE_COUNT = 4;
 
-// The options for a multiple choice meaning card: the right answer and wrong ones, in a random order.
+// A repeatable source of random numbers in [0, 1) from a whole-number seed (mulberry32): the same seed gives the same
+// sequence, which is how both players of a 1v1 match get the same multiple choice options from the server's roll.
+export function seededRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// The options for a multiple choice meaning card: the right answer and wrong ones, in a random order (`random` is
+// Math.random, or a seeded one to repeat the same options).
 // -> { options: [string], answerIndex }. Going language -> English the options are English meanings (as the verb's
 // `english` is written, with its hints such as "(permanent)"); English -> language they are the infinitives.
 // The wrong ones are other verbs from the ranks being practised, never one that shares a meaning with the right
 // answer ("to start" and "to begin" must not both be offered), so exactly one option is right.
-export function choiceOptions(verb, dir, language, settings) {
+export function choiceOptions(verb, dir, language, settings, random = Math.random) {
   const text = v => (dir === 'fr-en' ? v.english : v.verb);
   const mine = new Set(meanings(verb.english));
   const clash = v => v.verb === verb.verb || text(v) === text(verb) || meanings(v.english).some(m => mine.has(m));
@@ -31,11 +45,11 @@ export function choiceOptions(verb, dir, language, settings) {
   const near = language.verbs.filter(v => v.rank <= top && !clash(v));
   const pool = near.length >= CHOICE_COUNT - 1 ? near : language.verbs.filter(v => !clash(v)); // a tiny selection: look further
   const wrong = [];
-  for (const v of shuffle([...pool])) {
+  for (const v of shuffle([...pool], random)) {
     if (wrong.length === CHOICE_COUNT - 1) break;
     if (!wrong.some(w => text(w) === text(v))) wrong.push(v);
   }
-  const options = shuffle([verb, ...wrong]);
+  const options = shuffle([verb, ...wrong], random);
   return { options: options.map(text), answerIndex: options.indexOf(verb) };
 }
 
@@ -77,16 +91,23 @@ export function cardFromRank(rank, language, id = rank, dir = 'fr-en') {
 }
 
 // The card for one place in a 1v1 match, from the verb rank and the roll the server dealt with it, and the match's
-// settings ({ mode: 'meaning' | 'conj' | 'both', dir, tenses }). Both players run this on the same numbers and the
-// same verb data, so they always get the same question: the server needs to know nothing about tenses or forms.
-// A meaning match has no rolls and this is just cardFromRank. Otherwise the roll picks, in turn: meaning or conjugation
-// (odd = conjugation, in 'both'), then the tense, then the person, from only those the verb really has a form for.
+// settings ({ mode: 'meaning' | 'conj' | 'both' | 'choice', dir, tenses, bands }). Both players run this on the same
+// numbers and the same verb data, so they always get the same question: the server needs to know nothing about
+// tenses, forms or options.
+// - A meaning match has no rolls and this is just cardFromRank.
+// - 'choice' is a meaning question with four options to pick from; the roll seeds the choosing and the order of the
+//   options (seededRandom), so both players see the same options in the same order.
+// - Otherwise the roll picks, in turn: meaning or conjugation (odd = conjugation, in 'both'), then the tense, then
+//   the person, from only those the verb really has a form for.
 export function cardFromDeal(rank, roll, language, id = rank, settings = {}) {
   const { mode = 'meaning', dir = 'fr-en', tenses: picked } = settings;
   const verb = verbWithRank(rank, language);
   if (!verb) return null;
   const meaning = { id, v: verb, mode: 'meaning', dir };
-  if (mode === 'meaning' || !Number.isInteger(roll) || (mode === 'both' && roll % 2 === 0)) return meaning;
+  if (mode === 'choice' && Number.isInteger(roll)) {
+    return { ...meaning, format: 'choice', ...choiceOptions(verb, dir, language, settings, seededRandom(roll)) };
+  }
+  if (mode === 'meaning' || mode === 'choice' || !Number.isInteger(roll) || (mode === 'both' && roll % 2 === 0)) return meaning;
 
   const has = key => verb.conjugations[key]?.some(Boolean);
   const keys = language.tenses.map(t => t.key);

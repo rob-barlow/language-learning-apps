@@ -24,10 +24,10 @@ export function inPool(verb, settings, piles, tiers) {
   return inBand && (settings.pile === 'all' || piles[verb.verb] !== 'always');
 }
 
-// Fisher-Yates, in place.
-export function shuffle(items) {
+// Fisher-Yates, in place. `random` returns a number in [0, 1): Math.random, or a seeded one so a shuffle can be repeated.
+export function shuffle(items, random = Math.random) {
   for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [items[i], items[j]] = [items[j], items[i]];
   }
   return items;

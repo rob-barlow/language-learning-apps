@@ -30,7 +30,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   offer a language picker or both players on one site.]
 - Public games anyone can join, alongside private ones. [L. A lobby list, listing and expiry rules, and abuse
   handling. Ready-up and join-by-code are done.]
-- A multiple choice 1v1 quiz, where each card offers a few answers to pick from instead of typing. [M. The quiz's multiple choice is built (`choiceOptions` in `src/lib/card.js`; decision 0009), so this reuses its option-picking. Both players must get the same options in the same order, so the server deals them with the cards, and an answer becomes the chosen option instead of typed text (the Review would show the option picked). Faster to play, so the card count and the answer gap need a second look.]
 - Better look for the race, e.g. two wizards instead of a moving bar. [M, mostly art.]
 - Make 1v1 its own page instead of a modal. [M. Today it is a `<dialog>` opened from the header (`Versus.jsx`), with the
   address bar following `?match=CODE`. A page would give the race the whole screen, a real back button and a link that
@@ -42,6 +41,8 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 - Better streak display, e.g. an animation. [S-M.]
 - More languages: Welsh, Hindi, German. [L each. German is the easiest (verbecc and spaCy cover it). Welsh and Hindi
   need a verb data source and a conjugation approach; Hindi also needs a script/keyboard decision.]
+- A good way to track progress and knowledge: what you know, what you are learning, how it changes over time. [L, and it needs design first. Today there are three piles per verb and a points total; nothing shows growth, weak spots or time. The answers log already records every answer (decision 0002), so history can be built from it without new collection. Questions to settle: what counts as "knowing" a verb (this is the parked mastery decision, [0005](decisions/0005-mastery-algorithm-parked.md)), per verb, per tense and per question type; a progress page (charts over time, strongest and weakest verbs and tenses, streak calendar); and whether it works signed out (browser only) or only with an account.]
+- More games, fun ones, for one player and for two or more. [XL as a theme: each game is its own M. One player ideas: a timed challenge, survival (lives, questions get harder), matching pairs, a verb ladder. Two player ideas besides the race: take turns, a team challenge. The 1v1 rooms (invite link, ready-up, rematch, head-to-head record) and the shared cards (`cardFromDeal`, `choiceOptions`) can be reused, so the first step is to pick two or three games and spec them in `specs/`. Related: the race's look and the gamification item below.]
 - Gamification: a customisable character, points that can be spent. [XL, and the one that needs a decision first.
   Spending points clashes with points being the scoreboard score (decisions 0001 and 0004): it needs a separate
   "coins" balance. Also needs art and an API for owned items.]

@@ -142,7 +142,7 @@ test('the rolls come in the start and hello messages and are kept with the cards
 test('the numbers the screen relies on match the rules in docs/specs/versus-game.md', () => {
   assert.deepEqual(VERSUS.TIMES.map(t => [t.seconds, t.lead]), [[30, 5], [60, 8], [120, 12], [300, 20], [1800, 40]]);
   assert.equal(VERSUS.DEFAULT_SECONDS, 30);
-  assert.deepEqual(VERSUS.MODES.map(m => m.mode), ['meaning', 'conj', 'both']);
+  assert.deepEqual(VERSUS.MODES.map(m => m.mode), ['meaning', 'conj', 'both', 'choice']);
   assert.equal(modeOf({ mode: 'conj' }).playing, 'verb conjugations');
   assert.equal(modeOf({}).mode, 'meaning'); // a match from before the choice existed
   assert.ok(VERSUS.LOCAL_GAP_MS > 500, 'we must wait longer than the 500 ms the server enforces');

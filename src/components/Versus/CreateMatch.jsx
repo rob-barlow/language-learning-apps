@@ -45,7 +45,7 @@ export default function CreateMatch({ initial, onCreated, onBack }) {
   return (
     <form className="vs-create" onSubmit={create}>
       <p className="vs-rules">
-        Race a friend over the same verbs. {mode === 'meaning' ? 'Translate each verb' : mode === 'conj' ? 'Type the form of each verb that is asked for' : 'Answer each question'} as fast as you can: the first to get{' '}
+        Race a friend over the same verbs. {mode === 'meaning' ? 'Translate each verb' : mode === 'conj' ? 'Type the form of each verb that is asked for' : mode === 'choice' ? 'Pick the meaning of each verb' : 'Answer each question'} as fast as you can: the first to get{' '}
         <b>{timeOf({ seconds }).lead} answers ahead</b> wins, or whoever is ahead when {timeOf({ seconds }).label} are up.
         Wrong answers cost nothing.
       </p>
@@ -67,7 +67,7 @@ export default function CreateMatch({ initial, onCreated, onBack }) {
           </label>
         ))}
       </fieldset>
-      {/* The direction is for meaning questions only, and the tenses for conjugation only. */}
+      {/* The direction is for meaning questions (typed or multiple choice), and the tenses for conjugation. */}
       {mode !== 'conj' && (
         <fieldset>
           <legend>Which way?</legend>
@@ -79,7 +79,7 @@ export default function CreateMatch({ initial, onCreated, onBack }) {
           ))}
         </fieldset>
       )}
-      {mode !== 'meaning' && (
+      {(mode === 'conj' || mode === 'both') && (
         <fieldset>
           <legend>Which tenses?</legend>
           {language.tenses.map(({ key, label }) => (

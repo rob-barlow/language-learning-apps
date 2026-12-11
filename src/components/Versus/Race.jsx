@@ -8,6 +8,7 @@ import { cardFromDeal, describeCard, questionText } from '../../lib/card.js';
 import { expectedText, grade, isCorrect } from '../../lib/grade.js';
 import { currentRank, currentRoll, formatClock, headToHead, resultSummary, seatNames, view } from '../../lib/matchState.js';
 import { timeOf } from '../../lib/versus.js';
+import Choices from '../Choices.jsx';
 import Review from './Review.jsx';
 import TugOfWar from './TugOfWar.jsx';
 
@@ -110,21 +111,26 @@ export default function Race({ state, answer, setReady, now, onBack }) {
               {card.mode === 'conj' && <p className="sub" id="raceSub">{text.sub}</p>}
             </>
           )}
-          <form onSubmit={submit} autoComplete="off">
-            <input
-              type="text"
-              id="raceAnswer"
-              ref={box}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              disabled={!card}
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-label="Your answer"
-            />
-            <button type="submit" id="raceSubmit">Go</button>
-          </form>
+          {card?.format === 'choice' ? (
+            // multiple choice: a pick is right or wrong at once, and what was picked is what the review shows
+            <Choices key={card.id} card={card} enabled={v.racing && !v.finished} onChoose={i => send(i === card.answerIndex, card.options[i])} />
+          ) : (
+            <form onSubmit={submit} autoComplete="off">
+              <input
+                type="text"
+                id="raceAnswer"
+                ref={box}
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                disabled={!card}
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-label="Your answer"
+              />
+              <button type="submit" id="raceSubmit">Go</button>
+            </form>
+          )}
           <div className="actions">
             <button type="button" className="ghost" id="raceSkip" onClick={() => send(false, '')}>I don't know</button>
           </div>

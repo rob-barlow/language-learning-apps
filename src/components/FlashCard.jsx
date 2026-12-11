@@ -4,6 +4,7 @@
 import { useEffect, useRef } from 'react';
 import language from '@language';
 import { describeCard } from '../lib/card.js';
+import Choices from './Choices.jsx';
 import Feedback from './Feedback.jsx';
 import PileOffer from './PileOffer.jsx';
 
@@ -23,19 +24,6 @@ export default function FlashCard({ quiz, setPile }) {
     if (answered) nextButton.current.focus();
   }, [answered, card?.id]);
 
-  // Multiple choice: the keys 1 to 4 pick the options. Not while typing somewhere, or with a dialog (1v1, the scoreboard) open.
-  useEffect(() => {
-    if (!choice || answered) return;
-    const onKeyDown = e => {
-      const index = Number(e.key) - 1;
-      if (!(index >= 0 && index < card.options.length)) return;
-      if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, dialog')) return;
-      choose(index);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [choice, answered, card?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const text = card
     ? describeCard(card, language)
     : { tag: '', prompt: 'Nothing here yet', sub: 'No verbs in this selection. Pick another pile, or answer some cards first.' };
@@ -47,18 +35,8 @@ export default function FlashCard({ quiz, setPile }) {
       <p className="sub" id="sub">{text.sub}</p>
 
       {choice ? (
-        <div className="choices" id="choices" role="group" aria-label="Choose the answer">
-          {card.options.map((option, i) => {
-            // once answered: the right option shows green, and a wrong pick red
-            const mark = !answered ? '' : i === card.answerIndex ? ' ok' : i === outcome.chosen ? ' bad' : '';
-            return (
-              <button key={i} type="button" id={`choice${i}`} className={`choice${mark}`} disabled={answered} onClick={() => choose(i)}>
-                <span className="choice-key">{i + 1}</span>
-                {option}
-              </button>
-            );
-          })}
-        </div>
+        // once answered: the right option shows green, and a wrong pick red. The number keys do nothing with a dialog open.
+        <Choices card={card} onChoose={choose} answered={answered} chosen={outcome?.chosen} skipDialogs />
       ) : (
         <form
           id="form"
