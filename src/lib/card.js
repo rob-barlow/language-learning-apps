@@ -41,7 +41,7 @@ export function choiceOptions(verb, dir, language, settings, random = Math.rando
   const mine = new Set(meanings(verb.english));
   const clash = v => v.verb === verb.verb || text(v) === text(verb) || meanings(v.english).some(m => mine.has(m));
 
-  const top = Math.max(100, ...(settings.bands ?? []));
+  const top = Math.max(100, ...(settings.bands ?? []), settings.custom?.to ?? 0);
   const near = language.verbs.filter(v => v.rank <= top && !clash(v));
   const pool = near.length >= CHOICE_COUNT - 1 ? near : language.verbs.filter(v => !clash(v)); // a tiny selection: look further
   const wrong = [];

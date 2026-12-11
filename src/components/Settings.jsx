@@ -1,7 +1,54 @@
 // The drop-downs above the card (plus tense tick-boxes in conjugation mode). Changing any of them starts a fresh deck (see App).
 
+import { useState } from 'react';
 import language from '@language';
-import { bandsOf } from '../lib/deck.js';
+import { bandsOf, customRange, rangeProblem } from '../lib/deck.js';
+
+const MAX_RANK = language.tiers.at(-1);
+const PRESETS = [10, 25, 50]; // quick "1-N" ranges that fill in the custom boxes
+
+// The "Custom" part of the Verbs box: tick it, then give an exact range of ranks, such as 1-17. The boxes keep what is
+// being typed and the setting changes when focus leaves the pair (or on Enter, or a preset), not on every key or when
+// moving from one box to the other: a new range starts a new card, and the card's answer box would take the focus away
+// mid-typing. A problem is only shown once you have finished (left the pair or pressed Enter), and goes away when you
+// start typing again, so "Fill in both boxes" never flashes while the first digit is still being typed.
+function CustomRange({ custom, onChange }) {
+  const [from, setFrom] = useState(String(custom?.from ?? 1));
+  const [to, setTo] = useState(String(custom?.to ?? 10));
+  const [finished, setFinished] = useState(false);
+  function commit(nextFrom = from, nextTo = to) {
+    setFinished(true);
+    const range = customRange(nextFrom, nextTo, MAX_RANK);
+    if (range && (range.from !== custom?.from || range.to !== custom?.to)) onChange(range);
+  }
+  function preset(n) {
+    setFrom('1');
+    setTo(String(n));
+    commit('1', String(n));
+  }
+  const problem = finished ? rangeProblem(from, to, MAX_RANK) : null;
+  // Digits only (a number box would also let "e", "+" and "-" through), and a number above the last rank is cut down to
+  // it as it is typed (Hindi stops at 100), so neither is ever an error.
+  const field = (label, value, set) => ({
+    type: 'text', inputMode: 'numeric', pattern: '[0-9]*', maxLength: String(MAX_RANK).length, value, 'aria-label': label,
+    onChange: e => {
+      const digits = e.target.value.replace(/\D/g, '');
+      set(Number(digits) > MAX_RANK ? String(MAX_RANK) : digits);
+      setFinished(false);
+    },
+    onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } },
+  });
+  return (
+    <span className="custom-range" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) commit(); }}>
+      from <input {...field('From rank', from, setFrom)} />
+      to <input {...field('To rank', to, setTo)} />
+      {PRESETS.filter(n => n <= MAX_RANK).map(n => (
+        <button type="button" className="ghost small" key={n} onClick={() => preset(n)}>{`1-${n}`}</button>
+      ))}
+      {problem && <span className="syncerror">{problem}</span>}
+    </span>
+  );
+}
 
 export default function Settings({ settings, onChange }) {
   const field = key => ({ id: key, value: settings[key], onChange: e => onChange(key, e.target.value) });
@@ -11,6 +58,13 @@ export default function Settings({ settings, onChange }) {
   function toggleTense(key) {
     const next = selected.includes(key) ? selected.filter(k => k !== key) : allKeys.filter(k => k === key || selected.includes(k));
     onChange('tenses', next.length === allKeys.length ? null : next);
+  }
+
+  // The selection is the ticked bands plus the custom range, if any; it must never be empty, so the last of them stays.
+  const custom = settings.custom ?? null;
+  const onlyOne = settings.bands.length + (custom ? 1 : 0) === 1;
+  function toggleCustom() {
+    onChange('custom', custom ? null : customRange(1, Math.min(10, MAX_RANK), MAX_RANK));
   }
 
   function toggleBand(to) {
@@ -65,12 +119,17 @@ export default function Settings({ settings, onChange }) {
             <input
               type="checkbox"
               checked={settings.bands.includes(to)}
-              disabled={settings.bands.length === 1 && settings.bands.includes(to)}
+              disabled={onlyOne && settings.bands.includes(to)}
               onChange={() => toggleBand(to)}
             />
             {`${from}-${to}`}
           </label>
         ))}
+        <label>
+          <input type="checkbox" checked={custom != null} disabled={onlyOne && custom != null} onChange={toggleCustom} />
+          Custom
+        </label>
+        {custom && <CustomRange custom={custom} onChange={range => onChange('custom', range)} />}
       </fieldset>
 
       {/* Conjugation only: which tenses to be asked about. At least one stays ticked. */}

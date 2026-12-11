@@ -6,7 +6,7 @@ import { norm, stripAccents, meanings, dropPronoun } from '../src/lib/text.js';
 import fr from '../src/languages/fr/index.js';
 import es from '../src/languages/es/index.js';
 import { grade, expectedText, feedbackFor, isCorrect } from '../src/lib/grade.js';
-import { inPool, drawFromDeck, bandsOf, bandsFromTier } from '../src/lib/deck.js';
+import { inPool, drawFromDeck, bandsOf, bandsFromTier, customRange, rangeProblem } from '../src/lib/deck.js';
 import { makeCard, describeCard } from '../src/lib/card.js';
 
 const ETRE = {
@@ -84,6 +84,34 @@ test('bandsOf: cuts the ranks at the tiers', () => {
 test('bandsFromTier: an old "top N" setting becomes every band up to N', () => {
   assert.deepEqual(bandsFromTier('300', TIERS), [100, 300]);
   assert.deepEqual(bandsFromTier('1000', TIERS), TIERS);
+});
+
+test('customRange: whole numbers, smallest first, within the language', () => {
+  assert.deepEqual(customRange(1, 17, 1000), { from: 1, to: 17 });
+  assert.deepEqual(customRange('12', '12', 1000), { from: 12, to: 12 }); // text from the boxes; one verb is a range too
+  for (const [a, b] of [[0, 5], [5, 4], [1, 1001], ['', 5], [1, ''], [1.5, 4], ['x', 4], [-3, 4]]) {
+    assert.equal(customRange(a, b, 1000), null, `${a}-${b}`);
+  }
+});
+
+test('rangeProblem: says what is wrong, in the order a player would fix it', () => {
+  assert.equal(rangeProblem(1, 17, 1000), null);
+  assert.match(rangeProblem('', 5, 1000), /both boxes/);
+  assert.match(rangeProblem(2.5, 5, 1000), /whole numbers/);
+  assert.match(rangeProblem(0, 5, 1000), /whole numbers/);
+  assert.match(rangeProblem(120, 100, 1000), /first number can't be bigger than the second/);
+  assert.match(rangeProblem(1, 1001, 1000), /last rank is 1000/);
+});
+
+test('inPool: a custom range joins the ticked bands, and a pile still ignores both', () => {
+  const at = rank => ({ rank, verb: 'x' });
+  const exact = { bands: [], custom: { from: 12, to: 17 }, pile: 'all' }; // only 12-17
+  assert.deepEqual([11, 12, 17, 18].map(rank => inPool(at(rank), exact, {}, TIERS)), [false, true, true, false]);
+  const both = { bands: [500], custom: { from: 1, to: 10 }, pile: 'all' }; // 1-10 and 301-500
+  assert.deepEqual([10, 11, 300, 301, 500, 501].map(rank => inPool(at(rank), both, {}, TIERS)), [true, false, false, true, true, false]);
+  assert.equal(inPool(at(5), { bands: [100], custom: null, pile: 'all' }, {}, TIERS), true); // no custom: as before
+  assert.equal(inPool(at(5), { bands: [100], pile: 'all' }, {}, TIERS), true); // an older saved setting has no custom at all
+  assert.equal(inPool(at(15), { bands: [], custom: { from: 12, to: 17 }, pile: 'notmastered' }, { x: 'always' }, TIERS), false);
 });
 
 test('inPool: ticked bands, pile filter, and "not mastered"', () => {

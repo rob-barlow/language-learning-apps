@@ -47,6 +47,8 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
 table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.9rem}
 td{padding:3px 6px;border-bottom:1px solid var(--line)}
 td:first-child{color:var(--mute);width:34%}
+.custom-range{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.85rem}
+.custom-range input{width:5em;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .hidden{display:none!important}
 .foot{margin-top:18px;font-size:.78rem;color:var(--mute)}
 .foot a{color:inherit}

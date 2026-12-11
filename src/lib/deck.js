@@ -15,12 +15,34 @@ export function bandsFromTier(tier, tiers) {
   return tiers.filter(n => n <= +tier);
 }
 
+// A custom range of ranks, "1-17": two whole numbers, from at least 1, to no smaller than from, and no more than `max`
+// (the last rank the language has). -> { from, to }, or null if it is not a usable range.
+export function customRange(from, to, max) {
+  return rangeProblem(from, to, max) ? null : { from: Number(from), to: Number(to) };
+}
+
+// What is wrong with a custom range, in words for the player, or null if it is fine.
+export function rangeProblem(from, to, max) {
+  const a = Number(from);
+  const b = Number(to);
+  const whole = n => Number.isInteger(n) && n >= 1;
+  if (String(from).trim() === '' || String(to).trim() === '') return 'Fill in both boxes.';
+  if (!whole(a) || !whole(b)) return 'Use whole numbers, 1 or more.';
+  if (a > b) return 'The first number can\'t be bigger than the second.';
+  if (b > max) return `The last rank is ${max}.`;
+  return null;
+}
+
 // Does this verb belong in the current selection?
 //   settings.bands: the ticked bands (each a last rank). A verb is in if its rank falls in one of them.
+//   settings.custom: null, or { from, to }: a range of ranks that is in as well (see customRange). Together they make the selection..
 //   settings.pile: 'all' | 'notmastered' | a pile name
 export function inPool(verb, settings, piles, tiers) {
   if (settings.pile !== 'all' && settings.pile !== 'notmastered') return piles[verb.verb] === settings.pile; // a specific pile ignores the bands
-  const inBand = bandsOf(tiers).some(b => settings.bands.includes(b.to) && verb.rank >= b.from && verb.rank <= b.to);
+  const { custom } = settings;
+  const inBand =
+    bandsOf(tiers).some(b => settings.bands.includes(b.to) && verb.rank >= b.from && verb.rank <= b.to) ||
+    (custom != null && verb.rank >= custom.from && verb.rank <= custom.to);
   return inBand && (settings.pile === 'all' || piles[verb.verb] !== 'always');
 }
 
