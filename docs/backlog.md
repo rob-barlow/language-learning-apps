@@ -13,12 +13,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 ## To do
 
 ### Quiz and word lists
-- Accept minor typos (e.g. "rember" for "remember"). [M: the code is small, the care is in the rules. The marking is
-  one file (`src/lib/grade.js`) and already has a "nearly" result for missing accents, so a typo could be another
-  "nearly". The hard part is not accepting wrong answers: in conjugation mode one letter IS the answer ("mange" vs
-  "manges"), so typos would be for meaning cards only; short words need a stricter rule (an edit of 1 only from
-  about 5 letters, none for 3-letter words like "go"/"do"); and 1v1 must use the same rules for both players.
-  Needs a decision on how forgiving to be, then a good set of tests of near-miss pairs that must and must not pass.]
 - Top 1000 nouns, other word types and modes. [XL. New data pipeline per type and language, new card kinds, new
   scoring keys, new API validation. Do verbs-only languages first; spec it before starting.]
 
@@ -30,6 +24,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   offer a language picker or both players on one site.]
 - Public games anyone can join, alongside private ones. [L. A lobby list, listing and expiry rules, and abuse
   handling. Ready-up and join-by-code are done.]
+- Multiple choice in 1v1 as a grid (2 x 2) rather than a vertical list. [S-M. Easier to reach with a thumb and it keeps the card shorter. The options are one shared component (`Choices.jsx`), so the quiz card changes too, and the layout needs thinking through on a narrow phone, where long options such as "to put down, to place, to ask (a question)" must still fit. Try a few layouts with screenshots before choosing.]
 - Better look for the race, e.g. two wizards instead of a moving bar. [M, mostly art.]
 - Make 1v1 its own page instead of a modal. [M. Today it is a `<dialog>` opened from the header (`Versus.jsx`), with the
   address bar following `?match=CODE`. A page would give the race the whole screen, a real back button and a link that
@@ -37,6 +32,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   outside-click guards, the leave confirmation) to page navigation, and care that all three sites stay in step.]
 
 ### Site-wide
+- Prioritise phones: test on a real phone and improve the phone UI. [M to start, then ongoing. Check every screen on a narrow screen and a touch device: the header buttons, the settings grid, the 1v1 dialog and race, the conjugation tables, the options and keyboards (the on-screen keyboard covering the answer box, auto-capitalisation and autocorrect on the answer field). Decide the sizes to test (for example 360 and 390 px wide) and set up a quick way to try the dev site from a phone on the same network. Related: the grid options, 1v1 as its own page.]
 - Make the site look less sterile: colours. [M. Do it once through the CSS variables, check all three sites.]
 - Better streak display, e.g. an animation. [S-M.]
 - More languages: Welsh, Hindi, German. [L each. German is the easiest (verbecc and spaCy cover it). Welsh and Hindi
