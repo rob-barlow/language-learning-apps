@@ -66,3 +66,10 @@ for forms that look wrong. A second automatic check using spaCy's lemmatizer was
 - Verbs with both auxiliaries (*aumentare, finire, cominciare...*) use the one that matches the example.
 - verbecc's data derives from [Verbiste](https://perso.b2b2c.ca/~sarrazip/dev/verbiste.html) (GPL).
   Conjugated forms are facts rather than creative work, but keep the acknowledgement.
+
+## Hindi (different)
+
+Hindi has its own small pipeline: `hi.txt` (hand-picked verbs, meanings and hand-written examples with their
+romanisation, one per line) and `build_hi.py`, which writes `src/languages/hi/verbs.js` and romanises the infinitives
+(rule in its header; needs `pip install indic-transliteration`). No verbecc and no conjugation tables yet. The
+reasons and the plan are in [docs/specs/hindi.md](../../docs/specs/hindi.md). Not checked by a native speaker.

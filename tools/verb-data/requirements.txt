@@ -1,1 +1,2 @@
 verbecc>=2.1
+indic-transliteration>=0.6   # Hindi only (build_hi.py)
