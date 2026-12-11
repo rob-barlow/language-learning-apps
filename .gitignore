@@ -5,6 +5,7 @@ dist
 .wrangler
 dist-it
 dist-es
+dist-hi
 verbecc.log
 __pycache__
 tools/verb-data/corpus/data/

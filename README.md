@@ -15,9 +15,11 @@ npm install
 npm run dev       # French: Vite dev server with hot reload (port 8788, uses .env.development)
 npm run dev:all   # French + the sign-in service (8787) + the API (8789) in one terminal; or: npm run dev:all -- it es home
 npm run dev:it    # Italian (port 8790)      npm run dev:es    # Spanish (port 8791)
+npm run dev:hi    # Hindi (port 8793)
 npm run build     # French production build into dist/
 npm run build:it  # Italian into dist-it/    npm run build:es  # Spanish into dist-es/
-npm run build:all # all three
+npm run build:hi  # Hindi into dist-hi/
+npm run build:all # every site, and the home page
 npm run preview   # serve the built dist/ locally
 npm test          # unit tests for the quiz logic
 npm run dev:wrangler  # run the production build under wrangler (uses .env.production)
@@ -78,11 +80,11 @@ Then sign in on `http://localhost:8788`. The cookie is set for `localhost`, so i
 ## Languages
 
 Each language is a folder in `src/languages/` with its configuration and verb data; a build picks
-one (`VITE_LANG=fr|it|es`, default `fr`) and bundles only that. See
+one (`VITE_LANG=fr|it|es|hi`, default `fr`) and bundles only that. See
 [src/languages/README.md](src/languages/README.md). Italian and Spanish data is generated, see
 [tools/verb-data/README.md](tools/verb-data/README.md) (1000 verbs each, like French).
 
-Each site deploys separately: `wrangler.jsonc` is French, `wrangler.it.jsonc` and `wrangler.es.jsonc`
+Each site deploys separately: `wrangler.jsonc` is French, `wrangler.it.jsonc`, `wrangler.es.jsonc` and `wrangler.hi.jsonc`
 the others (`npx wrangler deploy -c wrangler.it.jsonc`). Before a new site can sign people in, its host
 must be allowed by the `ALLOWED_HOSTS` setting of both the `auth` and `languages-api` services.
 

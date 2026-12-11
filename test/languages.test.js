@@ -13,8 +13,11 @@ import { LANGUAGES as SCOREBOARD_TABS } from '../src/lib/constants.js';
 import fr from '../src/languages/fr/index.js';
 import it from '../src/languages/it/index.js';
 import es from '../src/languages/es/index.js';
+import hi from '../src/languages/hi/index.js';
 
+// The languages with conjugation data. Hindi (meaning questions only) is tested in hindi.test.js.
 const LANGUAGES = { fr, it, es };
+const ALL_LANGUAGES = { ...LANGUAGES, hi };
 
 // What languages-api accepts as a verb (see its src/config.js): the whole list must be saveable.
 const API_VERB_PATTERN = /^[\p{L}\p{M}'’ -]{1,64}$/u;
@@ -113,7 +116,7 @@ test('Italian: the pronoun is optional, accents are "near"', () => {
 test('the scoreboard tabs list every language, with the names each site uses', () => {
   assert.deepEqual(
     SCOREBOARD_TABS.map(({ code, name }) => ({ code, name })),
-    Object.values(LANGUAGES).map(l => ({ code: l.code, name: l.name })),
+    Object.values(ALL_LANGUAGES).map(l => ({ code: l.code, name: l.name })),
   );
 });
 

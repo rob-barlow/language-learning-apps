@@ -15,6 +15,7 @@ export const LANGUAGES = [
   { code: 'fr', name: 'French', host: 'fr.robdev.uk' },
   { code: 'it', name: 'Italian', host: 'it.robdev.uk' },
   { code: 'es', name: 'Spanish', host: 'es.robdev.uk' },
+  { code: 'hi', name: 'Hindi', host: 'hi.robdev.uk' },
 ];
 
 export const DEFAULT_SETTINGS = {

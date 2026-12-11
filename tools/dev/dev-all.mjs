@@ -1,7 +1,7 @@
 // Starts the local development servers together, in one terminal, with each line of output labelled:
 //
 //   npm run dev:all                 French site (8788) + sign-in service (8787) + API (8789)   <- the usual set
-//   npm run dev:all -- it es home   pick services by name instead: fr it es home auth api
+//   npm run dev:all -- it es home   pick services by name instead: fr it es hi home auth api
 //
 // Each one is just that project's own `npm run dev`, started in its own folder (the sign-in service and the API are
 // the sibling repos, see CLAUDE.md). Ctrl+C stops them all. The sign-in service prints the emailed login code in its
@@ -21,6 +21,7 @@ const SERVICES = {
   fr: { cwd: REPO, script: 'dev', port: 8788, color: 36 },
   it: { cwd: REPO, script: 'dev:it', port: 8790, color: 36 },
   es: { cwd: REPO, script: 'dev:es', port: 8791, color: 36 },
+  hi: { cwd: REPO, script: 'dev:hi', port: 8793, color: 36 },
   home: { cwd: REPO, script: 'dev:home', port: 8792, color: 35 },
   auth: { cwd: SIBLING('auth'), script: 'dev', port: 8787, color: 33 },
   api: { cwd: SIBLING('languages-api'), script: 'dev', port: 8789, color: 32 },
