@@ -1,6 +1,6 @@
 // Marking an answer.
 
-import { norm, meanings, dropPronoun, withinOneEdit } from './text.js';
+import { norm, meanings, dropPronoun, verbForms, verbLabel, withinOneEdit } from './text.js';
 
 // The key under which a card's extra accepted answers are listed in a language's extra-answers.js:
 // "aller|meaning|fr-en" for a meaning card, "être|conj|present|2" (tense key, person index) for a conjugation card.
@@ -38,7 +38,7 @@ function gradeTypo(input, card, language) {
   if (!typed || realAnswers(language, card.dir).has(typed)) return 'bad';
 
   const extras = (language.extraAnswers?.[extraKey(card)] ?? []).map(clean);
-  const accepted = [...(intoEnglish ? meanings(card.v.english) : [norm(card.v.verb)]), ...extras];
+  const accepted = [...(intoEnglish ? meanings(card.v.english) : verbForms(card.v).map(norm)), ...extras];
   const close = accepted.some(answer => answer.length >= TYPO_MIN_LENGTH && withinOneEdit(typed, language.strip(answer)));
   return close ? 'typo' : 'bad';
 }
@@ -49,7 +49,7 @@ const answerSets = new WeakMap();
 function realAnswers(language, dir) {
   if (!answerSets.has(language)) answerSets.set(language, {});
   const sets = answerSets.get(language);
-  sets[dir] ??= new Set(language.verbs.flatMap(v => (dir === 'fr-en' ? meanings(v.english) : [norm(v.verb)])).map(language.strip));
+  sets[dir] ??= new Set(language.verbs.flatMap(v => (dir === 'fr-en' ? meanings(v.english) : verbForms(v).map(norm))).map(language.strip));
   return sets[dir];
 }
 
@@ -99,9 +99,10 @@ function gradeAgainstData(input, card, language) {
     return 'bad';
   }
 
-  const expected = norm(card.v.verb);
-  if (answer === expected) return 'ok';
-  if (strip(answer) === strip(expected)) return 'near';
+  // Into the language: the infinitive, or for Hindi its romanisation too ("karnā" and, losing the marks, "karna" is near).
+  const expected = verbForms(card.v).map(norm);
+  if (expected.includes(answer)) return 'ok';
+  if (expected.map(strip).includes(strip(answer))) return 'near';
   return 'bad';
 }
 
@@ -111,12 +112,12 @@ export const isCorrect = gradeResult => gradeResult === 'ok' || gradeResult === 
 // The correct answer, as shown after answering.
 export function expectedText(card) {
   if (card.mode === 'conj') return card.expected;
-  return card.dir === 'fr-en' ? card.v.english : card.v.verb;
+  return card.dir === 'fr-en' ? card.v.english : verbLabel(card.v);
 }
 
 // In meaning mode the feedback also shows the other language in brackets.
 export function otherSideText(card) {
-  return card.dir === 'fr-en' ? card.v.verb : card.v.english;
+  return card.dir === 'fr-en' ? verbLabel(card.v) : card.v.english;
 }
 
 // Headline and colour for the feedback box. 'skip' is "I don't know".

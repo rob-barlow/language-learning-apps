@@ -8,10 +8,13 @@ import { bandsOf } from '../../lib/deck.js';
 import { VERSUS, timeOf } from '../../lib/versus.js';
 
 const ALL_TENSES = language.tenses.map(t => t.key);
+// Only the bands this language has verbs for (Hindi stops at 100), and a default that fits; the API refuses the rest.
+const BANDS = VERSUS.BANDS.filter(to => language.tiers.includes(to));
+const DEFAULT_BANDS = VERSUS.DEFAULT_BANDS.some(to => BANDS.includes(to)) ? VERSUS.DEFAULT_BANDS.filter(to => BANDS.includes(to)) : [BANDS[0]];
 
 // `initial` is the settings last used ({ bands, dir, seconds }), so going Back from the waiting room finds them as they were.
 export default function CreateMatch({ initial, onCreated, onBack }) {
-  const [bands, setBands] = useState(initial?.bands ?? VERSUS.DEFAULT_BANDS);
+  const [bands, setBands] = useState(initial?.bands ?? DEFAULT_BANDS);
   const [dir, setDir] = useState(initial?.dir ?? VERSUS.DEFAULT_DIR);
   const [seconds, setSeconds] = useState(initial?.seconds ?? VERSUS.DEFAULT_SECONDS);
   const [mode, setMode] = useState(initial?.mode ?? VERSUS.DEFAULT_MODE);
@@ -60,7 +63,7 @@ export default function CreateMatch({ initial, onCreated, onBack }) {
       </fieldset>
       <fieldset>
         <legend>What kind of questions?</legend>
-        {VERSUS.MODES.map(({ mode: value, label }) => (
+        {VERSUS.MODES.filter(({ mode: value }) => value === 'meaning' || value === 'choice' || ALL_TENSES.length > 0).map(({ mode: value, label }) => (
           <label key={value} className="vs-option">
             <input type="radio" name="vsMode" value={value} checked={mode === value} onChange={() => setMode(value)} />
             {label}
@@ -97,7 +100,7 @@ export default function CreateMatch({ initial, onCreated, onBack }) {
       )}
       <fieldset>
         <legend>Which verbs?</legend>
-        {bandsOf(VERSUS.BANDS).map(({ from, to }) => (
+        {bandsOf(BANDS).map(({ from, to }) => (
           <label key={to} className="vs-option">
             <input
               type="checkbox"

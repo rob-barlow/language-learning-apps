@@ -45,10 +45,12 @@ export default function Feedback({ card, grade }) {
 
       <div className="ex">
         <div className="fr">{v.example}</div>
+        {v.example_roman && <div className="en">{v.example_roman}</div>}
         <div className="en">{v.example_en}</div>
       </div>
 
-      <details className="conj">
+      {/* a language without conjugation data (Hindi, for now) has nothing to list */}
+      {language.tenses.length > 0 && <details className="conj">
         <summary>Conjugations</summary>
         <table>
           <tbody>
@@ -71,7 +73,7 @@ export default function Feedback({ card, grade }) {
             </tr>
           </tbody>
         </table>
-      </details>
+      </details>}
     </div>
   );
 }

@@ -24,7 +24,7 @@ export default function Settings({ settings, onChange }) {
         Mode
         <select {...field('mode')}>
           <option value="meaning">Meaning</option>
-          <option value="conj">Conjugation</option>
+          {allKeys.length > 0 && <option value="conj">Conjugation</option>}
         </select>
       </label>
 

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import language from '@language';
 import { PILES } from '../lib/constants.js';
+import { verbLabel } from '../lib/text.js';
 
 function PileSection({ pile, piles, setPile }) {
   const verbs = language.verbs.filter(v => piles[v.verb] === pile);
@@ -15,7 +16,7 @@ function PileSection({ pile, piles, setPile }) {
       {verbs.map(v => (
         <div className="prow" key={v.verb}>
           <span className="ptxt">
-            <b>{v.verb}</b>{' — ' + v.english}
+            <b>{verbLabel(v)}</b>{' — ' + v.english}
           </span>
           {otherPiles.map(target => (
             <button type="button" className="ghost small" key={target} onClick={() => setPile(v.verb, target)}>

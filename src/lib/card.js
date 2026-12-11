@@ -10,7 +10,7 @@
 //                 `answerIndex`). Cards typed as usual have no `format`.
 
 import { shuffle } from './deck.js';
-import { meanings } from './text.js';
+import { meanings, verbLabel } from './text.js';
 
 const randomItem = items => items[Math.floor(Math.random() * items.length)];
 
@@ -37,7 +37,7 @@ export function seededRandom(seed) {
 // The wrong ones are other verbs from the ranks being practised, never one that shares a meaning with the right
 // answer ("to start" and "to begin" must not both be offered), so exactly one option is right.
 export function choiceOptions(verb, dir, language, settings, random = Math.random) {
-  const text = v => (dir === 'fr-en' ? v.english : v.verb);
+  const text = v => (dir === 'fr-en' ? v.english : verbLabel(v));
   const mine = new Set(meanings(verb.english));
   const clash = v => v.verb === verb.verb || text(v) === text(verb) || meanings(v.english).some(m => mine.has(m));
 
@@ -131,12 +131,12 @@ export function describeCard(card, language) {
     const tense = language.tenses.find(t => t.key === card.tense);
     return {
       tag: 'Conjugate · ' + tense.label,
-      prompt: v.verb,
+      prompt: verbLabel(v),
       sub: v.english + ' — ' + language.persons[card.person],
     };
   }
   if (card.dir === 'fr-en') {
-    return { tag: `${language.name} → English`, prompt: v.verb, sub: '#' + v.rank };
+    return { tag: `${language.name} → English`, prompt: verbLabel(v), sub: '#' + v.rank };
   }
   return { tag: `English → ${language.name}`, prompt: v.english, sub: 'Type the infinitive · #' + v.rank };
 }

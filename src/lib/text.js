@@ -13,6 +13,13 @@ export function stripAccents(s, keep = '') {
   return t;
 }
 
+// How a verb is shown: the infinitive, with its romanisation in brackets for a language written in another script
+// (Hindi: "करना (karnā)"). The other languages have no `roman` and show the infinitive alone.
+export const verbLabel = v => (v.roman ? `${v.verb} (${v.roman})` : v.verb);
+
+// What a player may type for a verb when translating into the language: the infinitive, or its romanisation.
+export const verbForms = v => (v.roman ? [v.verb, v.roman] : [v.verb]);
+
 // Lower-case, straighten apostrophes, collapse whitespace.
 export const norm = s =>
   s.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
