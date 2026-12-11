@@ -13,11 +13,11 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 ## To do
 
 ### Quiz and word lists
-- Pick exactly which ranks to practise, e.g. 1-15 or 1-17, instead of only the fixed bands (1-100, 101-300, ...). [S-M. Today `settings.bands` is a list of band names and `deck.js` filters by them; this would add a from/to pair (or a single "top N") that works alongside or instead of the bands. Needs a UI that stays simple on a phone, a decision on whether the 1v1 host gets the same choice (the API validates bands and the server deals ranks from them, so it would need a change there), and care that the piles and saved settings from before still load.]
 - Top 1000 nouns, other word types and modes. [XL. New data pipeline per type and language, new card kinds, new
   scoring keys, new API validation. Do verbs-only languages first; spec it before starting.]
 
 ### 1v1
+- Pick exact ranks in 1v1 too (the quiz has a Custom range, e.g. 1-17). [M. The API validates `bands` and the server deals ranks from them, so it needs a `custom` field in the match settings, its validation, `ranksIn`, and the host's setup screen.]
 - Handicaps: different points-to-win per player. [M. Rules are in the pure game code, so testable; UI and spec needed.]
 - Guests can play 1v1. [L, and risky. The API trusts the signed-in session; guests need a temporary identity,
   and the one-match-per-host and report limits rely on it. Needs a decision.]
