@@ -1,4 +1,4 @@
-// The quiz: which card is showing, whether it has been answered, and the session score.
+// The quiz: which card is showing, whether it has been answered, and the streak.
 //
 //   card     the current question (see lib/card.js), or null when the selection is empty
 //   outcome  null while unanswered, afterwards { grade, correct, prev, chosen }
@@ -6,9 +6,9 @@
 //              grade: 'ok' | 'near' | 'bad' | 'skip'
 //              correct: whether it counts as correct (can be flipped by "Count as correct")
 //              prev: the verb's pile *before* this answer, so it can be restored
-//              prevStreak: the session streak before this answer, so "Count as correct" can continue it
+//              prevStreak: the streak before this answer, so "Count as correct" can continue it
 //              reported: true once "Count as correct" has sent a report for it
-//   session  { correct, total, streak } for this visit (not saved)
+//   streak   { now, best } in a row correct, and the best of this visit (not saved)
 //
 // Piles live in useProgress; this hook reads them and asks for changes through `setPile`.
 // Every answer is also reported through `onAnswer(card, correct, correction)` so points can be recorded, and
@@ -20,7 +20,7 @@ import { makeCard } from '../lib/card.js';
 import { drawFromDeck } from '../lib/deck.js';
 import { grade, isCorrect } from '../lib/grade.js';
 
-const EMPTY_SESSION = { correct: 0, total: 0, streak: 0 };
+const NO_STREAK = { now: 0, best: 0 };
 
 // A wrong answer comes round again after this many other cards.
 const REQUEUE_AFTER = 6;
@@ -33,7 +33,7 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
   const [card, setCard] = useState(null);
   const [outcome, setOutcome] = useState(null);
   const [input, setInput] = useState('');
-  const [session, setSession] = useState(EMPTY_SESSION);
+  const [streak, setStreak] = useState(NO_STREAK);
 
   // `forSettings`/`forPiles` default to the current ones; callers pass new values when they have
   // just changed them and React has not re-rendered yet.
@@ -61,8 +61,8 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
     startOver();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function resetSession() {
-    setSession(EMPTY_SESSION);
+  function resetStreak() {
+    setStreak(NO_STREAK);
   }
 
   // Record an answer. `gradeResult` is 'ok' | 'near' | 'bad' | 'skip'; `chosen` the option picked on a multiple choice card.
@@ -71,12 +71,11 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
     const correct = isCorrect(gradeResult);
     onAnswer(card, correct);
 
-    setOutcome({ grade: gradeResult, correct, prev: piles[verb], prevStreak: session.streak, chosen });
-    setSession(s => ({
-      correct: s.correct + (correct ? 1 : 0),
-      total: s.total + 1,
-      streak: correct ? s.streak + 1 : 0,
-    }));
+    setOutcome({ grade: gradeResult, correct, prev: piles[verb], prevStreak: streak.now, chosen });
+    setStreak(s => {
+      const now = correct ? s.now + 1 : 0;
+      return { now, best: Math.max(s.best, now) };
+    });
 
     if (!correct) {
       setPile(verb, 'dont');
@@ -112,7 +111,10 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
     const reported = onReport?.(card, input) ?? false; // `input` still holds what was typed
     setOutcome({ ...outcome, correct: true, reported });
     // The wrong answer reset the streak, so put back the one it had before and add this answer to it.
-    setSession(s => ({ ...s, correct: s.correct + 1, streak: outcome.prevStreak + 1 }));
+    setStreak(s => {
+      const now = outcome.prevStreak + 1;
+      return { now, best: Math.max(s.best, now) };
+    });
     setPile(verb, outcome.prev ?? null); // back to where it was (or unsorted)
     deck.current = deck.current.filter(v => v.verb !== verb);
   }
@@ -134,7 +136,7 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
   });
 
   return {
-    card, outcome, input, session,
-    setInput, submit, choose, giveUp, countAsCorrect, nextCard, startOver, resetSession,
+    card, outcome, input, streak,
+    setInput, submit, choose, giveUp, countAsCorrect, nextCard, startOver, resetStreak,
   };
 }

@@ -56,7 +56,7 @@ export default function App() {
   async function resetProgress() {
     if (!(await confirm({ title: 'Reset all learning progress?', confirmLabel: 'Reset', danger: true }))) return;
     clearPiles();
-    quiz.resetSession();
+    quiz.resetStreak();
     quiz.startOver(settings, {});
   }
 
@@ -74,7 +74,7 @@ export default function App() {
       {scoreboardOpen && <Scoreboard user={auth.user} initialLang={language.code} onClose={() => setScoreboardOpen(false)} />}
       {versus.open && <Versus auth={auth} code={versus.code} onCode={startMatch} onClose={closeVersus} />}
       <Settings settings={settings} onChange={changeSetting} />
-      <Stats session={quiz.session} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
+      <Stats streak={quiz.streak} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
       <FlashCard quiz={quiz} setPile={setPile} />
       <PilesPanel piles={piles} setPile={setPile} />
       {/* the tables are for learning conjugation, so only in that mode */}

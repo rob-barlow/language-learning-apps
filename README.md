@@ -106,7 +106,7 @@ src/
                       Versus/ (the 1v1 dialog, race screen and tug of war)
   hooks/
     useProgress.js    saved settings + piles (localStorage + account sync); the one place that knows where
-    useQuiz.js        current card, answering, session score, "count as correct"
+    useQuiz.js        current card, answering, streak, "count as correct"
     useMatch.js       one 1v1 match: connects the WebSocket and gives the screen its state
     useUser.js        who is signed in (asks the auth service)
   languages/          one folder per language: config, meta, verbs (see its README)
