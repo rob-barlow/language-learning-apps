@@ -10,8 +10,20 @@ fieldset.tenses{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;margin
 fieldset.tenses legend{font-size:.65rem;color:var(--mute);text-transform:uppercase;letter-spacing:.5px;padding:0 4px}
 fieldset.tenses label{display:flex;align-items:center;gap:5px}
 select{font:inherit;font-size:.85rem;padding:6px 4px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);text-transform:none;letter-spacing:0}
-.stats{display:flex;gap:16px;font-size:.85rem;color:var(--mute);margin-bottom:12px;flex-wrap:wrap}
+.stats{display:flex;align-items:baseline;gap:16px;font-size:.85rem;color:var(--mute);margin-bottom:12px;flex-wrap:wrap}
 .stats b{color:var(--ink)}
+.streak{display:inline-flex;align-items:baseline;gap:4px}
+.streak b{display:inline-block}
+.streak b.pop{animation:streak-pop .35s ease-out}
+.streak b.lost{animation:streak-shake .4s}
+@keyframes streak-pop{40%{transform:scale(1.6);color:var(--ok)}}
+@keyframes streak-shake{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}20%,80%{color:var(--bad)}}
+.flame{display:inline-block;transform-origin:50% 90%;line-height:1;margin-block:-.5em;animation:flame-flicker 1s infinite alternate ease-in-out}
+.flame.f1{font-size:1rem}.flame.f2{font-size:1.3rem}.flame.f3{font-size:1.6rem}.flame.f4{font-size:1.9rem}
+.flame.out{font-size:1.3rem;animation:flame-puff .5s forwards}
+@keyframes flame-flicker{from{transform:rotate(-6deg) scale(1)}to{transform:rotate(6deg) scale(1.12)}}
+@keyframes flame-puff{to{transform:translateY(-8px) scale(.3);opacity:0}}
+@media (prefers-reduced-motion:reduce){.streak b,.flame{animation:none}.flame.out{display:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .tag{font-size:.75rem;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
 .prompt{font-size:2rem;font-weight:650;margin:0 0 4px;word-break:break-word}
