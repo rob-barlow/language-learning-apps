@@ -27,5 +27,21 @@ export const meanings = english =>
     .map(m => norm(m.replace(/\([^)]*\)/g, '')).replace(/^to /, ''))
     .filter(Boolean);
 
+// Are these two strings at most one edit apart? An edit is a letter added, a letter left out, one letter changed, or two
+// neighbouring letters swapped ("beleive" is one edit from "believe"). Equal strings are zero edits, so true.
+export function withinOneEdit(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  if (a.length === b.length) {
+    while (a[i] === b[i]) i++; // the first place they differ
+    // one letter changed, or the two letters here swapped
+    return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  }
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  while (i < short.length && short[i] === long[i]) i++;
+  return short.slice(i) === long.slice(i + 1); // the longer one has one extra letter here
+}
+
 // "je suis" -> "suis", using the language's subject-pronoun pattern.
 export const dropPronoun = (s, pronouns) => s.replace(pronouns, '');

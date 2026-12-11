@@ -90,8 +90,8 @@ for (const [code, language] of Object.entries(LANGUAGES)) {
         assert.equal(extra, norm(extra), `${where}: write it lower case, single-spaced, trimmed`);
         assert.ok(!seen.has(where), `${where}: listed twice`);
         seen.add(where);
-        // Checked against the data alone, so an entry the normal rules already accept is flagged as redundant.
-        assert.equal(grade(extra, card, { ...language, extraAnswers: undefined }), 'bad', `${where}: already accepted without it`);
+        // Checked against the data alone (typo forgiveness off, so real alternate spellings like "recognise" stay valid), so an entry the normal rules already accept is flagged as redundant.
+        assert.equal(grade(extra, card, { ...language, extraAnswers: undefined }, { forgiveTypos: false }), 'bad', `${where}: already accepted without it`);
       }
     }
   });

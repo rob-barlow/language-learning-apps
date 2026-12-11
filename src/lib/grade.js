@@ -1,6 +1,6 @@
 // Marking an answer.
 
-import { norm, meanings, dropPronoun } from './text.js';
+import { norm, meanings, dropPronoun, withinOneEdit } from './text.js';
 
 // The key under which a card's extra accepted answers are listed in a language's extra-answers.js:
 // "aller|meaning|fr-en" for a meaning card, "être|conj|present|2" (tense key, person index) for a conjugation card.
@@ -9,15 +9,48 @@ export const extraKey = card =>
     ? `${card.v.verb}|conj|${card.tense}|${card.person}`
     : `${card.v.verb}|meaning|${card.dir}`;
 
-// Returns 'ok' (exactly right), 'near' (right except for accents), 'bad', or
-// null if nothing was typed. `language` supplies the accent and pronoun rules.
+// Returns 'ok' (exactly right), 'near' (right except for accents), 'typo' (a small spelling slip, meaning cards only: see
+// gradeTypo), 'bad', or null if nothing was typed. `language` supplies the accent and pronoun rules.
 // An answer that fails the normal check still counts if it is in the card's list of extra accepted answers
 // (reviewed player reports, see docs/specs/answer-feedback.md). Extras are never shown as the expected answer.
-export function grade(input, card, language) {
+// `forgiveTypos: false` marks against the data and extras only (the extra-answers test uses it to spot redundant extras).
+export function grade(input, card, language, { forgiveTypos = true } = {}) {
   const result = gradeAgainstData(input, card, language);
   if (result !== 'bad') return result;
   const extras = language.extraAnswers?.[extraKey(card)] ?? [];
-  return extras.reduce((best, extra) => betterOf(best, gradeAgainstExtra(input, extra, card, language)), 'bad');
+  const best = extras.reduce((best, extra) => betterOf(best, gradeAgainstExtra(input, extra, card, language)), 'bad');
+  return best === 'bad' && forgiveTypos ? gradeTypo(input, card, language) : best;
+}
+
+// A spelling slip is forgiven (decision 0010) only when all of these hold, so a typo is never a different answer:
+//  - a meaning card. In conjugation one letter IS the answer ("mange" or "manges"), so it never applies there.
+//  - the answer it is close to is at least TYPO_MIN_LENGTH letters long: one edit in "go" or "do" is another word.
+//  - the typed text is not itself a real answer to some other card ("take" for "make"): that is a wrong answer.
+// Accents do not count as edits (they are already forgiven), and "to" before an English answer is optional.
+// The same function marks 1v1, so both players are judged by the same rules.
+export const TYPO_MIN_LENGTH = 5;
+
+function gradeTypo(input, card, language) {
+  if (card.mode !== 'meaning') return 'bad';
+  const intoEnglish = card.dir === 'fr-en';
+  const clean = text => (intoEnglish ? norm(text).replace(/^to /, '') : norm(text));
+  const typed = language.strip(clean(input));
+  if (!typed || realAnswers(language, card.dir).has(typed)) return 'bad';
+
+  const extras = (language.extraAnswers?.[extraKey(card)] ?? []).map(clean);
+  const accepted = [...(intoEnglish ? meanings(card.v.english) : [norm(card.v.verb)]), ...extras];
+  const close = accepted.some(answer => answer.length >= TYPO_MIN_LENGTH && withinOneEdit(typed, language.strip(answer)));
+  return close ? 'typo' : 'bad';
+}
+
+// Every answer some card of this language has, in one direction, accents removed: the English meanings of all the
+// verbs for 'fr-en', the infinitives for 'en-fr'. Built once per language and direction.
+const answerSets = new WeakMap();
+function realAnswers(language, dir) {
+  if (!answerSets.has(language)) answerSets.set(language, {});
+  const sets = answerSets.get(language);
+  sets[dir] ??= new Set(language.verbs.flatMap(v => (dir === 'fr-en' ? meanings(v.english) : [norm(v.verb)])).map(language.strip));
+  return sets[dir];
 }
 
 const betterOf = (a, b) => (a === 'ok' || b === 'ok' ? 'ok' : a === 'near' || b === 'near' ? 'near' : 'bad');
@@ -72,8 +105,8 @@ function gradeAgainstData(input, card, language) {
   return 'bad';
 }
 
-// Does this result count as a correct answer? A near miss (accents) does; giving up ('skip') does not.
-export const isCorrect = gradeResult => gradeResult === 'ok' || gradeResult === 'near';
+// Does this result count as a correct answer? A near miss (accents) and a small typo do; giving up ('skip') does not.
+export const isCorrect = gradeResult => gradeResult === 'ok' || gradeResult === 'near' || gradeResult === 'typo';
 
 // The correct answer, as shown after answering.
 export function expectedText(card) {
@@ -91,8 +124,9 @@ export function feedbackFor(gradeResult) {
   const label =
     gradeResult === 'ok' ? 'Correct!'
     : gradeResult === 'near' ? 'Nearly — watch the accents'
+    : gradeResult === 'typo' ? 'Nearly — check the spelling'
     : gradeResult === 'skip' ? 'The answer is'
     : 'Not quite';
-  const tone = gradeResult === 'skip' ? 'bad' : gradeResult; // CSS class: ok | near | bad
+  const tone = gradeResult === 'skip' ? 'bad' : gradeResult === 'typo' ? 'near' : gradeResult; // CSS class: ok | near | bad
   return { label, tone };
 }
