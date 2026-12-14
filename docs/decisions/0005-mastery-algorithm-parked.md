@@ -1,6 +1,6 @@
 # 0005: Spaced-repetition mastery is a later project; piles stay
 
-Status: accepted
+Status: superseded by [0011](0011-knowledge-levels-and-guided-practice.md)
 
 ## Decision
 Points and the scoreboard are built first, **on top of the existing piles, which do not change**. A better model of

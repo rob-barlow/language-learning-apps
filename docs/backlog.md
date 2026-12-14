@@ -44,15 +44,15 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   rank order: blocks of 10 ranks (1-10, 11-20, ...) with progress bars, only a window of them visible; rethink the piles;
   maybe player-made lists. [XL as a theme; refined into tickets K1-K13 in [knowledge-tracking](specs/knowledge-tracking.md).
   Do in this order:]
-  - K1. Decide what "knowing a verb" means (decision 0011, supersedes the parked [0005](decisions/0005-mastery-algorithm-parked.md)). [S, needs the owner]
-  - K2. Decide where knowledge is computed and kept (API or browser; signed-out history; first sign-in merge). [S]
+  - K1. ~~Decide what "knowing a verb" means~~ DONE: [decision 0011](decisions/0011-knowledge-levels-and-guided-practice.md) (supersedes 0005).
+  - K2. ~~Decide where knowledge is computed and kept~~ DONE (0011): the browser computes from an API digest.
   - K3. The knowledge function: answer history in, level and score out, pure and tested. [M]
-  - K4. Keep and serve the history (an API endpoint on the existing answers log; a local history when signed out). [M-L]
-  - K5. Turn the old piles into starting levels. [S-M]
+  - K4. Keep and serve the history: UTC-day digest endpoint, `answers.correction` column, claims and `history_import` tables, local history when signed out, first sign-in upload. [M-L]
+  - K5. ~~Turn the old piles into starting levels~~ DROPPED (0011): piles are not converted.
   - K6. The roadmap UI: blocks of 10 with progress bars, a window around the current block. Mockups with screenshots first. [M]
   - K7. Tap a block to practise it, and a "Practise next" button. [S-M]
   - K8. Smarter card choice: due and weak first, new verbs in rank order. [M-L]
-  - K9. Replace the piles in the interface (keep "I know this" and "show me more"). [M]
+  - K9. Remove the piles, the pile filter and "Reset all progress" from the interface. [S-M]
   - K10. Player-made lists (needs its own short spec first). [L]
   - K11. One verb in detail: level, question types, last seen, next due. [S-M]
   - K12. Overall figures ("you know N of the top 1000"), feeding the vocabulary-context item below. [S]
