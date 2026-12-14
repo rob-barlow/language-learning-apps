@@ -1,0 +1,76 @@
+// A player's answer history kept in the browser (decision 0011, section 2): the same *digest* the API serves, so the
+// same knowledge function works for signed-out players. Pure functions, no storage here (see hooks/useKnowledge.js).
+//
+// A local row is { verb, tier, day, ok, miss }: counts, so "Count as correct" can cancel exactly one miss, as the API
+// does. `toDigest` turns rows into the API's shape { verb, tier, day, right, wrong }. Days are UTC days, 'YYYY-MM-DD'.
+// Only meaning questions are tracked for now (conjugation gets its own decision).
+
+// Kept small, because it lives in localStorage and is rewritten on every answer: about the latest 20 days of each
+// verb and tier, and never more than this many rows. (The API has its own, larger caps.)
+export const LOCAL_DAYS_PER_VERB_TIER = 20;
+export const MAX_LOCAL_ROWS = 5000;
+// What a first-sign-in upload may carry. These must match languages-api/src/config.js (HISTORY): the API refuses more.
+export const MAX_UPLOAD_ROWS = 3000;
+export const MAX_UPLOAD_CLAIMS = 1000;
+
+// How a card was answered: 'choice', 'typed-fr-en' or 'typed-en-fr'; null for a question that isn't tracked.
+export function tierOf(card) {
+  if (card.mode !== 'meaning') return null;
+  if (card.format === 'choice') return 'choice';
+  return card.dir === 'en-fr' ? 'typed-en-fr' : 'typed-fr-en';
+}
+
+// What happened, ready to add to the history; null when the card isn't tracked.
+export function answerEvent(card, correct, correction, day) {
+  const tier = tierOf(card);
+  return tier ? { verb: card.v.verb, tier, day, correct: Boolean(correct), correction: Boolean(correction) } : null;
+}
+
+// `rows` plus one answer, as a new array. A correction ("Count as correct") cancels one miss that day for the same
+// verb and tier and earns nothing; with no miss to cancel it changes nothing.
+export function addAnswer(rows, { verb, tier, day, correct, correction }) {
+  const at = rows.findIndex(r => r.verb === verb && r.tier === tier && r.day === day);
+  if (correction && (at < 0 || rows[at].miss === 0)) return rows;
+  const before = at < 0 ? { verb, tier, day, ok: 0, miss: 0 } : rows[at];
+  const after = correction ? { ...before, miss: before.miss - 1 }
+    : correct ? { ...before, ok: before.ok + 1 }
+    : { ...before, miss: before.miss + 1 };
+  if (at < 0) return [...rows, after];
+  return rows.map((r, i) => (i === at ? after : r));
+}
+
+export const rowsFromEvents = events => events.reduce(addAnswer, []);
+
+// Keeps the newest days: the latest LOCAL_DAYS_PER_VERB_TIER of each verb and tier, then the newest MAX_LOCAL_ROWS.
+export function trim(rows) {
+  const newestFirst = [...rows].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
+  const seen = new Map();
+  const kept = newestFirst.filter(r => {
+    const key = `${r.verb}|${r.tier}`;
+    const n = (seen.get(key) || 0) + 1;
+    seen.set(key, n);
+    return n <= LOCAL_DAYS_PER_VERB_TIER;
+  });
+  return kept.slice(0, MAX_LOCAL_ROWS);
+}
+
+export const toDigest = rows => rows.map(r => ({ verb: r.verb, tier: r.tier, day: r.day, right: r.ok > 0, wrong: r.miss > 0 }));
+
+// Two digests as one: rows for the same verb, tier and day are combined (right if either was, wrong if either was).
+export function mergeDigests(a, b) {
+  const byKey = new Map();
+  for (const row of [...a, ...b]) {
+    const key = `${row.verb}|${row.tier}|${row.day}`;
+    const before = byKey.get(key);
+    byKey.set(key, before ? { ...before, right: before.right || row.right, wrong: before.wrong || row.wrong } : { ...row });
+  }
+  return [...byKey.values()];
+}
+
+// What a first sign-in uploads: the newest rows that are right or wrong (a day whose only miss was corrected says
+// nothing the API could store) up to the API's limit, and the claims. -> { rows, claims }
+export function uploadPayload(rows, claims) {
+  const usable = toDigest(trim(rows)).filter(r => r.right || r.wrong);
+  usable.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
+  return { rows: usable.slice(0, MAX_UPLOAD_ROWS), claims: claims.slice(0, MAX_UPLOAD_CLAIMS) };
+}

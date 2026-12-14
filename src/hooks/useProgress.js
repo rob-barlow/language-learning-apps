@@ -45,8 +45,9 @@ function load() {
   return fresh;
 }
 
-// `user` is the signed-in user ({ sub, ... }) or null.
-export function useProgress(user) {
+// `user` is the signed-in user ({ sub, ... }) or null. `knowledge` is the result of useKnowledge: every answer is also
+// noted there, and the browser's answer history is offered to the account in the same first-sign-in question.
+export function useProgress(user, knowledge) {
   const confirm = useConfirm();
   const [progress, setProgress] = useState(load);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -107,11 +108,15 @@ export function useProgress(user) {
       // Points earned here while signed out. Like the piles, they are only offered if they're plausibly
       // this person's; otherwise (a different account used this browser) they are dropped below.
       const localPoints = mayOffer ? latest.current.points : 0;
+      // The same goes for the answers and "already known" claims made here (see useKnowledge).
+      const history = mayOffer ? knowledge.offer() : { rows: [], claims: [] };
+      const historyVerbs = new Set(history.rows.map(r => r.verb)).size;
+      const hasHistory = historyVerbs > 0 || history.claims.length > 0;
 
-      if (count > 0 || localPoints > 0) {
+      if (count > 0 || localPoints > 0 || hasHistory) {
         // No "no" by Esc or a click outside: "no" discards this device's progress, so it has to be a clear choice.
         const add = await confirm({
-          ...importQuestion(count, localPoints, MAX_IMPORTED_POINTS),
+          ...importQuestion(count, localPoints, MAX_IMPORTED_POINTS, { verbs: historyVerbs, claims: history.claims.length }),
           confirmLabel: 'Add to my account',
           cancelLabel: 'Discard it',
           dismissible: false,
@@ -122,9 +127,12 @@ export function useProgress(user) {
             piles = mergePiles(server, extra);
           }
           if (localPoints > 0) await importPoints(localPoints);
+          if (hasHistory) await knowledge.upload(history);
         }
       }
       if (cancelled) return;
+      knowledge.clearLocal(); // in the account now, or discarded: either way start from nothing again
+      await knowledge.refresh();
 
       const changed = !samePiles(latest.current.piles, piles);
       // The browser's points are now either in the account or discarded, so start from zero again.
@@ -170,6 +178,7 @@ export function useProgress(user) {
   // Signed in: the server alone decides the points (it caps how often one card pays each day), so the total
   // shown is whatever it replies with; we don't guess.
   function recordAnswer(card, correct, correction = false) {
+    const noted = knowledge.noteAnswer(card, correct, correction);
     if (!useAccount) {
       const earned = pointsFor(card, correct);
       if (earned) setProgress(p => ({ ...p, points: p.points + earned }));
@@ -178,6 +187,8 @@ export function useProgress(user) {
     enqueue(async () => {
       const { total } = await api.recordAnswer(card, correct, correction);
       setAccountPoints(total);
+      // The server cancels the wrong answer a correction corrects; the browser can't be sure of that count, so ask.
+      if (correction) await knowledge.refresh(noted);
     });
   }
 

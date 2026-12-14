@@ -64,6 +64,15 @@ export const api = {
   // -> the account's all-time points in this language
   getScore: () => request('/score').then(data => data.total ?? 0),
 
+  // What the browser needs to work out how well each verb is known (decision 0011): the answer digest (one row per
+  // verb, tier and UTC day) and the "I already know this" claims. -> { digest: [{ verb, tier, day, right, wrong }], claims: [{ verb, day }] }
+  getHistory: () => request('/history'),
+  // "I already know this" (dated today by the server) and its undo.
+  claimVerb: verb => request('/claims/' + encodeURIComponent(verb), { method: 'PUT' }),
+  unclaimVerb: verb => request('/claims/' + encodeURIComponent(verb), { method: 'DELETE' }),
+  // One-off: adds a signed-out player's local history and claims to the account (409 if already done).
+  importHistory: ({ rows, claims }) => request('/history/import', { method: 'POST', body: { rows, claims } }),
+
   // Starts a 1v1 race with the caller as host. `bands` is the verb bands to use, each named by its last rank (100, 300, 500, 1000);
   // `dir` is 'fr-en' (the language into English) or 'en-fr'; `seconds` the length; `mode` 'meaning', 'conj' or 'both' and
   // `tenses` the tense keys to conjugate (see the API README).

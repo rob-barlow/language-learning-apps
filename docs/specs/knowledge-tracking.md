@@ -76,7 +76,14 @@ History of answers for a verb (time, question type, correct) in, level and score
 it, or is duplicated with a test pinning the two together (as `POINTS` is). Done when tests cover: repeats within one
 day, answers across days, a miss after success, decay over a long gap, multiple choice weighted less, an empty history.
 
-**K4. Keep and serve the history.** [M-L] Depends on K3.
+**K4. Keep and serve the history.** **BUILT** (API: migration `0008_knowledge.sql`, `GET /history`, claims, `POST /history/import`;
+sites: `useKnowledge`, `lib/localHistory.js`; nothing shows it yet, that is K6). [M-L] Depends on K3.
+As built: the digest returns the latest 30 days of each verb and tier (at most 20,000 rows); the upload also carries the
+"already known" claims with their dates (up to 3,000 rows and 1,000 claims; the browser sends the newest); claims are
+dated by the server's UTC day when made while signed in; the table `history_import` has the digest's shape; the local
+history keeps the latest 20 days per verb and tier (5,000 rows) under its own `localStorage` key (`<storageKey>.history`);
+the first-sign-in question lists the answers and claims too. A "Count as correct" triggers a digest refetch so the
+cancelled miss is exact. Specified:
 Per 0011: a capped digest endpoint (one entry per verb, tier and UTC day: right or wrong, grouped in SQL, no timezone
 parameter; `source = 'import'` rows excluded; check for a composite index on user, lang, verb); `answers.correction INTEGER
 NOT NULL DEFAULT 0`, stored from the `correction: true` the app already sends (the API drops it today; no backfill); a

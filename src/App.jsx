@@ -13,6 +13,7 @@ import Stats from './components/Stats.jsx';
 import Versus from './components/Versus/Versus.jsx';
 import { codeFromSearch } from './lib/matchLink.js';
 import { useConfirm } from './components/ConfirmDialog.jsx';
+import { useKnowledge } from './hooks/useKnowledge.js';
 import { useProgress } from './hooks/useProgress.js';
 import { useQuiz } from './hooks/useQuiz.js';
 import { useUser } from './hooks/useUser.js';
@@ -26,7 +27,8 @@ export default function App() {
     const code = codeFromSearch(window.location.search);
     return { open: code !== null, code };
   });
-  const { settings, piles, points, recordAnswer, reportAnswer, setSettings, setPile, clearPiles, saveFailed, syncCount } = useProgress(auth.user);
+  const knowledge = useKnowledge(auth.user);
+  const { settings, piles, points, recordAnswer, reportAnswer, setSettings, setPile, clearPiles, saveFailed, syncCount } = useProgress(auth.user, knowledge);
   const quiz = useQuiz({ settings, piles, setPile, onAnswer: recordAnswer, onReport: reportAnswer });
 
   // When the account's piles replace the ones loaded from this browser, the deck may be out of date.

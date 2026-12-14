@@ -50,4 +50,9 @@ test('import question lists the verbs and the points, and mentions the cap only 
   });
   assert.deepEqual(importQuestion(1, 4500, 150000).items, ['1 verb you sorted', '4,500 points']);
   assert.deepEqual(importQuestion(0, 200000, 150000).items, ['200,000 points (at most 150,000 can be added)']);
+  assert.deepEqual(importQuestion(0, 0, 150000, { verbs: 1, claims: 2 }).items, [
+    'your answers for 1 verb',
+    '2 verbs you marked as already known',
+  ]);
+  assert.deepEqual(importQuestion(2, 0, 150000, { verbs: 40 }).items, ['2 verbs you sorted', 'your answers for 40 verbs']);
 });
