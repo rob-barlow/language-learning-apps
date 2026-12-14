@@ -100,13 +100,30 @@ signed-out local piles are ignored. Original text, kept for history: [S-M] Depen
 `always` becomes a starting "Known" (with a date, so it can decay), `sometimes` "Learning", `dont` "Seen", per K1. Done
 when existing players lose nothing and nobody is asked to redo work; includes the account's piles in the API.
 
-**K6. The roadmap UI.** [M] Depends on K4 (can start with fake data). Show **mockups with screenshots first**, as for
-the streak.
+**K6. The roadmap UI.** **BUILT** (`lib/roadmap.js`, `components/Path/`). [M] Depends on K4 (can start with fake data). Mockups were shown; **the owner chose option A**: a
+list of blocks, each with a plain progress bar and a **Practise button on every row**, the current block open to show its
+ten verbs (level colour, name, and markers for "claimed" and "needs a quick check"), a "Practise next" button on top.
+The roadmap lives on a new **language home page** (K6a), and maybe also elsewhere later. Before building: lighten the New
+and Seen colours in dark mode, which almost vanish on the card.
 Blocks of 10 with progress bars, a window around the current block, the current block expanded to its verbs with small
 bars and level names, and a "show all" control. Done when it works with 100 and 1000 verbs (Hindi has 100), on all four
 sites, in light and dark mode, and on a narrow screen (see the phone item).
 
-**K7. Practise a block, and "Practise next".** [S-M] Depends on K6.
+**K6a. A home page for each language.** **BUILT** as "Your path" (`#/`); free practice is `#/practice`, a block is
+`#/practice/31-40`; `hooks/useRoute.js`, `lib/route.js`. (Called "Your path" in the code, because the repo already has a
+`home` site: the landing page that lists the languages.) [M] Depends on nothing (can be built with the roadmap on fake data). Owner's idea: the
+roadmap is the main thing on a new home page, one per language site. The home page has the title, the sign-in, scoreboard
+and 1v1 buttons, a points and verbs-known line, "Your path" (K6), a "Free practice" entry (today's page: settings and the
+card) and a "How to learn here" entry (the backlog item). Pressing Practise next or a block's Practise opens the practice
+page, which has a "← Your path" link and says what is being practised. Open: how the two pages are told apart in the
+address (a `#/practice` style address, so the browser's back button works), and whether the practice page keeps the old
+piles panel until K9 removes it. Done when all four sites open on the home page and a player can get from it to a
+practice sitting and back.
+
+**K7. Practise a block, and "Practise next".** **Partly built with K6:** a block's Practise button asks exactly its ranks
+(meaning mode, whatever the player's own Verbs and Mode settings are; direction and answer type stay theirs) and the page
+says so. "Practise next" is, for now, just the current block; it becomes due-first with K8. Also built early: a per-verb
+"I know this" and "Undo" in the open block (claims); the per-block "I already know all of these" is not. Original text: [S-M] Depends on K6.
 Tapping a block starts practising its ranks (reuses the Custom range). "Practise next" starts the recommended thing.
 Done when both start the right cards and the settings shown on the page match what is being asked.
 

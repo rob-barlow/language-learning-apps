@@ -50,7 +50,10 @@ function CustomRange({ custom, onChange }) {
   );
 }
 
-export default function Settings({ settings, onChange }) {
+// `range` is set when practising a block of the roadmap: the verbs are then fixed, and only meaning questions are asked
+// (they are what builds the levels), so the Mode, Practise and Verbs choices give way to a note saying so.
+export default function Settings({ settings, onChange, range = null, onChooseVerbs }) {
+  const conj = !range && settings.mode === 'conj';
   const field = key => ({ id: key, value: settings[key], onChange: e => onChange(key, e.target.value) });
 
   const allKeys = language.tenses.map(t => t.key);
@@ -74,7 +77,7 @@ export default function Settings({ settings, onChange }) {
 
   return (
     <div className="settings">
-      <label className="f">
+      <label className={range ? 'f hidden' : 'f'}>
         Mode
         <select {...field('mode')}>
           <option value="meaning">Meaning</option>
@@ -83,7 +86,7 @@ export default function Settings({ settings, onChange }) {
       </label>
 
       {/* Direction only applies to meaning questions; display:none keeps the grid layout identical. */}
-      <label className={settings.mode === 'conj' ? 'f hidden' : 'f'} id="dirWrap">
+      <label className={conj ? 'f hidden' : 'f'} id="dirWrap">
         Direction
         <select {...field('dir')}>
           <option value="fr-en">{`${language.name} → English`}</option>
@@ -92,7 +95,7 @@ export default function Settings({ settings, onChange }) {
       </label>
 
       {/* How a meaning question is answered; conjugation is always typed. Hidden, not removed, to keep the grid. */}
-      <label className={settings.mode === 'conj' ? 'f hidden' : 'f'} id="formatWrap">
+      <label className={conj ? 'f hidden' : 'f'} id="formatWrap">
         Answer by
         <select {...field('format')}>
           <option value="typed">Typing</option>
@@ -100,7 +103,7 @@ export default function Settings({ settings, onChange }) {
         </select>
       </label>
 
-      <label className="f">
+      <label className={range ? 'f hidden' : 'f'}>
         Practise
         <select {...field('pile')}>
           <option value="all">All verbs</option>
@@ -112,7 +115,14 @@ export default function Settings({ settings, onChange }) {
       </label>
 
       {/* Which verbs, by how common they are: any mix of bands. At least one stays ticked. */}
-      <fieldset className="tenses">
+      {range && (
+        <fieldset className="tenses fixed">
+          <legend>Verbs</legend>
+          <span>{`${range.from}-${range.to}, from your path`}</span>
+          <button type="button" className="ghost small" onClick={onChooseVerbs}>Choose verbs yourself</button>
+        </fieldset>
+      )}
+      <fieldset className={range ? 'tenses hidden' : 'tenses'}>
         <legend>Verbs</legend>
         {bandsOf(language.tiers).map(({ from, to }) => (
           <label key={to}>
@@ -133,7 +143,7 @@ export default function Settings({ settings, onChange }) {
       </fieldset>
 
       {/* Conjugation only: which tenses to be asked about. At least one stays ticked. */}
-      {settings.mode === 'conj' && (
+      {conj && (
         <fieldset className="tenses">
           <legend>Tenses</legend>
           {language.tenses.map(({ key, label }) => (

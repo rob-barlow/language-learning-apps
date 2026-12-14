@@ -49,7 +49,8 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   - K3. ~~The knowledge function~~ DONE: `src/lib/knowledge.js`, constants in `knowledgeSettings.js`.
   - K4. BUILT (not yet shown anywhere): keep and serve the history: UTC-day digest endpoint, `answers.correction` column, claims and `history_import` tables, local history when signed out, first sign-in upload. [M-L]
   - K5. ~~Turn the old piles into starting levels~~ DROPPED (0011): piles are not converted.
-  - K6. The roadmap UI: blocks of 10 with progress bars, a window around the current block. Mockups with screenshots first. [M]
+  - K6. BUILT: the roadmap UI (option A chosen: list of blocks, plain bars, a Practise button on every row): blocks of 10, a window around the current block. [M]
+  - K6a. BUILT: "Your path", the page each language site opens on, with the roadmap as its main part; practice is a second page. [M]
   - K7. Tap a block to practise it, and a "Practise next" button. [S-M]
   - K8. Smarter card choice: due and weak first, new verbs in rank order. [M-L]
   - K9. Remove the piles, the pile filter and "Reset all progress" from the interface. [S-M]

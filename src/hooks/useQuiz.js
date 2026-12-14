@@ -25,7 +25,8 @@ const NO_STREAK = { now: 0, best: 0 };
 // A wrong answer comes round again after this many other cards.
 const REQUEUE_AFTER = 6;
 
-export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
+// `active` is false while the quiz is not on screen (the path page): Enter must then be left to the page's own buttons.
+export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active = true }) {
   const deck = useRef([]); // mutable on purpose: it is bookkeeping, not something shown on screen
   const lastVerb = useRef(null);
   const cardCount = useRef(0);
@@ -122,6 +123,7 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport }) {
   // Enter moves on to the next card once answered, unless a button that does its own thing has focus.
   const answered = outcome !== null;
   useEffect(() => {
+    if (!active) return undefined;
     const onKeyDown = e => {
       if (e.key !== 'Enter' || !answered) return;
       if (['override', 'reset', 'next'].includes(document.activeElement.id)) return;
