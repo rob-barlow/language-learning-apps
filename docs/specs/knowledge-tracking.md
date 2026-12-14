@@ -68,7 +68,8 @@ players keep history (a capped list in `localStorage`, how long); what happens a
 with the account's, like piles and points are offered today); size and cost of the request for 1000 verbs; the same
 rules for every language, including Hindi.
 
-**K3. The knowledge function, pure and tested.** [M] Depends on K1 (done).
+**K3. The knowledge function, pure and tested.** **DONE:** `src/lib/knowledge.js`, `src/lib/knowledgeSettings.js`,
+`test/knowledge.test.js`. [M] Depends on K1 (done).
 Rules are in 0011 section 1 (levels, one success per UTC day, one step down per day, display-only decay, score table);
 starting numbers in one small constants file with a test pinning their relationships.
 History of answers for a verb (time, question type, correct) in, level and score out. Lives where both sides can use

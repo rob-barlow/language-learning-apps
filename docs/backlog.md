@@ -46,7 +46,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   Do in this order:]
   - K1. ~~Decide what "knowing a verb" means~~ DONE: [decision 0011](decisions/0011-knowledge-levels-and-guided-practice.md) (supersedes 0005).
   - K2. ~~Decide where knowledge is computed and kept~~ DONE (0011): the browser computes from an API digest.
-  - K3. The knowledge function: answer history in, level and score out, pure and tested. [M]
+  - K3. ~~The knowledge function~~ DONE: `src/lib/knowledge.js`, constants in `knowledgeSettings.js`.
   - K4. Keep and serve the history: UTC-day digest endpoint, `answers.correction` column, claims and `history_import` tables, local history when signed out, first sign-in upload. [M-L]
   - K5. ~~Turn the old piles into starting levels~~ DROPPED (0011): piles are not converted.
   - K6. The roadmap UI: blocks of 10 with progress bars, a window around the current block. Mockups with screenshots first. [M]

@@ -20,12 +20,16 @@ English→language. A "day" is a UTC day, the same as points and weeks, and a da
 | Mastered | Known, then typed-correct again after a gap of 21+ days |
 
 - **A miss.** A typed miss (or "I don't know") lowers Known to Familiar and Mastered to Known. Other levels do not fall.
-  - A word falls at most one level a day. A miss at any point in the day stands, and later successes that day do not undo it.
+  - A word falls at most one level a day.
+  - A day with a typed miss earns no success credit: a success later that day (typed or multiple choice) is practice and
+    cannot make the verb climb, and the verb comes round again on another day. The digest still carries both flags; the
+    level function treats right + wrong as a miss day.
   - One typed success on a later day restores the lost step. Mastered also needs its 21-day gap.
   - A wrong multiple-choice answer is logged but never lowers a level.
   - "Count as correct" cancels the miss but earns no success.
 - **Decay is display-only and capped at one step.** Known unseen for 30 days counts as Familiar until answered again.
-  Mastered unseen for 90 days counts as Known. The player sees "needs a quick check". The frontier (decision 3) uses
+  Mastered unseen for 90 days counts as Known. A correct answer or a typed miss resets the unseen clock (and the due
+  clock); a wrong multiple-choice answer does not. The player sees "needs a quick check". The frontier (decision 3) uses
   these decayed levels.
 - **Score.** New 0, Seen 10, Learning 30, Familiar 60, Known 85, Mastered 100. A decayed verb scores one level lower. A
   block's percentage is the average of its ten verbs.
