@@ -34,11 +34,29 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 
 ### Site-wide
 - Prioritise phones: test on a real phone and improve the phone UI. [M to start, then ongoing. Check every screen on a narrow screen and a touch device: the header buttons, the settings grid, the 1v1 dialog and race, the conjugation tables, the options and keyboards (the on-screen keyboard covering the answer box, auto-capitalisation and autocorrect on the answer field). Decide the sizes to test (for example 360 and 390 px wide) and set up a quick way to try the dev site from a phone on the same network. Related: the grid options, 1v1 as its own page.]
+- A short "how to use this app" helper, with the owner's recommended way of learning. [S-M. A help button or a first-visit panel: what the modes, piles, bands and custom range are for, how points and the streak work, and a suggested routine (the owner will supply the method; write it as plain steps). Same text on all sites with the language name filled in, kept short enough to read on a phone. Open: where it lives (a header button, a dialog, or a page), and whether to show it once to new visitors.]
+- Context on vocabulary: how many words you need for general conversation, and other figures and facts. [S for the text, M for the numbers. Short facts shown in the app (for example how many of the most common words cover everyday speech, and what a level of vocabulary lets you do), each with a source, since figures vary by language and study. Needs research and a decision on where they appear (the helper above, the progress page, tips next to the word bands). Later, with progress tracking, turn it into a percentage: how much of everyday conversation the words you know would cover. That needs a word-frequency source per language (the Tatoeba rank counts could give coverage for verbs; other word types need the nouns item) and care to say what the figure means and does not mean.]
 - Make the site look less sterile: colours. [M. Do it once through the CSS variables, check all three sites.]
 - Best streak saved to the account, so it carries across visits and devices. [S-M. The score line now shows this visit's best streak (not saved). Saving needs a field on the user's record in the API, a migration, and the API raising it when a longer streak is reported or worked out from the answers log (decision 0002); the server should decide it, as it does points. Fits with the progress-tracking item.]
 - More languages: Welsh, German, and Hindi (in progress, see [hindi spec](specs/hindi.md)). [L each. German is the easiest (verbecc and spaCy cover it). Welsh and Hindi
   need a verb data source and a conjugation approach; Hindi also needs a script/keyboard decision.]
-- A good way to track progress and knowledge: what you know, what you are learning, how it changes over time. [L, and it needs design first. Today there are three piles per verb and a points total; nothing shows growth, weak spots or time. The answers log already records every answer (decision 0002), so history can be built from it without new collection. Questions to settle: what counts as "knowing" a verb (this is the parked mastery decision, [0005](decisions/0005-mastery-algorithm-parked.md)), per verb, per tense and per question type; a progress page (charts over time, strongest and weakest verbs and tenses, streak calendar); and whether it works signed out (browser only) or only with an account.]
+- **Knowledge tracking and guided learning (the owner's top priority).** Know how well each verb is known, and teach in
+  rank order: blocks of 10 ranks (1-10, 11-20, ...) with progress bars, only a window of them visible; rethink the piles;
+  maybe player-made lists. [XL as a theme; refined into tickets K1-K13 in [knowledge-tracking](specs/knowledge-tracking.md).
+  Do in this order:]
+  - K1. Decide what "knowing a verb" means (decision 0011, supersedes the parked [0005](decisions/0005-mastery-algorithm-parked.md)). [S, needs the owner]
+  - K2. Decide where knowledge is computed and kept (API or browser; signed-out history; first sign-in merge). [S]
+  - K3. The knowledge function: answer history in, level and score out, pure and tested. [M]
+  - K4. Keep and serve the history (an API endpoint on the existing answers log; a local history when signed out). [M-L]
+  - K5. Turn the old piles into starting levels. [S-M]
+  - K6. The roadmap UI: blocks of 10 with progress bars, a window around the current block. Mockups with screenshots first. [M]
+  - K7. Tap a block to practise it, and a "Practise next" button. [S-M]
+  - K8. Smarter card choice: due and weak first, new verbs in rank order. [M-L]
+  - K9. Replace the piles in the interface (keep "I know this" and "show me more"). [M]
+  - K10. Player-made lists (needs its own short spec first). [L]
+  - K11. One verb in detail: level, question types, last seen, next due. [S-M]
+  - K12. Overall figures ("you know N of the top 1000"), feeding the vocabulary-context item below. [S]
+  - K13. Checks across the change: tests per part, a phone pass, points and 1v1 untouched. [with each ticket]
 - More games, fun ones, for one player and for two or more. [XL as a theme: each game is its own M. One player ideas: a timed challenge, survival (lives, questions get harder), matching pairs, a verb ladder. Two player ideas besides the race: take turns, a team challenge. The 1v1 rooms (invite link, ready-up, rematch, head-to-head record) and the shared cards (`cardFromDeal`, `choiceOptions`) can be reused, so the first step is to pick two or three games and spec them in `specs/`. Related: the race's look and the gamification item below.]
 - Gamification: a customisable character, points that can be spent. [XL, and the one that needs a decision first.
   Spending points clashes with points being the scoreboard score (decisions 0001 and 0004): it needs a separate
@@ -47,4 +65,4 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 ## Ideas
 
 - The "Later" lists in [answer-feedback](specs/answer-feedback.md) and [versus-game](specs/versus-game.md).
-- Spaced-repetition mastery ([decision 0005](decisions/0005-mastery-algorithm-parked.md)).
+- Spaced-repetition mastery: now part of the knowledge-tracking tickets above (K1, K3, K8).

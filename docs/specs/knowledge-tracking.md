@@ -1,0 +1,128 @@
+# Knowledge tracking and guided learning
+
+Status: refined into tickets, nothing built. Owner's priority: this is the most important thing on the backlog.
+
+## The idea (owner's words, tidied)
+
+Know **how well a player knows each word**, and help them learn the words **well, in order of importance (rank
+ascending)**. That means rethinking how piles work, and maybe letting players make their own piles.
+
+A picture of it: the app shows verbs **1-10** with a progress bar for how well they are known, then **11-20**, and so on.
+Not all 100 (or 1000) are on screen at once: you see where you are, what is just behind, and what is next.
+
+## Where we are today
+
+- Three manual piles per verb (`dont`, `sometimes`, `always`), set by the player's own clicks and by answers
+  (`useQuiz`, `PilesPanel`). They say nothing about *how well* or *how recently*.
+- Every answer of a signed-in player is already in the append-only `answers` log (decision 0002): verb, mode, direction,
+  tense, format (typed or choice), correct, time. Signed-out players keep no history, only piles and a points total.
+- Decision 0005 parked the mastery algorithm and said what to carry over: mastery is **derived from answer history**,
+  repeats in one sitting are **not** several successes, success is needed **across separate days**, a level per verb
+  *and* question type, due-first selection. This spec picks that work up.
+- The Custom range (quiz) and the 10-verb blocks below fit together: tapping a block practises exactly those ranks.
+
+## Sketch of the design (to be confirmed by tickets K1 and K2)
+
+**Knowledge per verb.** Each verb gets a level from how it has been answered, probably 0 *New*, 1 *Seen*, 2 *Learning*,
+3 *Familiar*, 4 *Known*, 5 *Mastered*, and a score (0-100%) for progress bars. Question types differ in strength:
+typing English into the language is the strongest, typing the language into English next, multiple choice weaker
+(a guess), conjugation a separate track per tense. Several correct answers on separate days raise the level; a miss
+lowers it a step (never to zero); long gaps let it slip back so a "known" verb comes round again.
+
+**Where it is computed.** One pure function, history in, levels out, with tests. Signed in: from the answers log on the
+API. Signed out: from a short history kept in the browser. K2 decides whether the API returns levels or the browser
+computes them from history the API sends.
+
+**The roadmap (UI).** Blocks of 10 ranks in a vertical list, each with a progress bar (share known, or average score).
+Only a window is shown: the block you are in, the one before, the next one or two, and a "show all" control. The current
+block opens to show its ten verbs with a small bar each. Tapping a block practises it. A "Practise next" button picks
+the most useful thing: due reviews first, then the weakest verb of the current block, then new verbs in rank order.
+Moving on is *recommended*, not locked.
+
+**Piles.** The three manual piles go away as the main thing; the level replaces them. Keep a way to say "I already know
+this" (sets a high level) and "show me this more" (marks it weak). **Player-made lists** are a separate feature: a named
+set of verbs the player chooses (for example "travel"), which you can practise like a block.
+
+## Tickets
+
+Sizes as in the backlog: S under a day, M a few days, L a week or more. **Order matters**: K1 and K2 are decisions and
+come first, then the rest roughly top to bottom. Each ticket says what "done" looks like.
+
+**K1. Decide what "knowing a verb" means** (decision `0011`, supersedes 0005). [S, needs the owner]
+Done when written down: the levels and their names; which answers count and how much (typed vs choice, each direction,
+"I don't know", "Count as correct"); the day-spacing rule; what a miss does; whether a level decays and how fast; what
+"known" means for a block's progress bar; whether conjugation is its own track; what happens to the old piles (convert
+or start fresh). Questions for the owner: how strict is "Known"? One level per verb, or per verb and direction? Should a
+verb that is only ever answered by multiple choice be able to reach "Known"?
+
+**K2. Decide where knowledge lives and is computed.** [S]
+Done when decided: API computes and returns levels, or API returns history and the browser computes; how signed-out
+players keep history (a capped list in `localStorage`, how long); what happens at first sign-in (merge local history
+with the account's, like piles and points are offered today); size and cost of the request for 1000 verbs; the same
+rules for every language, including Hindi.
+
+**K3. The knowledge function, pure and tested.** [M] Depends on K1.
+History of answers for a verb (time, question type, correct) in, level and score out. Lives where both sides can use
+it, or is duplicated with a test pinning the two together (as `POINTS` is). Done when tests cover: repeats within one
+day, answers across days, a miss after success, decay over a long gap, multiple choice weighted less, an empty history.
+
+**K4. Keep and serve the history.** [M-L] Depends on K2 and K3.
+Signed in: an endpoint for a language's history or levels (the log exists; check the indexes, add one if the query is
+slow, and put a cap on the response). Signed out: record answers locally in a compact form. Done when a player sees the
+same levels on two devices once signed in, and signed-out levels survive a reload.
+
+**K5. Turn the old piles into starting levels.** [S-M] Depends on K1 and K4.
+`always` becomes a starting "Known" (with a date, so it can decay), `sometimes` "Learning", `dont` "Seen", per K1. Done
+when existing players lose nothing and nobody is asked to redo work; includes the account's piles in the API.
+
+**K6. The roadmap UI.** [M] Depends on K4 (can start with fake data). Show **mockups with screenshots first**, as for
+the streak.
+Blocks of 10 with progress bars, a window around the current block, the current block expanded to its verbs with small
+bars and level names, and a "show all" control. Done when it works with 100 and 1000 verbs (Hindi has 100), on all four
+sites, in light and dark mode, and on a narrow screen (see the phone item).
+
+**K7. Practise a block, and "Practise next".** [S-M] Depends on K6.
+Tapping a block starts practising its ranks (reuses the Custom range). "Practise next" starts the recommended thing.
+Done when both start the right cards and the settings shown on the page match what is being asked.
+
+**K8. Smarter card choice.** [M-L] Depends on K3 and K4.
+Due and weak verbs first within the practised ranks, new verbs introduced in rank order with a limit per sitting, a
+wrong answer still comes back a few cards later. Done when a simulated week of answers (a test) shows verbs due again
+at the expected gaps and no verb starving.
+
+**K9. Replace the piles in the interface.** [M] Depends on K5, K6, K8.
+Remove the "My piles" panel and the pile choices in "Practise" (or turn them into "Weak", "Due", "Known"), keep "I know
+this" and "show me more", keep "Count as correct" working with levels. Done when nothing in the app mentions the old
+piles, and decision 0005's "piles stay" no longer holds (supersede it in K1).
+
+**K10. Player-made lists.** [L] Depends on K9. Needs its own short spec first.
+Create, name, add and remove verbs, practise a list, sync to the account (a new table in the API, limits on how many
+lists and verbs), and show the list's progress bar like a block. Open: can a verb be in several lists (yes, likely);
+can lists be shared (no, not in the first version); how a list picks its verbs (tap in the roadmap, or search).
+
+**K11. One verb in detail.** [S-M] Depends on K6.
+Tap a verb in the roadmap to see how well it is known: level, which question types, last seen, next due, recent
+answers. Done when a player can tell *why* a verb is at its level.
+
+**K12. Overall figures.** [S] Depends on K4, and feeds the vocabulary-context item.
+"You know N of the 1000 most common verbs", and a percentage of everyday conversation they cover once there is a
+frequency source (see the vocabulary item in the backlog). Done when the numbers match the levels and say what they do
+and do not mean.
+
+**K13. Checks across the change.** [S, with each ticket] Unit tests for each pure part; the API's tests for any new
+endpoint; a manual pass on a phone; no change to points, the scoreboard or 1v1 (they stay as they are, see 0001 and 0007).
+
+## Open questions (for the owner)
+
+- How strict should "Known" be, and how long before a known verb comes round again?
+- Block size: 10 always, or smaller early on (the first verbs matter most)?
+- Is moving on **recommended** or should the next block be **locked** until the current one is mostly known?
+- What should "I already know this" do to a verb's level, and can it be undone?
+- Should signed-out players get all of this, or is it a reason to sign in?
+- Lists: just verbs for now, or also lists that mix word types once nouns exist?
+
+## Risks
+
+- A model too clever to explain: a player should be able to see why a verb is where it is (K11).
+- Doing K9 before the levels are trusted: keep the old piles working until K8 and K6 are in use.
+- History size: 1000 verbs times several question types; cap it and summarise old answers (K2).
