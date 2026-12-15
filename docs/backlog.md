@@ -38,6 +38,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 - Context on vocabulary: how many words you need for general conversation, and other figures and facts. [S for the text, M for the numbers. Short facts shown in the app (for example how many of the most common words cover everyday speech, and what a level of vocabulary lets you do), each with a source, since figures vary by language and study. Needs research and a decision on where they appear (the helper above, the progress page, tips next to the word bands). Later, with progress tracking, turn it into a percentage: how much of everyday conversation the words you know would cover. That needs a word-frequency source per language (the Tatoeba rank counts could give coverage for verbs; other word types need the nouns item) and care to say what the figure means and does not mean.]
 - Make the site look less sterile: colours. [M. Do it once through the CSS variables, check all three sites.]
 - Best streak saved to the account, so it carries across visits and devices. [S-M. The score line now shows this visit's best streak (not saved). Saving needs a field on the user's record in the API, a migration, and the API raising it when a longer streak is reported or worked out from the answers log (decision 0002); the server should decide it, as it does points. Fits with the progress-tracking item.]
+- Conjugation practice as its own page (like the path and free practice), instead of a mode inside the Settings. [M. It never feeds the knowledge levels (meaning questions only), so a page of its own with its own settings (tenses, the regular-verb tables) would stop "Mode" and the Guided box needing special cases in the Settings.]
 - Streak fire: change colour as the streak grows, instead of changing size. [S. Pick the colour steps and the streak counts they start at; check contrast in light and dark mode.]
 - More languages: Welsh, German, and Hindi (in progress, see [hindi spec](specs/hindi.md)). [L each. German is the easiest (verbecc and spaCy cover it). Welsh and Hindi
   need a verb data source and a conjugation approach; Hindi also needs a script/keyboard decision.]
@@ -54,7 +55,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   - K6a. BUILT: "Your path", the page each language site opens on, with the roadmap as its main part; practice is a second page. [M]
   - K7. BUILT (with K6 and K8): tap a block to practise it, and "Practise next". [S-M]
   - K8. BUILT: smarter card choice ("Practise next" sittings, the question ladder, the Guided box). [M-L]
-  - K9. Remove the piles, the pile filter and "Reset all progress" from the interface. [S-M]
+  - K9. BUILT: the piles, the pile filter and "Reset all progress" are gone; "Hide verbs I know" and "I already know this" (on the card) replace them. [S-M]
   - K10. Player-made lists (needs its own short spec first). [L]
   - K11. One verb in detail: level, question types, last seen, next due. [S-M]
   - K12. Overall figures ("you know N of the top 1000"), feeding the vocabulary-context item below. [S]
@@ -66,6 +67,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
     - Take "I know this" off the home page (it stays elsewhere, see K9).
     - Show only one path on the home page; every other path collapsed.
     - Look into the bars counting Known as 100%: when every verb in a path is Known the bar should read 100%, and Mastered should add nothing more (today the score runs New 0 to Mastered 100, so Known is 85).
+    - Stop showing "claimed" to the player: after "I already know this" the verb simply shows as Known (no hollow marker, no "Marked as known", no "N of them claimed"). Needs decision 0011 amended (section 4 and K12 use the claimed marker); claims stay stored so Undo and the level rules still work, but how to undo with no marker needs deciding.
 - More games, fun ones, for one player and for two or more. [XL as a theme: each game is its own M. One player ideas: a timed challenge, survival (lives, questions get harder), matching pairs, a verb ladder. Two player ideas besides the race: take turns, a team challenge. The 1v1 rooms (invite link, ready-up, rematch, head-to-head record) and the shared cards (`cardFromDeal`, `choiceOptions`) can be reused, so the first step is to pick two or three games and spec them in `specs/`. Related: the race's look and the gamification item below.]
 - Gamification: a customisable character, points that can be spent. [XL, and the one that needs a decision first.
   Spending points clashes with points being the scoreboard score (decisions 0001 and 0004): it needs a separate
