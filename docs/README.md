@@ -21,4 +21,5 @@
 |---|---|
 | [scoreboard](specs/scoreboard.md) | Approved; built and deployed, including the per-card daily cap |
 | [versus-game](specs/versus-game.md) | Built and deployed; step 8 (one unfinished match per host) built, not yet deployed |
+| [vocab-test](specs/vocab-test.md) | Built: test a block or group in four stages, each unlocked by a perfect score |
 | [answer-feedback](specs/answer-feedback.md) | Proposed: report a wrongly marked answer, reviewed into extra accepted answers |

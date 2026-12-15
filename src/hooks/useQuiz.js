@@ -8,7 +8,8 @@
 //              prevStreak: the streak before this answer, so "Count as correct" can continue it
 //              reported: true once "Count as correct" has sent a report for it
 //   streak   { now, best } in a row correct, and the best of this visit (not saved)
-//   sitting  null, or { done, total, over } while a planned sitting is running (see startSitting)
+//   sitting  null, or { done, total, over, results } while a planned sitting or a test is running (see startSitting,
+//            startTest); `results` is [{ verb, correct }] for a test, in the order asked
 //
 // Guided questions (settings.guided, or any sitting): how each verb is asked follows the question ladder in
 // lib/sitting.js instead of the Direction and Answer-by settings. `card.rung` says which step the card is on.
@@ -60,7 +61,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       current.current = item;
       if (!item) {
         setCard(null);
-        setSittingState({ done: s.finished, total: s.total, over: true });
+        setSittingState({ done: s.finished, total: s.total, over: true, results: s.results });
         return;
       }
       lastVerb.current = item.verb.verb;
@@ -112,6 +113,25 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
     nextCard();
   }
 
+  // Starts a test (lib/vocabTest.js testItems): each verb asked once at its own rung, a wrong answer is not asked again,
+  // and the results are kept for the result screen.
+  function startTest(items, forSettings) {
+    const maxRank = Math.max(1, ...items.map(i => i.verb.rank));
+    sitting.current = {
+      queue: items.map(i => ({ verb: i.verb, rung: i.rung, attempts: 0 })),
+      total: items.length,
+      finished: 0,
+      settings: { ...forSettings, mode: 'meaning', bands: [], custom: { from: 1, to: maxRank } },
+      last: null,
+      test: true,
+      results: [],
+    };
+    deck.current = [];
+    rungs.current = new Map();
+    setSittingState({ done: 0, total: items.length, over: false, results: [] });
+    nextCard();
+  }
+
   // Before first paint, so the first card is there immediately rather than flashing "Nothing here yet".
   useLayoutEffect(() => {
     startOver();
@@ -130,7 +150,11 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
     });
 
     const s = sitting.current;
-    if (s) {
+    if (s?.test) {
+      s.results.push({ verb: card.v, correct });
+      s.finished += 1;
+      setSittingState({ done: s.finished, total: s.total, over: false, results: [...s.results] });
+    } else if (s) {
       // the verb comes round again a rung up or down, or is finished
       const result = afterAnswer(current.current, correct);
       s.last = { item: current.current, ...result };
@@ -178,7 +202,10 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
     });
     deck.current = deck.current.filter(v => v.verb !== verb);
     const s = sitting.current;
-    if (s?.last) {
+    if (s?.test) {
+      s.results[s.results.length - 1].correct = true;
+      setSittingState({ done: s.finished, total: s.total, over: false, results: [...s.results] });
+    } else if (s?.last) {
       // the wrong answer sent the verb back a rung; as a right one it climbs instead
       const { item, next, finished } = s.last;
       if (next) {
@@ -216,6 +243,6 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
   return {
     card, outcome, input, streak,
     sitting: sittingState,
-    setInput, submit, choose, giveUp, countAsCorrect, nextCard, startOver, startSitting,
+    setInput, submit, choose, giveUp, countAsCorrect, nextCard, startOver, startSitting, startTest,
   };
 }

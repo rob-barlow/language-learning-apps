@@ -8,6 +8,8 @@ import { useState } from 'react';
 import { verbLabel } from '../../lib/text.js';
 import { buildGroups, overallPercent, windowBlocks } from '../../lib/roadmap.js';
 import { LEVELS } from '../../lib/knowledgeSettings.js';
+import { STAGES, rangeKey, stageText, stageToTake } from '../../lib/vocabTest.js';
+import language from '@language';
 
 const range = (from, to) => (from === to ? `${from}` : `${from}–${to}`);
 
@@ -38,7 +40,19 @@ function VerbList({ block }) {
   );
 }
 
-function BlockRow({ block, here, open, onToggle, onPractise }) {
+// The Test button of a block or group: the next stage of the vocab test (lib/vocabTest.js) for that range.
+function TestButton({ range, passes, onTest }) {
+  const passed = passes[rangeKey(range)] ?? 0;
+  const stage = stageToTake(passed);
+  const title = passed >= STAGES ? 'All four stages passed. Take stage 4 again' : `Test, stage ${stage} of ${STAGES}: ${stageText(stage, language.name)}`;
+  return (
+    <button type="button" className="ghost" onClick={e => { e.stopPropagation(); onTest(range); }} title={title}>
+      Test{passed > 0 && <span className="stagepass">{` ${passed}/${STAGES}`}</span>}
+    </button>
+  );
+}
+
+function BlockRow({ block, here, open, onToggle, onPractise, onTest, passes }) {
   const label = range(block.from, block.to);
   return (
     <div className={here ? 'block here' : 'block'}>
@@ -53,6 +67,7 @@ function BlockRow({ block, here, open, onToggle, onPractise }) {
         </span>
         <span className="pc">{block.percent}%</span>
         <button type="button" className="ghost" onClick={e => { e.stopPropagation(); onPractise({ from: block.from, to: block.to }); }}>Practise</button>
+        <TestButton range={{ from: block.from, to: block.to }} passes={passes} onTest={onTest} />
       </div>
       {here && <div className="tagline">You are here</div>}
       {open && <VerbList block={block} />}
@@ -72,7 +87,7 @@ function NextUp({ plan }) {
 
 // One dropdown group: its range, an overall bar and percentage, and, when open, its blocks.
 // `onPractise` is left out when there is nothing to practise in the group (no review due, no new verb to start).
-function Group({ group, open, onToggle, onPractise, children }) {
+function Group({ group, open, onToggle, onPractise, onTest, passes, children }) {
   const label = range(group.from, group.to);
   return (
     <div className="group">
@@ -89,6 +104,7 @@ function Group({ group, open, onToggle, onPractise, children }) {
             Practise
           </button>
         )}
+        <TestButton range={{ from: group.from, to: group.to }} passes={passes} onTest={onTest} />
       </div>
       {open && <div className="gbody">{children}</div>}
     </div>
@@ -98,7 +114,7 @@ function Group({ group, open, onToggle, onPractise, children }) {
 // `blocks` and `frontier` come from lib/roadmap.js and `plan` from lib/sitting.js. `onPractise({ from, to })` practises a
 // range of ranks; `onPractiseNext` starts the planned sitting, `onPractiseGroup({ from, to })` one limited to a group of
 // 100 and `planWithin(group)` is what that sitting would hold.
-export default function Roadmap({ blocks, frontier, plan, onPractise, onPractiseNext, onPractiseGroup, planWithin }) {
+export default function Roadmap({ blocks, frontier, plan, onPractise, onPractiseNext, onPractiseGroup, onTest, passes = {}, planWithin }) {
   // At most one block is open. `picked` is undefined until the player presses a row (then the current block is open),
   // null when they have closed the open block, or the index of the block they opened.
   const [picked, setPicked] = useState(undefined);
@@ -124,6 +140,8 @@ export default function Roadmap({ blocks, frontier, plan, onPractise, onPractise
       open={block.index === openIndex}
       onToggle={() => toggle(block.index)}
       onPractise={onPractise}
+      onTest={onTest}
+      passes={passes}
     />
   );
 
@@ -143,6 +161,8 @@ export default function Roadmap({ blocks, frontier, plan, onPractise, onPractise
               open={groupOpen(group)}
               onToggle={() => flip(group)}
               onPractise={planWithin(group).length > 0 ? () => onPractiseGroup(group) : undefined}
+              onTest={onTest}
+              passes={passes}
             >
               {group.blocks.map(block => blockRow(block))}
             </Group>

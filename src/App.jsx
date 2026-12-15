@@ -1,7 +1,7 @@
 // The whole page. It owns the two pieces of state (saved progress and the running quiz)
 // and wires them to the components, which are otherwise just markup.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import language from '@language';
 import FlashCard from './components/FlashCard.jsx';
 import Header from './components/Header.jsx';
@@ -17,7 +17,10 @@ import { buildBlocks, buildGroups, frontierIndex, practiceSettings, scopeTo } fr
 import { knowledgeOf, utcToday } from './lib/knowledge.js';
 import { KNOWN } from './lib/knowledgeSettings.js';
 import { planSitting, startRung } from './lib/sitting.js';
-import { practiceHash, nextHash, PATH_HASH } from './lib/route.js';
+import { STAGES, stageText, stageToTake, testItems, rangeKey } from './lib/vocabTest.js';
+import { useTestPasses } from './hooks/useTestPasses.js';
+import TestDone from './components/TestDone.jsx';
+import { practiceHash, nextHash, testHash, PATH_HASH } from './lib/route.js';
 import { useKnowledge } from './hooks/useKnowledge.js';
 import { useProgress } from './hooks/useProgress.js';
 import { useQuiz } from './hooks/useQuiz.js';
@@ -35,6 +38,8 @@ export default function App() {
   const knowledge = useKnowledge(auth.user);
   const { settings, points, recordAnswer, reportAnswer, setSettings, saveFailed } = useProgress(auth.user, knowledge);
   const route = useRoute();
+  const tests = useTestPasses();
+  const [stage, setStage] = useState(1); // the stage of the vocab test being taken
   // What is asked: "Practise next" is a planned sitting, always guided; a block of the path asks exactly its ranks; free
   // practice follows the player's own settings. Guided questions are meaning questions, so not in conjugation mode.
   const effective = route.next
@@ -60,6 +65,13 @@ export default function App() {
   const blockPlan = range => (blocks.find(b => b.from === range.from && b.to === range.to)?.verbs ?? [])
     .map(m => ({ verb: m.verb, rung: startRung(m.shown), kind: 'block' }));
   const plan = () => (route.range ? blockPlan(route.range) : planWithin(route.within));
+  // A vocab test: every verb of the range once at the stage's rung (lib/vocabTest.js). It starts at the first stage not
+  // yet passed, or at the one asked for ("Stage 2" on the result screen).
+  const testStarted = useRef(null); // the address the running test was started for
+  const beginTest = at => {
+    setStage(at);
+    quiz.startTest(testItems(language.verbs, route.test, at), effective);
+  };
   // the bar shown while practising: the block asked, the group of a group sitting, or the current block for a sitting;
   // none in free practice
   const shownBlock = route.range
@@ -74,12 +86,25 @@ export default function App() {
   // they are then, so a signed-in player waits for their history to arrive.
   useEffect(() => {
     if (route.page !== 'practice') return;
-    if (route.next || route.range) {
+    if (route.test) {
+      // a test does not wait for the history, so it must not start over when that arrives
+      if (testStarted.current !== route.key) beginTest(stageToTake(tests.passes[rangeKey(route.test)]));
+      testStarted.current = route.key;
+    } else if (route.next || route.range) {
       if (knowledge.ready) quiz.startSitting(plan(), effective);
     } else {
       quiz.startOver(effective);
     }
   }, [route.key, knowledge.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A passed stage is kept once, when the test ends with every verb right.
+  const passRecorded = useRef(false);
+  useEffect(() => {
+    const over = route.test && quiz.sitting?.over && quiz.sitting.results?.length > 0;
+    if (!over) { passRecorded.current = false; return; }
+    if (!passRecorded.current && quiz.sitting.results.every(r => r.correct)) tests.pass(route.test, stage);
+    passRecorded.current = true;
+  }, [quiz.sitting]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Any setting changes which verbs are in play, so start a fresh deck with the new value.
   function changeSetting(key, value) {
@@ -122,6 +147,8 @@ export default function App() {
           onPractise={range => route.go(practiceHash(range))}
           onPractiseNext={() => route.go(nextHash(null))}
           onPractiseGroup={group => route.go(nextHash(group))}
+          onTest={range => route.go(testHash(range))}
+          passes={tests.passes}
           planWithin={planWithin}
           onFreePractice={() => route.go(practiceHash(null))}
         />
@@ -132,8 +159,11 @@ export default function App() {
             <span className="trail">
               <a href={PATH_HASH}>Home</a>
               <span aria-hidden="true">›</span>
-              <b>{route.range ? `Vocab ${route.range.from}–${route.range.to}` : route.next ? 'Practise next' : 'Free practice'}</b>
+              <b>{route.test ? `Test ${route.test.from}–${route.test.to}` : route.range ? `Vocab ${route.range.from}–${route.range.to}` : route.next ? 'Practise next' : 'Free practice'}</b>
             </span>
+            {route.test && quiz.sitting && !quiz.sitting.over && (
+              <span>Stage <b>{stage}</b> of {STAGES} · {stageText(stage, language.name)}</span>
+            )}
             {route.next && quiz.sitting && !quiz.sitting.over && (
               <span>
                 {route.within && <>Vocab <b>{route.within.from}–{route.within.to}</b> · </>}
@@ -157,7 +187,32 @@ export default function App() {
               {Array.from({ length: quiz.sitting.total }, (_, i) => <i key={i} className={i < quiz.sitting.done ? 'on' : undefined} />)}
             </div>
           )}
-          {route.next || route.range ? (
+          {/* a test: one segment per verb, green for right and red for wrong as they are answered */}
+          {route.test && quiz.sitting && !quiz.sitting.over && quiz.sitting.total > 0 && (
+            <div className="segments" role="progressbar" aria-label="Test progress" aria-valuemin={0} aria-valuemax={quiz.sitting.total} aria-valuenow={quiz.sitting.done}>
+              {Array.from({ length: quiz.sitting.total }, (_, i) => {
+                const r = quiz.sitting.results?.[i];
+                return <i key={i} className={r ? (r.correct ? 'on' : 'bad') : undefined} />;
+              })}
+            </div>
+          )}
+          {route.test ? (
+            quiz.sitting?.over ? (
+              <TestDone
+                sitting={quiz.sitting}
+                range={route.test}
+                stage={stage}
+                onAgain={() => beginTest(stage)}
+                onNextStage={() => beginTest(Math.min(stage + 1, STAGES))}
+                onHome={() => route.go(PATH_HASH)}
+              />
+            ) : (
+              <>
+                <Stats streak={quiz.streak} points={points} saveFailed={saveFailed} />
+                <FlashCard quiz={quiz} level={cardLevel} onClaim={knowledge.claim} />
+              </>
+            )
+          ) : route.next || route.range ? (
             !knowledge.ready ? <p className="sub">Loading your progress…</p> : quiz.sitting?.over ? (
               <SittingDone
                 sitting={quiz.sitting}

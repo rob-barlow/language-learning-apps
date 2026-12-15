@@ -4,7 +4,7 @@
 import Roadmap from './Roadmap.jsx';
 import { knownCount } from '../../lib/roadmap.js';
 
-export default function PathPage({ blocks, frontier, plan, points, onPractise, onPractiseNext, onPractiseGroup, planWithin, onFreePractice }) {
+export default function PathPage({ blocks, frontier, plan, points, onPractise, onPractiseNext, onPractiseGroup, onTest, passes, planWithin, onFreePractice }) {
   return (
     <>
       <div className="stats">
@@ -18,6 +18,8 @@ export default function PathPage({ blocks, frontier, plan, points, onPractise, o
         onPractise={onPractise}
         onPractiseNext={onPractiseNext}
         onPractiseGroup={onPractiseGroup}
+        onTest={onTest}
+        passes={passes}
         planWithin={planWithin}
       />
       <section className="panel free">

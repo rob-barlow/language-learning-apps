@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BLOCK_SIZE, buildBlocks, frontierIndex, windowBlocks, overallPercent, buildGroups, scopeTo, knownCount, practiceSettings,
 } from '../src/lib/roadmap.js';
-import { parseHash, practiceHash, nextHash } from '../src/lib/route.js';
+import { parseHash, practiceHash, nextHash, testHash } from '../src/lib/route.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
 import { FAMILIAR, KNOWN } from '../src/lib/knowledgeSettings.js';
 
@@ -153,4 +153,12 @@ test('the address of a sitting in a group', () => {
   assert.equal(parseHash('#/practice/next/200-101').within, null, 'a backwards range is the ordinary sitting');
   assert.equal(nextHash({ from: 101, to: 200 }), '#/practice/next/101-200');
   assert.equal(nextHash(null), '#/practice/next');
+});
+
+test('the address of a vocab test', () => {
+  assert.equal(testHash({ from: 31, to: 40 }), '#/test/31-40');
+  assert.deepEqual(parseHash('#/test/31-40'), { page: 'practice', range: null, next: false, within: null, test: { from: 31, to: 40 } });
+  assert.deepEqual(parseHash('#/test/101-200').test, { from: 101, to: 200 });
+  assert.equal(parseHash('#/test/40-31').page, 'path', 'a range that makes no sense is the home page');
+  assert.equal(parseHash('#/test').page, 'path');
 });
