@@ -1,8 +1,8 @@
 // Home: the verbs in blocks of ten ranks, each with a progress bar and a Practise button. By default the block
 // being worked on is open to show its ten verbs, with the block before it and two after it listed closed, then one line
 // for the whole path (its range and overall percentage). "View all" on that line switches to dropdown groups of a hundred ranks
-// (1-100, 101-200, ...), each with an overall percentage. Pressing anywhere on a block's row opens or closes its verbs, and
-// opening one closes the one that was open (decision 0011, section 3; K14).
+// (1-100, 101-200, ...), each with an overall percentage. Pressing anywhere on a block's or group's row opens or closes it,
+// and opening one closes the one that was open (decision 0011, section 3; K14, K20).
 
 import { useState } from 'react';
 import { verbLabel } from '../../lib/text.js';
@@ -108,15 +108,12 @@ export default function Roadmap({ blocks, frontier, plan, onPractise, onPractise
   const [viewAll, setViewAll] = useState(false); // the groups of a hundred, instead of the window around the current block
   const groups = buildGroups(blocks);
   const here = blocks[frontier];
-  // The group holding the current block starts open; pressing a group's row flips it from how it started.
-  const startsOpen = group => group.blocks.some(b => b.index === frontier);
-  const [flipped, setFlipped] = useState(() => new Set());
-  const groupOpen = group => startsOpen(group) !== flipped.has(group.index);
-  const flip = group => setFlipped(set => {
-    const next = new Set(set);
-    if (next.has(group.index)) next.delete(group.index); else next.add(group.index);
-    return next;
-  });
+  // Groups work like the blocks: at most one is open. The group holding the current block starts open (`pickedGroup`
+  // undefined); pressing a group's row opens it and closes the other, and pressing the open one closes it (null).
+  const [pickedGroup, setPickedGroup] = useState(undefined);
+  const openGroup = pickedGroup === undefined ? groups.find(g => g.blocks.some(b => b.index === frontier))?.index : pickedGroup;
+  const groupOpen = group => group.index === openGroup;
+  const flip = group => setPickedGroup(group.index === openGroup ? null : group.index);
   if (!here) return null;
 
   const blockRow = block => (
