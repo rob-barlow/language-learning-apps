@@ -152,7 +152,8 @@ few existing users.
   (on for Practise next, off for manual ranges, remembered) lets any selection use it.
   - A New or Seen verb starts at multiple choice language→English and climbs choice English→language, typed
     language→English, then typed English→language within the sitting.
-  - A Learning verb starts at typed language→English. Familiar, Known and Mastered start at typed English→language.
+  - A Learning verb starts at multiple choice English→language, a Familiar verb at typed language→English, and Known and
+    Mastered at typed English→language. (Changed from the first draft, which started Learning at typed and Familiar at the top.)
   - A wrong answer drops a rung and returns a few cards later.
   - Only one success per tier per day counts, so climbing all rungs in one sitting makes a verb Familiar at most.
 - **Quiz (manual range or a tapped block):** as today. Every verb in the range comes once per pass, shuffled, using the

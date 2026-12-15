@@ -120,14 +120,19 @@ address (a `#/practice` style address, so the browser's back button works), and 
 piles panel until K9 removes it. Done when all four sites open on the home page and a player can get from it to a
 practice sitting and back.
 
-**K7. Practise a block, and "Practise next".** **Partly built with K6:** a block's Practise button asks exactly its ranks
+**K7. Practise a block, and "Practise next".** **BUILT** (block practice with K6, "Practise next" with K8). Notes from K6: a block's Practise button asks exactly its ranks
 (meaning mode, whatever the player's own Verbs and Mode settings are; direction and answer type stay theirs) and the page
 says so. "Practise next" is, for now, just the current block; it becomes due-first with K8. Also built early: a per-verb
 "I know this" and "Undo" in the open block (claims); the per-block "I already know all of these" is not. Original text: [S-M] Depends on K6.
 Tapping a block starts practising its ranks (reuses the Custom range). "Practise next" starts the recommended thing.
 Done when both start the right cards and the settings shown on the page match what is being asked.
 
-**K8. Smarter card choice.** [M-L] Depends on K3 and K4. Follows 0011 section 5: sitting of about 15 verbs, at most 5 new;
+**K8. Smarter card choice.** **BUILT** (`lib/sitting.js`, `useQuiz` sittings and guided questions, `#/practice/next`). As built: "Practise next" plans
+a sitting (due reviews oldest first, then the weakest of the frontier block that are not yet Known, then up to 5 new verbs
+in rank order, 15 verbs in all) and runs it up the ladder; a verb leaves the sitting when right at the top step or after 8
+questions. The path page shows what the next sitting holds. The Guided box (Settings, remembered) gives any other
+selection the same ladder, one question per verb per pass; it is off in conjugation mode. Practise next and block
+practice use meaning questions only. A signed-in player waits for their history before a sitting is planned. [M-L] Depends on K3 and K4. Follows 0011 section 5: sitting of about 15 verbs, at most 5 new;
 due gaps from the starting numbers (Seen/Learning 1 day, Familiar 2, Known 21, Mastered 60); a Guided toggle that picks format and
 direction by the ladder; 1v1 unchanged.
 Due and weak verbs first within the practised ranks, new verbs introduced in rank order with a limit per sitting, a

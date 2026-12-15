@@ -19,8 +19,9 @@ export const LANGUAGES = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  mode: 'meaning', dir: 'fr-en', format: 'typed', bands: [100], custom: null, pile: 'all',
+  mode: 'meaning', dir: 'fr-en', format: 'typed', bands: [100], custom: null, pile: 'all', guided: false,
   // format: meaning questions only: 'typed', or 'choice' (pick the answer from a few options; it pays less)
+  // guided: meaning questions only: the app picks each verb's format and direction from how well it is known (lib/sitting.js)
   // custom: null, or { from, to }: an exact range of ranks to practise as well as the bands ("1-17")
   // bands: which verb ranks to practise, each named by its last rank (see bandsOf in deck.js)
   tenses: null, // conjugation mode: the tense keys to ask about; null means all of them

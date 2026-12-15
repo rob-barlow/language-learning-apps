@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BLOCK_SIZE, buildBlocks, frontierIndex, windowItems, blockTodo, knownCount, practiceSettings,
+  BLOCK_SIZE, buildBlocks, frontierIndex, windowItems, knownCount, practiceSettings,
 } from '../src/lib/roadmap.js';
 import { parseHash, practiceHash } from '../src/lib/route.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
@@ -89,15 +89,6 @@ test('a fold shows the average of the blocks it hides', () => {
   assert.deepEqual([fold.side, fold.from, fold.to, fold.percent], ['before', 1, 20, 85]);
 });
 
-test('what is left to do in a block: to start, to check, to firm up', () => {
-  const rows = [...known('v1'), ...familiar('v2', 'v3', 'v4')];
-  const fresh = buildBlocks(verbs(10), knowledgeByVerb(rows, [], TODAY))[0];
-  assert.deepEqual(blockTodo(fresh), { toStart: 6, toCheck: 0, toFirmUp: 3 }); // v1 is Known: nothing left to do
-  // 40 days later the Known verb needs a quick check; Familiar verbs do not decay
-  const later = buildBlocks(verbs(10), knowledgeByVerb(rows, [], '2027-01-14'))[0];
-  assert.deepEqual(blockTodo(later), { toStart: 6, toCheck: 1, toFirmUp: 3 });
-});
-
 test('how many verbs are known (as shown)', () => {
   assert.equal(knownCount(blocksFor(20, known('v1', 'v15'))), 2);
   assert.equal(knownCount(blocksFor(20, familiar('v1'))), 0);
@@ -114,13 +105,14 @@ test('practising a block asks exactly its ranks, in meaning mode, whatever the o
 });
 
 test('addresses: the path, free practice, and a block', () => {
-  assert.deepEqual(parseHash(''), { page: 'path', range: null });
-  assert.deepEqual(parseHash('#/'), { page: 'path', range: null });
-  assert.deepEqual(parseHash('#/nonsense'), { page: 'path', range: null });
-  assert.deepEqual(parseHash('#/practice'), { page: 'practice', range: null });
-  assert.deepEqual(parseHash('#/practice/31-40'), { page: 'practice', range: { from: 31, to: 40 } });
-  assert.deepEqual(parseHash('#/practice/40-31'), { page: 'practice', range: null });
-  assert.deepEqual(parseHash('#/practice/0-5'), { page: 'practice', range: null });
+  assert.deepEqual(parseHash(''), { page: 'path', range: null, next: false });
+  assert.deepEqual(parseHash('#/'), { page: 'path', range: null, next: false });
+  assert.deepEqual(parseHash('#/nonsense'), { page: 'path', range: null, next: false });
+  assert.deepEqual(parseHash('#/practice'), { page: 'practice', range: null, next: false });
+  assert.deepEqual(parseHash('#/practice/next'), { page: 'practice', range: null, next: true });
+  assert.deepEqual(parseHash('#/practice/31-40'), { page: 'practice', range: { from: 31, to: 40 }, next: false });
+  assert.deepEqual(parseHash('#/practice/40-31'), { page: 'practice', range: null, next: false });
+  assert.deepEqual(parseHash('#/practice/0-5'), { page: 'practice', range: null, next: false });
   assert.equal(practiceHash({ from: 31, to: 40 }), '#/practice/31-40');
   assert.equal(practiceHash(null), '#/practice');
   assert.deepEqual(parseHash(practiceHash({ from: 1, to: 10 })).range, { from: 1, to: 10 });

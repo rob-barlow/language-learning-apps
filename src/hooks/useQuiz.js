@@ -9,6 +9,10 @@
 //              prevStreak: the streak before this answer, so "Count as correct" can continue it
 //              reported: true once "Count as correct" has sent a report for it
 //   streak   { now, best } in a row correct, and the best of this visit (not saved)
+//   sitting  null, or { done, total, over } while a planned sitting is running (see startSitting)
+//
+// Guided questions (settings.guided, or any sitting): how each verb is asked follows the question ladder in
+// lib/sitting.js instead of the Direction and Answer-by settings. `card.rung` says which step the card is on.
 //
 // Piles live in useProgress; this hook reads them and asks for changes through `setPile`.
 // Every answer is also reported through `onAnswer(card, correct, correction)` so points can be recorded, and
@@ -19,6 +23,7 @@ import language from '@language';
 import { makeCard } from '../lib/card.js';
 import { drawFromDeck } from '../lib/deck.js';
 import { grade, isCorrect } from '../lib/grade.js';
+import { LADDER, afterAnswer, nextRung } from '../lib/sitting.js';
 
 const NO_STREAK = { now: 0, best: 0 };
 
@@ -26,19 +31,44 @@ const NO_STREAK = { now: 0, best: 0 };
 const REQUEUE_AFTER = 6;
 
 // `active` is false while the quiz is not on screen (the path page): Enter must then be left to the page's own buttons.
-export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active = true }) {
+// `startRungOf(verb)` is the ladder step a verb's questions start on (from how well it is known), for guided questions.
+const rungSettings = (base, rung) => ({ ...base, mode: 'meaning', dir: LADDER[rung].dir, format: LADDER[rung].format });
+
+export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active = true, startRungOf = () => 0 }) {
   const deck = useRef([]); // mutable on purpose: it is bookkeeping, not something shown on screen
   const lastVerb = useRef(null);
   const cardCount = useRef(0);
+  const sitting = useRef(null); // a planned sitting: { queue, total, finished, settings, last }
+  const current = useRef(null); // the sitting's item being asked
+  const rungs = useRef(new Map()); // guided deck: each verb's step on the ladder
 
   const [card, setCard] = useState(null);
   const [outcome, setOutcome] = useState(null);
   const [input, setInput] = useState('');
   const [streak, setStreak] = useState(NO_STREAK);
+  const [sittingState, setSittingState] = useState(null);
 
   // `forSettings`/`forPiles` default to the current ones; callers pass new values when they have
   // just changed them and React has not re-rendered yet.
   function nextCard(forSettings = settings, forPiles = piles) {
+    const s = sitting.current;
+    if (s) {
+      setOutcome(null);
+      setInput('');
+      // Not the same verb twice in a row, when there is anything else to ask
+      if (s.queue.length > 1 && s.queue[0].verb.verb === lastVerb.current) [s.queue[0], s.queue[1]] = [s.queue[1], s.queue[0]];
+      const item = s.queue.shift() ?? null;
+      current.current = item;
+      if (!item) {
+        setCard(null);
+        setSittingState({ done: s.finished, total: s.total, over: true });
+        return;
+      }
+      lastVerb.current = item.verb.verb;
+      cardCount.current += 1;
+      setCard({ ...makeCard(item.verb, rungSettings(s.settings, item.rung), cardCount.current, language), rung: item.rung });
+      return;
+    }
     const verb = drawFromDeck(deck.current, language.verbs, forSettings, forPiles, lastVerb.current, language.tiers);
     setOutcome(null);
     setInput('');
@@ -48,13 +78,39 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active =
     }
     lastVerb.current = verb.verb;
     cardCount.current += 1;
-    setCard(makeCard(verb, forSettings, cardCount.current, language));
+    if (forSettings.guided) {
+      const rung = rungs.current.get(verb.verb) ?? startRungOf(verb.verb);
+      setCard({ ...makeCard(verb, rungSettings(forSettings, rung), cardCount.current, language), rung });
+    } else {
+      setCard(makeCard(verb, forSettings, cardCount.current, language));
+    }
   }
 
   // Throw the deck away and start again (settings changed, or progress was reset).
   function startOver(forSettings, forPiles) {
+    sitting.current = null;
+    setSittingState(null);
+    rungs.current = new Map();
     deck.current = [];
     nextCard(forSettings, forPiles);
+  }
+
+  // Starts a planned sitting (lib/sitting.js planSitting): exactly these verbs, each asked up the ladder, a wrong answer
+  // coming round again a few cards later, until each is right at the top step. An empty plan ends at once.
+  function startSitting(items, forSettings) {
+    const maxRank = Math.max(1, ...items.map(i => i.verb.rank));
+    sitting.current = {
+      queue: items.map(i => ({ verb: i.verb, rung: i.rung, attempts: 0 })),
+      total: items.length,
+      finished: 0,
+      // the wrong options of a multiple choice card come from the ranks in play
+      settings: { ...forSettings, mode: 'meaning', bands: [], custom: { from: 1, to: maxRank } },
+      last: null,
+    };
+    deck.current = [];
+    rungs.current = new Map();
+    setSittingState({ done: 0, total: items.length, over: false });
+    nextCard();
   }
 
   // Before first paint, so the first card is there immediately rather than flashing "Nothing here yet".
@@ -78,9 +134,21 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active =
       return { now, best: Math.max(s.best, now) };
     });
 
+    const s = sitting.current;
+    if (s) {
+      // the verb comes round again a rung up or down, or is finished
+      const result = afterAnswer(current.current, correct);
+      s.last = { item: current.current, ...result };
+      if (result.next) s.queue.splice(Math.min(s.queue.length, REQUEUE_AFTER), 0, result.next);
+      if (result.finished) s.finished += 1;
+      setSittingState({ done: s.finished, total: s.total, over: false });
+    } else if (card.rung !== undefined) {
+      rungs.current.set(verb, nextRung(card.rung, correct));
+    }
+
     if (!correct) {
       setPile(verb, 'dont');
-      if (!deck.current.some(v => v.verb === verb)) {
+      if (!s && !deck.current.some(v => v.verb === verb)) {
         deck.current.splice(Math.min(deck.current.length, REQUEUE_AFTER), 0, card.v);
       }
     }
@@ -118,6 +186,23 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active =
     });
     setPile(verb, outcome.prev ?? null); // back to where it was (or unsorted)
     deck.current = deck.current.filter(v => v.verb !== verb);
+    const s = sitting.current;
+    if (s?.last) {
+      // the wrong answer sent the verb back a rung; as a right one it climbs instead
+      const { item, next, finished } = s.last;
+      if (next) {
+        const at = s.queue.indexOf(next);
+        if (at >= 0) s.queue.splice(at, 1);
+      }
+      if (finished) s.finished -= 1;
+      const result = afterAnswer(item, true);
+      s.last = { item, ...result };
+      if (result.next) s.queue.splice(Math.min(s.queue.length, REQUEUE_AFTER), 0, result.next);
+      if (result.finished) s.finished += 1;
+      setSittingState({ done: s.finished, total: s.total, over: false });
+    } else if (card.rung !== undefined) {
+      rungs.current.set(verb, nextRung(card.rung, true));
+    }
   }
 
   // Enter moves on to the next card once answered, unless a button that does its own thing has focus.
@@ -139,6 +224,7 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active =
 
   return {
     card, outcome, input, streak,
-    setInput, submit, choose, giveUp, countAsCorrect, nextCard, startOver, resetStreak,
+    sitting: sittingState,
+    setInput, submit, choose, giveUp, countAsCorrect, nextCard, startOver, startSitting, resetStreak,
   };
 }

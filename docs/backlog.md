@@ -51,13 +51,19 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   - K5. ~~Turn the old piles into starting levels~~ DROPPED (0011): piles are not converted.
   - K6. BUILT: the roadmap UI (option A chosen: list of blocks, plain bars, a Practise button on every row): blocks of 10, a window around the current block. [M]
   - K6a. BUILT: "Your path", the page each language site opens on, with the roadmap as its main part; practice is a second page. [M]
-  - K7. Tap a block to practise it, and a "Practise next" button. [S-M]
-  - K8. Smarter card choice: due and weak first, new verbs in rank order. [M-L]
+  - K7. BUILT (with K6 and K8): tap a block to practise it, and "Practise next". [S-M]
+  - K8. BUILT: smarter card choice ("Practise next" sittings, the question ladder, the Guided box). [M-L]
   - K9. Remove the piles, the pile filter and "Reset all progress" from the interface. [S-M]
   - K10. Player-made lists (needs its own short spec first). [L]
   - K11. One verb in detail: level, question types, last seen, next due. [S-M]
   - K12. Overall figures ("you know N of the top 1000"), feeding the vocabulary-context item below. [S]
   - K13. Checks across the change: tests per part, a phone pass, points and 1v1 untouched. [with each ticket]
+  - K14. Home page ("Your path") changes the owner asked for, after trying K6/K8. [S-M, one ticket or several small ones]
+    - Make the whole row clickable, not just the arrow.
+    - Rename the "Verbs" title to something else, probably "Vocab" (lessons may be added later, so the name should leave room for them).
+    - Show progress on the quiz screen too, so improvement is visible while practising.
+    - Take "I know this" off the home page (it stays elsewhere, see K9).
+    - Show only one path on the home page; every other path collapsed.
 - More games, fun ones, for one player and for two or more. [XL as a theme: each game is its own M. One player ideas: a timed challenge, survival (lives, questions get harder), matching pairs, a verb ladder. Two player ideas besides the race: take turns, a team challenge. The 1v1 rooms (invite link, ready-up, rematch, head-to-head record) and the shared cards (`cardFromDeal`, `choiceOptions`) can be reused, so the first step is to pick two or three games and spec them in `specs/`. Related: the race's look and the gamification item below.]
 - Gamification: a customisable character, points that can be spent. [XL, and the one that needs a decision first.
   Spending points clashes with points being the scoreboard score (decisions 0001 and 0004): it needs a separate

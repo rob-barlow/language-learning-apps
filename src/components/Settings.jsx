@@ -54,6 +54,7 @@ function CustomRange({ custom, onChange }) {
 // (they are what builds the levels), so the Mode, Practise and Verbs choices give way to a note saying so.
 export default function Settings({ settings, onChange, range = null, onChooseVerbs }) {
   const conj = !range && settings.mode === 'conj';
+  const guided = settings.guided && !conj; // guided questions are meaning questions: the app, not these boxes, picks how each is asked
   const field = key => ({ id: key, value: settings[key], onChange: e => onChange(key, e.target.value) });
 
   const allKeys = language.tenses.map(t => t.key);
@@ -86,7 +87,7 @@ export default function Settings({ settings, onChange, range = null, onChooseVer
       </label>
 
       {/* Direction only applies to meaning questions; display:none keeps the grid layout identical. */}
-      <label className={conj ? 'f hidden' : 'f'} id="dirWrap">
+      <label className={conj || guided ? 'f hidden' : 'f'} id="dirWrap">
         Direction
         <select {...field('dir')}>
           <option value="fr-en">{`${language.name} → English`}</option>
@@ -95,7 +96,7 @@ export default function Settings({ settings, onChange, range = null, onChooseVer
       </label>
 
       {/* How a meaning question is answered; conjugation is always typed. Hidden, not removed, to keep the grid. */}
-      <label className={conj ? 'f hidden' : 'f'} id="formatWrap">
+      <label className={conj || guided ? 'f hidden' : 'f'} id="formatWrap">
         Answer by
         <select {...field('format')}>
           <option value="typed">Typing</option>
@@ -112,6 +113,13 @@ export default function Settings({ settings, onChange, range = null, onChooseVer
           <option value="sometimes">Know sometimes</option>
           <option value="always">Know every time</option>
         </select>
+      </label>
+
+      {/* Guided: each verb is asked the way that suits how well it is known (easier at first, harder as it sticks). */}
+      <label className="guided">
+        <input type="checkbox" checked={guided} disabled={conj} onChange={e => onChange('guided', e.target.checked)} />
+        Guided questions
+        <span>{conj ? '(meaning questions only)' : '(easier for new verbs, harder as you learn them)'}</span>
       </label>
 
       {/* Which verbs, by how common they are: any mix of bands. At least one stays ticked. */}

@@ -4,7 +4,7 @@
 
 import { useState } from 'react';
 import { verbLabel } from '../../lib/text.js';
-import { blockTodo, windowItems } from '../../lib/roadmap.js';
+import { windowItems } from '../../lib/roadmap.js';
 import { KNOWN, LEVELS } from '../../lib/knowledgeSettings.js';
 
 const range = (from, to) => (from === to ? `${from}` : `${from}–${to}`);
@@ -63,21 +63,19 @@ function BlockRow({ block, here, open, onToggle, onPractise, onClaim, onUnclaim 
   );
 }
 
-function NextUp({ block }) {
-  const { toStart, toCheck, toFirmUp } = blockTodo(block);
-  const parts = [];
-  if (toCheck) parts.push(`${toCheck} to check`);
-  if (toStart) parts.push(`${toStart} new`);
-  if (toFirmUp) parts.push(`${toFirmUp} to firm up`);
-  return (
-    <p className="sub">
-      Next up: <b>{range(block.from, block.to)}</b>{parts.length ? `. ${parts.join(', ')}.` : '.'}
-    </p>
-  );
+// What "Practise next" holds, from the planned sitting: reviews that are due, verbs to firm up, new verbs.
+function NextUp({ plan }) {
+  if (plan.length === 0) return <p className="sub">You are all caught up: nothing is due and no new verbs are left.</p>;
+  const count = kind => plan.filter(item => item.kind === kind).length;
+  const parts = [[count('due'), 'to review'], [count('weak'), 'to firm up'], [count('new'), 'new']]
+    .filter(([n]) => n > 0)
+    .map(([n, what]) => `${n} ${what}`);
+  return <p className="sub">Next sitting: {plan.length} verb{plan.length === 1 ? '' : 's'}: {parts.join(', ')}.</p>;
 }
 
-// `blocks` and `frontier` come from lib/roadmap.js; `onPractise({ from, to })` starts a sitting on a range of ranks.
-export default function Roadmap({ blocks, frontier, onPractise, onClaim, onUnclaim }) {
+// `blocks` and `frontier` come from lib/roadmap.js and `plan` from lib/sitting.js. `onPractise({ from, to })` practises a
+// range of ranks; `onPractiseNext` starts the planned sitting.
+export default function Roadmap({ blocks, frontier, plan, onPractise, onPractiseNext, onClaim, onUnclaim }) {
   const [showAll, setShowAll] = useState(false);
   const [toggled, setToggled] = useState(() => new Set()); // blocks whose open/closed state differs from the default
   const isOpen = index => (index === frontier) !== toggled.has(index);
@@ -95,9 +93,9 @@ export default function Roadmap({ blocks, frontier, onPractise, onClaim, onUncla
     <section className="panel roadmap">
       <div className="head">
         <h2>Your path</h2>
-        <button type="button" onClick={() => onPractise({ from: here.from, to: here.to })}>Practise next</button>
+        {plan.length > 0 && <button type="button" onClick={onPractiseNext}>Practise next</button>}
       </div>
-      <NextUp block={here} />
+      <NextUp plan={plan} />
       {items.map(item => item.type === 'fold' ? (
         <div className="fold" key={item.side}>
           <span>

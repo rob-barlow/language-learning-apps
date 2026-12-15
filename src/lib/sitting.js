@@ -1,0 +1,76 @@
+// "Practise next" and guided questions (decision 0011, section 5): which verbs a sitting holds, and how each is asked.
+// Pure: the knowledge map in, a plan out.
+
+import { dayNumber, knowledgeOf } from './knowledge.js';
+import { DUE_GAP_DAYS, FAMILIAR, KNOWN, LEARNING, NEW, SITTING } from './knowledgeSettings.js';
+
+// The question ladder, easiest first. A verb is asked at one rung, moves up after a right answer and down after a wrong
+// one. It never blocks a level: it only shapes what is asked. ('fr-en' is the language into English, 'en-fr' the other
+// way, as everywhere in the app.)
+export const LADDER = [
+  { format: 'choice', dir: 'fr-en' },
+  { format: 'choice', dir: 'en-fr' },
+  { format: 'typed', dir: 'fr-en' },
+  { format: 'typed', dir: 'en-fr' },
+];
+export const TOP_RUNG = LADDER.length - 1;
+
+// Where a verb's questions start, from how well it is known (the level as shown, so a stale one counts lower).
+export function startRung(level) {
+  if (level >= KNOWN) return TOP_RUNG; // typed, English into the language
+  if (level >= FAMILIAR) return 2; // typed, language into English
+  if (level >= LEARNING) return 1; // multiple choice, English into the language
+  return 0; // New and Seen: multiple choice, language into English
+}
+
+export const nextRung = (rung, correct) => (correct ? Math.min(rung + 1, TOP_RUNG) : Math.max(rung - 1, 0));
+
+// A verb stays in one sitting for at most this many questions, so a verb that will not stick cannot hold it up.
+export const MAX_ATTEMPTS = 8;
+
+// What follows an answer in a sitting. `item` is { verb, rung, attempts }. -> { next, finished }:
+// `next` is the item to ask again later (one rung up after a right answer, one down after a wrong one), or null; a
+// verb is finished when it is right at the top rung, or has used up its attempts.
+export function afterAnswer(item, correct) {
+  const attempts = (item.attempts ?? 0) + 1;
+  if (correct && item.rung === TOP_RUNG) return { next: null, finished: true };
+  if (attempts >= MAX_ATTEMPTS) return { next: null, finished: true };
+  return { next: { ...item, rung: nextRung(item.rung, correct), attempts }, finished: false };
+}
+
+// The verbs for one sitting, in the order they are asked first:
+//   1. verbs due for a review (oldest first), any rank
+//   2. the weakest verbs of the frontier block (lowest score), those not yet Known
+//   3. new verbs, in rank order, at most `maxNew`
+// up to `size` verbs in all. `blocks` and `frontier` come from lib/roadmap.js; `today` is a UTC day string.
+// -> [{ verb, rung, kind: 'due' | 'weak' | 'new' }]
+export function planSitting({ verbs, knowledge, blocks, frontier, today, size = SITTING.verbs, maxNew = SITTING.newVerbs }) {
+  const now = dayNumber(today);
+  const info = verbs.map(verb => ({ verb, k: knowledgeOf(knowledge, verb.verb, today) }));
+  const picked = new Set();
+  const plan = [];
+  const add = (entry, kind) => {
+    picked.add(entry.verb.verb);
+    plan.push({ verb: entry.verb, rung: startRung(entry.k.shown), kind });
+  };
+
+  const due = info
+    .filter(({ k }) => k.shown !== NEW && (k.lastSeen === null || now - dayNumber(k.lastSeen) >= DUE_GAP_DAYS[k.shown]))
+    .sort((a, b) => (a.k.lastSeen ?? '').localeCompare(b.k.lastSeen ?? '') || a.verb.rank - b.verb.rank);
+  for (const entry of due) if (plan.length < size) add(entry, 'due');
+
+  const inFrontier = new Set((blocks[frontier]?.verbs ?? []).map(v => v.verb.verb));
+  const weak = info
+    .filter(({ verb, k }) => inFrontier.has(verb.verb) && !picked.has(verb.verb) && k.shown !== NEW && k.shown < KNOWN)
+    .sort((a, b) => a.k.score - b.k.score || a.verb.rank - b.verb.rank);
+  for (const entry of weak) if (plan.length < size) add(entry, 'weak');
+
+  let fresh = 0;
+  const newVerbs = info.filter(({ verb, k }) => k.shown === NEW && !picked.has(verb.verb)).sort((a, b) => a.verb.rank - b.verb.rank);
+  for (const entry of newVerbs) {
+    if (plan.length >= size || fresh >= maxNew) break;
+    add(entry, 'new');
+    fresh += 1;
+  }
+  return plan;
+}

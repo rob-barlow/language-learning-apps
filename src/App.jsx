@@ -12,9 +12,12 @@ import Settings from './components/Settings.jsx';
 import Stats from './components/Stats.jsx';
 import Versus from './components/Versus/Versus.jsx';
 import PathPage from './components/Path/PathPage.jsx';
+import SittingDone from './components/SittingDone.jsx';
 import { codeFromSearch } from './lib/matchLink.js';
 import { buildBlocks, frontierIndex, practiceSettings } from './lib/roadmap.js';
-import { practiceHash, PATH_HASH } from './lib/route.js';
+import { knowledgeOf, utcToday } from './lib/knowledge.js';
+import { planSitting, startRung } from './lib/sitting.js';
+import { practiceHash, NEXT_HASH, PATH_HASH } from './lib/route.js';
 import { useConfirm } from './components/ConfirmDialog.jsx';
 import { useKnowledge } from './hooks/useKnowledge.js';
 import { useProgress } from './hooks/useProgress.js';
@@ -34,20 +37,38 @@ export default function App() {
   const knowledge = useKnowledge(auth.user);
   const { settings, piles, points, recordAnswer, reportAnswer, setSettings, setPile, clearPiles, saveFailed, syncCount } = useProgress(auth.user, knowledge);
   const route = useRoute();
-  // Practising a block of the path asks exactly its ranks; otherwise the player's own settings apply.
-  const effective = practiceSettings(settings, route.range);
+  // What is asked: "Practise next" is a planned sitting, always guided; a block of the path asks exactly its ranks; free
+  // practice follows the player's own settings. Guided questions are meaning questions, so not in conjugation mode.
+  const effective = route.next
+    ? { ...settings, mode: 'meaning', pile: 'all', guided: true }
+    : practiceSettings({ ...settings, guided: settings.guided && settings.mode !== 'conj' }, route.range);
   const quiz = useQuiz({
-    settings: effective, piles, setPile, onAnswer: recordAnswer, onReport: reportAnswer, active: route.page === 'practice',
+    settings: effective,
+    piles,
+    setPile,
+    onAnswer: recordAnswer,
+    onReport: reportAnswer,
+    active: route.page === 'practice',
+    startRungOf: verb => startRung(knowledgeOf(knowledge.knowledge, verb).shown),
   });
 
   const blocks = useMemo(() => buildBlocks(language.verbs, knowledge.knowledge), [knowledge.knowledge]);
   const frontier = frontierIndex(blocks);
   const practising = route.range && blocks.find(b => b.from === route.range.from && b.to === route.range.to);
+  const plan = () => planSitting({ verbs: language.verbs, knowledge: knowledge.knowledge, blocks, frontier, today: utcToday() });
+  // what "Practise next" would hold, shown on the path page
+  const nextPlan = useMemo(plan, [blocks]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Going to another page or block starts a fresh deck for what is now being asked.
+  // Going to another page, block or sitting starts what is now being asked. A sitting is planned from the levels as
+  // they are then, so a signed-in player waits for their history to arrive.
   useEffect(() => {
-    if (route.page === 'practice') quiz.startOver(effective, piles);
-  }, [route.key]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (route.page !== 'practice') return;
+    if (route.next) {
+      if (knowledge.ready) quiz.startSitting(plan(), effective);
+    } else {
+      quiz.startOver(effective, piles);
+    }
+  }, [route.key, knowledge.ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // When the account's piles replace the ones loaded from this browser, the deck may be out of date.
   useEffect(() => {
@@ -58,7 +79,7 @@ export default function App() {
   function changeSetting(key, value) {
     const next = { ...settings, [key]: value };
     setSettings(next);
-    quiz.startOver(practiceSettings(next, route.range), piles);
+    quiz.startOver(practiceSettings({ ...next, guided: next.guided && next.mode !== 'conj' }, route.range), piles);
   }
 
   // Keep the address bar in step with the match, so refreshing rejoins it and the page address is the invite.
@@ -97,8 +118,10 @@ export default function App() {
         <PathPage
           blocks={blocks}
           frontier={frontier}
+          plan={nextPlan}
           points={points}
           onPractise={range => route.go(practiceHash(range))}
+          onPractiseNext={() => route.go(NEXT_HASH)}
           onFreePractice={() => route.go(practiceHash(null))}
           onClaim={knowledge.claim}
           onUnclaim={knowledge.unclaim}
@@ -107,23 +130,43 @@ export default function App() {
         <>
           <div className="crumb">
             <a href={PATH_HASH}>← Your path</a>
+            {route.next && quiz.sitting && !quiz.sitting.over && (
+              <span>Sitting: <b>{quiz.sitting.done}</b> of {quiz.sitting.total} verbs done</span>
+            )}
             {route.range && (
               <span>
                 Practising <b>{route.range.from}–{route.range.to}</b>{practising ? ` · ${practising.percent}%` : ''}
               </span>
             )}
           </div>
-          <Settings
-            settings={settings}
-            onChange={changeSetting}
-            range={route.range}
-            onChooseVerbs={() => route.go(practiceHash(null))}
-          />
-          <Stats streak={quiz.streak} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
-          <FlashCard quiz={quiz} setPile={setPile} />
-          <PilesPanel piles={piles} setPile={setPile} />
-          {/* the tables are for learning conjugation, so only in that mode */}
-          {settings.mode === 'conj' && !route.range && <RegularVerbs />}
+          {route.next ? (
+            !knowledge.ready ? <p className="sub">Loading your progress…</p> : quiz.sitting?.over ? (
+              <SittingDone
+                sitting={quiz.sitting}
+                onAnother={() => quiz.startSitting(plan(), effective)}
+                onPath={() => route.go(PATH_HASH)}
+              />
+            ) : (
+              <>
+                <Stats streak={quiz.streak} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
+                <FlashCard quiz={quiz} setPile={setPile} />
+              </>
+            )
+          ) : (
+            <>
+              <Settings
+                settings={settings}
+                onChange={changeSetting}
+                range={route.range}
+                onChooseVerbs={() => route.go(practiceHash(null))}
+              />
+              <Stats streak={quiz.streak} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
+              <FlashCard quiz={quiz} setPile={setPile} />
+              <PilesPanel piles={piles} setPile={setPile} />
+              {/* the tables are for learning conjugation, so only in that mode */}
+              {settings.mode === 'conj' && !route.range && <RegularVerbs />}
+            </>
+          )}
         </>
       )}
       <p className="foot">

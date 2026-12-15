@@ -4,6 +4,7 @@
 import { useEffect, useRef } from 'react';
 import language from '@language';
 import { describeCard } from '../lib/card.js';
+import { LADDER } from '../lib/sitting.js';
 import Choices from './Choices.jsx';
 import Feedback from './Feedback.jsx';
 import PileOffer from './PileOffer.jsx';
@@ -30,7 +31,8 @@ export default function FlashCard({ quiz, setPile }) {
 
   return (
     <div className="card">
-      <div className="tag" id="tag">{text.tag}</div>
+      {/* A guided card says which step of the ladder it is: 1 is the easiest, multiple choice */}
+      <div className="tag" id="tag">{text.tag}{card?.rung !== undefined && ` · step ${card.rung + 1} of ${LADDER.length}`}</div>
       <p className="prompt" id="prompt">{text.prompt}</p>
       <p className="sub" id="sub">{text.sub}</p>
 

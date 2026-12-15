@@ -111,5 +111,7 @@ export function useKnowledge(user) {
   }, [useAccount, local, account, events]);
 
   const claimed = useAccount ? account?.claims : local.claims;
-  return { knowledge, claims: claimed ?? [], noteAnswer, refresh, claim, unclaim, offer, upload, clearLocal };
+  // Signed in, the levels are not known until the account's history has arrived.
+  const ready = !useAccount || account !== null;
+  return { knowledge, ready, claims: claimed ?? [], noteAnswer, refresh, claim, unclaim, offer, upload, clearLocal };
 }

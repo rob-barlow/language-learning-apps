@@ -1,7 +1,7 @@
 // The roadmap: the verbs in blocks of ten ranks, how well each block is known, and which blocks to show (decision 0011,
 // section 3). Pure: verbs and the knowledge map in, plain objects out.
 
-import { FAMILIAR, KNOWN, FRONTIER_FAMILIAR_NEEDED, NEW } from './knowledgeSettings.js';
+import { FAMILIAR, KNOWN, FRONTIER_FAMILIAR_NEEDED } from './knowledgeSettings.js';
 import { knowledgeOf } from './knowledge.js';
 
 export const BLOCK_SIZE = 10;
@@ -53,18 +53,6 @@ export function windowItems(blocks, frontier, showAll = false) {
 function fold(side, folded) {
   const percent = Math.round(folded.reduce((sum, b) => sum + b.percent, 0) / folded.length);
   return { type: 'fold', side, from: folded[0].from, to: folded.at(-1).to, blocks: folded.length, percent };
-}
-
-// What is left to do in a block, for the "Next up" line: verbs never answered, verbs that need a quick check, and
-// verbs seen but not yet Known (the rest to firm up).
-export function blockTodo(block) {
-  const todo = { toStart: 0, toCheck: 0, toFirmUp: 0 };
-  for (const v of block.verbs) {
-    if (v.decayed) todo.toCheck += 1;
-    else if (v.shown === NEW) todo.toStart += 1;
-    else if (v.shown < KNOWN) todo.toFirmUp += 1;
-  }
-  return todo;
 }
 
 export const knownCount = blocks => blocks.reduce((n, b) => n + b.verbs.filter(v => v.shown >= KNOWN).length, 0);
