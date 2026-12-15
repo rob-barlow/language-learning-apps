@@ -1,23 +1,25 @@
-// "Your path": the verbs in blocks of ten ranks, each with a progress bar and a Practise button. The block being worked
-// on is open to show its ten verbs; any block's verbs open when its range is pressed. Blocks before and after the window
-// are folded into one line each, with "show all" to list every block (decision 0011, section 3).
+// "Your path": the verbs in blocks of ten ranks, each with a progress bar and a Practise button. By default the block
+// being worked on is open to show its ten verbs, with the block before it and two after it listed closed, then one line
+// for the whole path (its range and overall percentage). "View all" on that line switches to dropdown groups of a hundred ranks
+// (1-100, 101-200, ...), each with an overall percentage. Pressing anywhere on a block's row opens or closes its verbs, and
+// opening one closes the one that was open (decision 0011, section 3; K14).
 
 import { useState } from 'react';
 import { verbLabel } from '../../lib/text.js';
-import { windowItems } from '../../lib/roadmap.js';
-import { KNOWN, LEVELS } from '../../lib/knowledgeSettings.js';
+import { buildGroups, overallPercent, windowBlocks } from '../../lib/roadmap.js';
+import { LEVELS } from '../../lib/knowledgeSettings.js';
 
 const range = (from, to) => (from === to ? `${from}` : `${from}–${to}`);
 
-// A coloured square for a verb's level. Claimed: hollow. Needs a quick check: striped.
+// A coloured square for a verb's level. Needs a quick check: striped. (A claimed verb just shows as Known.)
 export function LevelCell({ verb, className = '' }) {
-  const classes = ['c', `l${verb.shown}`, verb.claimed && 'claimed', verb.decayed && 'decayed', className].filter(Boolean).join(' ');
+  const classes = ['c', `l${verb.shown}`, verb.decayed && 'decayed', className].filter(Boolean).join(' ');
   return <i className={classes} aria-hidden="true" />;
 }
 
-const levelText = v => (v.decayed ? 'quick check' : v.claimed ? 'claimed' : LEVELS[v.shown]);
+const levelText = v => (v.decayed ? 'quick check' : LEVELS[v.shown]);
 
-function VerbList({ block, onClaim, onUnclaim }) {
+function VerbList({ block }) {
   return (
     <ul className="verbs">
       {block.verbs.map(v => (
@@ -29,13 +31,6 @@ function VerbList({ block, onClaim, onUnclaim }) {
           </span>
           <span className="r">
             <span className={v.decayed ? 'chip warn' : 'chip'}>{levelText(v)}</span>
-            {v.claimed ? (
-              <button type="button" className="ghost small" onClick={() => onUnclaim(v.verb.verb)}>Undo</button>
-            ) : v.shown < KNOWN ? (
-              <button type="button" className="ghost small" onClick={() => onClaim(v.verb.verb)} title="Mark this verb as one you already know">
-                I know this
-              </button>
-            ) : null}
           </span>
         </li>
       ))}
@@ -43,22 +38,24 @@ function VerbList({ block, onClaim, onUnclaim }) {
   );
 }
 
-function BlockRow({ block, here, open, onToggle, onPractise, onClaim, onUnclaim }) {
+function BlockRow({ block, here, open, onToggle, onPractise }) {
   const label = range(block.from, block.to);
   return (
     <div className={here ? 'block here' : 'block'}>
-      <div className="row">
-        <button type="button" className="rng" aria-expanded={open} onClick={onToggle} title={open ? 'Hide the verbs' : 'Show the verbs'}>
+      {/* The row itself takes the click (so does a touch anywhere on it); the range button is there for the keyboard, and
+          its click bubbles up to the row, so it must not toggle on its own. */}
+      <div className="row" onClick={onToggle}>
+        <button type="button" className="rng" aria-expanded={open} title={open ? 'Hide the verbs' : 'Show the verbs'}>
           {label}
         </button>
-        <span className="bar" role="progressbar" aria-label={`Verbs ${label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={block.percent}>
+        <span className="bar" role="progressbar" aria-label={`Vocab ${label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={block.percent}>
           <i style={{ width: `${block.percent}%` }} />
         </span>
         <span className="pc">{block.percent}%</span>
-        <button type="button" className="ghost" onClick={() => onPractise({ from: block.from, to: block.to })}>Practise</button>
+        <button type="button" className="ghost" onClick={e => { e.stopPropagation(); onPractise({ from: block.from, to: block.to }); }}>Practise</button>
       </div>
       {here && <div className="tagline">You are here</div>}
-      {open && <VerbList block={block} onClaim={onClaim} onUnclaim={onUnclaim} />}
+      {open && <VerbList block={block} />}
     </div>
   );
 }
@@ -73,21 +70,58 @@ function NextUp({ plan }) {
   return <p className="sub">Next sitting: {plan.length} verb{plan.length === 1 ? '' : 's'}: {parts.join(', ')}.</p>;
 }
 
+// One dropdown group: its range, an overall bar and percentage, and, when open, its blocks.
+function Group({ group, open, onToggle, children }) {
+  const label = range(group.from, group.to);
+  return (
+    <div className="group">
+      <div className="row" onClick={onToggle}>
+        <button type="button" className="rng" aria-expanded={open} title={open ? 'Hide these blocks' : 'Show these blocks'}>
+          {label}
+        </button>
+        <span className="bar" role="progressbar" aria-label={`Vocab ${label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={group.percent}>
+          <i style={{ width: `${group.percent}%` }} />
+        </span>
+        <span className="pc">{group.percent}%</span>
+      </div>
+      {open && <div className="gbody">{children}</div>}
+    </div>
+  );
+}
+
 // `blocks` and `frontier` come from lib/roadmap.js and `plan` from lib/sitting.js. `onPractise({ from, to })` practises a
 // range of ranks; `onPractiseNext` starts the planned sitting.
-export default function Roadmap({ blocks, frontier, plan, onPractise, onPractiseNext, onClaim, onUnclaim }) {
-  const [showAll, setShowAll] = useState(false);
-  const [toggled, setToggled] = useState(() => new Set()); // blocks whose open/closed state differs from the default
-  const isOpen = index => (index === frontier) !== toggled.has(index);
-  const toggle = index => setToggled(set => {
+export default function Roadmap({ blocks, frontier, plan, onPractise, onPractiseNext }) {
+  // At most one block is open. `picked` is undefined until the player presses a row (then the current block is open),
+  // null when they have closed the open block, or the index of the block they opened.
+  const [picked, setPicked] = useState(undefined);
+  const openIndex = picked === undefined ? frontier : picked;
+  const toggle = index => setPicked(index === openIndex ? null : index);
+
+  const [viewAll, setViewAll] = useState(false); // the groups of a hundred, instead of the window around the current block
+  const groups = buildGroups(blocks);
+  const here = blocks[frontier];
+  // The group holding the current block starts open; pressing a group's row flips it from how it started.
+  const startsOpen = group => group.blocks.some(b => b.index === frontier);
+  const [flipped, setFlipped] = useState(() => new Set());
+  const groupOpen = group => startsOpen(group) !== flipped.has(group.index);
+  const flip = group => setFlipped(set => {
     const next = new Set(set);
-    if (next.has(index)) next.delete(index); else next.add(index);
+    if (next.has(group.index)) next.delete(group.index); else next.add(group.index);
     return next;
   });
-
-  const here = blocks[frontier];
   if (!here) return null;
-  const items = windowItems(blocks, frontier, showAll);
+
+  const blockRow = block => (
+    <BlockRow
+      key={block.index}
+      block={block}
+      here={block.index === frontier}
+      open={block.index === openIndex}
+      onToggle={() => toggle(block.index)}
+      onPractise={onPractise}
+    />
+  );
 
   return (
     <section className="panel roadmap">
@@ -96,32 +130,27 @@ export default function Roadmap({ blocks, frontier, plan, onPractise, onPractise
         {plan.length > 0 && <button type="button" onClick={onPractiseNext}>Practise next</button>}
       </div>
       <NextUp plan={plan} />
-      {items.map(item => item.type === 'fold' ? (
-        <div className="fold" key={item.side}>
-          <span>
-            {item.blocks === 1 ? 'Block' : 'Blocks'} {range(item.from, item.to)}
-            {' · '}{item.side === 'before' ? `done · ${item.percent}%` : item.percent === 0 ? 'not started' : `${item.percent}%`}
-          </span>
-          <button type="button" className="link" onClick={() => setShowAll(true)}>
-            {item.side === 'after' ? `show all ${blocks.length}` : 'show'}
-          </button>
-        </div>
+      {viewAll ? (
+        <>
+          <div className="fold"><span>All blocks, in groups of 100</span><button type="button" className="link" onClick={() => setViewAll(false)}>Show less</button></div>
+          {groups.map(group => (
+            <Group key={group.index} group={group} open={groupOpen(group)} onToggle={() => flip(group)}>
+              {group.blocks.map(block => blockRow(block))}
+            </Group>
+          ))}
+        </>
       ) : (
-        <BlockRow
-          key={item.block.index}
-          block={item.block}
-          here={item.block.index === frontier}
-          open={isOpen(item.block.index)}
-          onToggle={() => toggle(item.block.index)}
-          onPractise={onPractise}
-          onClaim={onClaim}
-          onUnclaim={onUnclaim}
-        />
-      ))}
-      {showAll && <div className="fold"><span /><button type="button" className="link" onClick={() => setShowAll(false)}>show less</button></div>}
+        <>
+          {windowBlocks(blocks, frontier).map(blockRow)}
+          {/* the whole path in one line: its range and overall percentage, and the way to the groups */}
+          <div className="fold">
+            <span>Blocks {range(blocks[0].from, blocks.at(-1).to)} · {overallPercent(blocks)}%</span>
+            <button type="button" className="link" onClick={() => setViewAll(true)}>View all</button>
+          </div>
+        </>
+      )}
       <div className="legend">
         {LEVELS.map((name, i) => <span key={name}><i className={`c l${i}`} />{name}</span>)}
-        <span><i className="c l4 claimed" />claimed</span>
         <span><i className="c l4 decayed" />needs a quick check</span>
       </div>
     </section>

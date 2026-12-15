@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BLOCK_SIZE, buildBlocks, frontierIndex, windowItems, knownCount, practiceSettings,
+  BLOCK_SIZE, buildBlocks, frontierIndex, windowBlocks, overallPercent, buildGroups, knownCount, practiceSettings,
 } from '../src/lib/roadmap.js';
 import { parseHash, practiceHash } from '../src/lib/route.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
@@ -24,8 +24,8 @@ test('verbs fall into blocks of ten ranks, 1-10, 11-20 ...', () => {
 
 test('a block with no history is 0%; its percent is the average score of its verbs', () => {
   assert.equal(blocksFor(20)[0].percent, 0);
-  const blocks = blocksFor(20, known('v1', 'v2', 'v3', 'v4', 'v5')); // five Known (85) and five New (0)
-  assert.equal(blocks[0].percent, 43); // 425 / 10 rounded
+  const blocks = blocksFor(20, known('v1', 'v2', 'v3', 'v4', 'v5')); // five Known (100) and five New (0)
+  assert.equal(blocks[0].percent, 50);
   assert.equal(blocks[1].percent, 0);
 });
 
@@ -60,33 +60,42 @@ test('a short last block needs only the verbs it has', () => {
   assert.equal(frontierIndex(blocks), 1, 'block 1 is done, the 3-verb block needs all 3 and has them: the last block stays');
 });
 
-test('the window: the block before, the frontier and two ahead, with a fold either side', () => {
+test('the window: the block before, the frontier and two ahead', () => {
   const blocks = blocksFor(1000);
-  const items = windowItems(blocks, 3);
-  assert.deepEqual(items.map(i => i.type === 'fold' ? `fold ${i.side} ${i.from}-${i.to}` : `${i.block.from}-${i.block.to}`),
-    ['fold before 1-20', '21-30', '31-40', '41-50', '51-60', 'fold after 61-1000']);
-  assert.equal(items[0].blocks, 2);
-  assert.equal(items.at(-1).blocks, 94);
+  assert.deepEqual(windowBlocks(blocks, 3).map(b => `${b.from}-${b.to}`), ['21-30', '31-40', '41-50', '51-60']);
 });
 
-test('the window has no fold where there is nothing to fold', () => {
+test('the window is cut short at either end of the path', () => {
   const blocks = blocksFor(100);
-  assert.deepEqual(windowItems(blocks, 0).map(i => i.type === 'fold' ? 'fold' : i.block.from), [1, 11, 21, 'fold']);
-  assert.deepEqual(windowItems(blocks, 1).map(i => i.type === 'fold' ? 'fold' : i.block.from), [1, 11, 21, 31, 'fold']);
-  assert.deepEqual(windowItems(blocks, 9).map(i => i.type === 'fold' ? 'fold' : i.block.from), ['fold', 81, 91]);
-  assert.deepEqual(windowItems(blocksFor(30), 0).map(i => i.type), ['block', 'block', 'block']);
+  assert.deepEqual(windowBlocks(blocks, 0).map(b => b.from), [1, 11, 21]);
+  assert.deepEqual(windowBlocks(blocks, 1).map(b => b.from), [1, 11, 21, 31]);
+  assert.deepEqual(windowBlocks(blocks, 9).map(b => b.from), [81, 91]);
+  assert.deepEqual(windowBlocks(blocksFor(10), 0).map(b => b.from), [1]);
 });
 
-test('show all lists every block and no folds', () => {
-  const items = windowItems(blocksFor(100), 4, true);
-  assert.equal(items.length, 10);
-  assert.ok(items.every(i => i.type === 'block'));
+test('the overall percent is the average of every verb, so a short block counts for less', () => {
+  assert.equal(overallPercent(blocksFor(60)), 0);
+  assert.equal(overallPercent(blocksFor(60, known(...Array.from({ length: 10 }, (_, i) => `v${i + 51}`)))), 17); // 10 of 60
+  // 15 verbs: a block of 10 (New) and a block of 5 (all Known): 5 of 15
+  assert.equal(overallPercent(blocksFor(15, known('v11', 'v12', 'v13', 'v14', 'v15'))), 33);
 });
 
-test('a fold shows the average of the blocks it hides', () => {
-  const blocks = blocksFor(60, known(...Array.from({ length: 20 }, (_, i) => `v${i + 1}`)));
-  const fold = windowItems(blocks, 3)[0];
-  assert.deepEqual([fold.side, fold.from, fold.to, fold.percent], ['before', 1, 20, 85]);
+test('blocks are grouped in hundreds, each with the average of its verbs', () => {
+  const groups = buildGroups(blocksFor(250, known(...Array.from({ length: 100 }, (_, i) => `v${i + 1}`))));
+  assert.deepEqual(groups.map(g => [g.from, g.to, g.blocks.length, g.percent]), [[1, 100, 10, 100], [101, 200, 10, 0], [201, 250, 5, 0]]);
+});
+
+test('a group is weighed by its verbs, so a short last block counts for less', () => {
+  // 105 verbs: the second group is one block of 5; its 5 verbs are Known, the rest of the path is New
+  const [, tail] = buildGroups(blocksFor(105, known('v101', 'v102', 'v103', 'v104', 'v105')));
+  assert.deepEqual([tail.from, tail.to, tail.percent], [101, 105, 100]);
+  const mixed = buildGroups(blocksFor(100, known('v1', 'v2', 'v3', 'v4', 'v5')))[0];
+  assert.equal(mixed.percent, 5, '5 Known verbs of 100');
+});
+
+test('a small language is one group', () => {
+  const groups = buildGroups(blocksFor(30));
+  assert.deepEqual(groups.map(g => [g.from, g.to]), [[1, 30]]);
 });
 
 test('how many verbs are known (as shown)', () => {

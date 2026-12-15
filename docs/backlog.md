@@ -60,7 +60,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   - K11. One verb in detail: level, question types, last seen, next due. [S-M]
   - K12. Overall figures ("you know N of the top 1000"), feeding the vocabulary-context item below. [S]
   - K13. Checks across the change: tests per part, a phone pass, points and 1v1 untouched. [with each ticket]
-  - K14. Home page ("Your path") changes the owner asked for, after trying K6/K8. [S-M, one ticket or several small ones]
+  - K14. BUILT: home page ("Your path") changes the owner asked for, after trying K6/K8. [S-M]. Choices: the row toggles its verbs (one block open at a time, the current one included), the window (block before, current, two ahead) stays the default, no line for the blocks before, and "View all" lists dropdown groups of 100 ranks with an overall percentage, "Vocab", and a claim is final (no Undo in the app).
     - Make the whole row clickable, not just the arrow.
     - Rename the "Verbs" title to something else, probably "Vocab" (lessons may be added later, so the name should leave room for them).
     - Show progress on the quiz screen too, so improvement is visible while practising.
@@ -68,6 +68,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
     - Show only one path on the home page; every other path collapsed.
     - Look into the bars counting Known as 100%: when every verb in a path is Known the bar should read 100%, and Mastered should add nothing more (today the score runs New 0 to Mastered 100, so Known is 85).
     - Stop showing "claimed" to the player: after "I already know this" the verb simply shows as Known (no hollow marker, no "Marked as known", no "N of them claimed"). Needs decision 0011 amended (section 4 and K12 use the claimed marker); claims stay stored so Undo and the level rules still work, but how to undo with no marker needs deciding.
+  - K15. Learn and review a whole group of 100 (1-100, 101-200, ...) from the "View all" list: a Practise button on each group header, like the one on every block, so a player can review a hundred verbs at once. [S-M. Needs a decision on what it asks: the whole range in rank order like a block practice, or a sitting limited to that group (due reviews and weak verbs first, new ones capped), and whether the Guided box applies. A block practice of 100 verbs is long, so the sitting is probably the better fit.]
 - More games, fun ones, for one player and for two or more. [XL as a theme: each game is its own M. One player ideas: a timed challenge, survival (lives, questions get harder), matching pairs, a verb ladder. Two player ideas besides the race: take turns, a team challenge. The 1v1 rooms (invite link, ready-up, rematch, head-to-head record) and the shared cards (`cardFromDeal`, `choiceOptions`) can be reused, so the first step is to pick two or three games and spec them in `specs/`. Related: the race's look and the gamification item below.]
 - Gamification: a customisable character, points that can be spent. [XL, and the one that needs a decision first.
   Spending points clashes with points being the scoreboard score (decisions 0001 and 0004): it needs a separate

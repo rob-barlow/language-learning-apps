@@ -5,8 +5,9 @@
 export const LEVELS = ['New', 'Seen', 'Learning', 'Familiar', 'Known', 'Mastered'];
 export const [NEW, SEEN, LEARNING, FAMILIAR, KNOWN, MASTERED] = LEVELS.map((_, i) => i);
 
-// What each level counts for in a progress bar (0-100). A block's percentage is the average of its verbs.
-export const LEVEL_SCORE = [0, 10, 30, 60, 85, 100];
+// What each level counts for in a progress bar (0-100). A block's percentage is the average of its verbs. Known is already
+// 100: a path of Known verbs reads 100%, and Mastered adds nothing to the bar.
+export const LEVEL_SCORE = [0, 10, 30, 60, 100, 100];
 
 // Evidence tiers: how an answer was given. Multiple choice is the weakest (a guess is right 1 time in 4).
 // The two typed tiers are named like the card directions: 'fr-en' types the English for a verb shown in the

@@ -7,7 +7,7 @@ import { bandsOf, customRange, rangeProblem } from '../lib/deck.js';
 const MAX_RANK = language.tiers.at(-1);
 const PRESETS = [10, 25, 50]; // quick "1-N" ranges that fill in the custom boxes
 
-// The "Custom" part of the Verbs box: tick it, then give an exact range of ranks, such as 1-17. The boxes keep what is
+// The "Custom" part of the Vocab box: tick it, then give an exact range of ranks, such as 1-17. The boxes keep what is
 // being typed and the setting changes when focus leaves the pair (or on Enter, or a preset), not on every key or when
 // moving from one box to the other: a new range starts a new card, and the card's answer box would take the focus away
 // mid-typing. A problem is only shown once you have finished (left the pair or pressed Enter), and goes away when you
@@ -51,7 +51,7 @@ function CustomRange({ custom, onChange }) {
 }
 
 // `range` is set when practising a block of the roadmap: the verbs are then fixed, and only meaning questions are asked
-// (they are what builds the levels), so the Mode, Practise and Verbs choices give way to a note saying so.
+// (they are what builds the levels), so the Mode and Vocab choices give way to a note saying so.
 export default function Settings({ settings, onChange, range = null, onChooseVerbs }) {
   const conj = !range && settings.mode === 'conj';
   const guided = settings.guided && !conj; // guided questions are meaning questions: the app, not these boxes, picks how each is asked
@@ -118,16 +118,16 @@ export default function Settings({ settings, onChange, range = null, onChooseVer
         <span>{conj ? '(meaning questions only)' : '(easier for new verbs, harder as you learn them)'}</span>
       </label>
 
-      {/* Which verbs, by how common they are: any mix of bands. At least one stays ticked. */}
+      {/* Which vocab, by how common it is: any mix of bands. At least one stays ticked. */}
       {range && (
         <fieldset className="tenses fixed">
-          <legend>Verbs</legend>
+          <legend>Vocab</legend>
           <span>{`${range.from}-${range.to}, from your path`}</span>
           <button type="button" className="ghost small" onClick={onChooseVerbs}>Choose verbs yourself</button>
         </fieldset>
       )}
       <fieldset className={range ? 'tenses hidden' : 'tenses'}>
-        <legend>Verbs</legend>
+        <legend>Vocab</legend>
         {bandsOf(language.tiers).map(({ from, to }) => (
           <label key={to}>
             <input

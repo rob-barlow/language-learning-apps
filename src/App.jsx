@@ -52,7 +52,8 @@ export default function App() {
   const blocks = useMemo(() => buildBlocks(language.verbs, knowledge.knowledge), [knowledge.knowledge]);
   const frontier = frontierIndex(blocks);
   const cardLevel = quiz.card ? knowledgeOf(knowledge.knowledge, quiz.card.v.verb) : null;
-  const practising = route.range && blocks.find(b => b.from === route.range.from && b.to === route.range.to);
+  // the block whose progress is shown while practising: the one asked, or the current one for a sitting; none in free practice
+  const shownBlock = route.range ? blocks.find(b => b.from === route.range.from && b.to === route.range.to) : route.next ? blocks[frontier] : null;
   const plan = () => planSitting({ verbs: language.verbs, knowledge: knowledge.knowledge, blocks, frontier, today: utcToday() });
   // what "Practise next" would hold, shown on the path page
   const nextPlan = useMemo(plan, [blocks]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -109,8 +110,6 @@ export default function App() {
           onPractise={range => route.go(practiceHash(range))}
           onPractiseNext={() => route.go(NEXT_HASH)}
           onFreePractice={() => route.go(practiceHash(null))}
-          onClaim={knowledge.claim}
-          onUnclaim={knowledge.unclaim}
         />
       ) : (
         <>
@@ -121,10 +120,20 @@ export default function App() {
             )}
             {route.range && (
               <span>
-                Practising <b>{route.range.from}–{route.range.to}</b>{practising ? ` · ${practising.percent}%` : ''}
+                Practising <b>{route.range.from}–{route.range.to}</b>
               </span>
             )}
           </div>
+          {/* Progress while practising: the block being worked on, moving as the answers come in */}
+          {shownBlock && !quiz.sitting?.over && (
+            <div className="quizbar">
+              <span>Vocab <b>{shownBlock.from}–{shownBlock.to}</b></span>
+              <span className="bar" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shownBlock.percent}>
+                <i style={{ width: `${shownBlock.percent}%` }} />
+              </span>
+              <b>{shownBlock.percent}%</b>
+            </div>
+          )}
           {route.next ? (
             !knowledge.ready ? <p className="sub">Loading your progress…</p> : quiz.sitting?.over ? (
               <SittingDone
@@ -135,7 +144,7 @@ export default function App() {
             ) : (
               <>
                 <Stats streak={quiz.streak} points={points} saveFailed={saveFailed} />
-                <FlashCard quiz={quiz} level={cardLevel} onClaim={knowledge.claim} onUnclaim={knowledge.unclaim} />
+                <FlashCard quiz={quiz} level={cardLevel} onClaim={knowledge.claim} />
               </>
             )
           ) : (
@@ -147,7 +156,7 @@ export default function App() {
                 onChooseVerbs={() => route.go(practiceHash(null))}
               />
               <Stats streak={quiz.streak} points={points} saveFailed={saveFailed} />
-              <FlashCard quiz={quiz} level={cardLevel} onClaim={knowledge.claim} onUnclaim={knowledge.unclaim} />
+              <FlashCard quiz={quiz} level={cardLevel} onClaim={knowledge.claim} />
               {/* the tables are for learning conjugation, so only in that mode */}
               {settings.mode === 'conj' && !route.range && <RegularVerbs />}
             </>

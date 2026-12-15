@@ -36,23 +36,38 @@ export function frontierIndex(blocks) {
   return at === -1 ? blocks.length - 1 : at;
 }
 
-// What to list, top to bottom: the block before the frontier, the frontier, and the next BLOCKS_AHEAD, with the blocks
-// either side folded into one line each. With `showAll` every block is listed. Items are
-//   { type: 'block', block } or { type: 'fold', side: 'before' | 'after', from, to, blocks, percent }
-export function windowItems(blocks, frontier, showAll = false) {
-  if (showAll) return blocks.map(block => ({ type: 'block', block }));
-  const first = Math.max(0, frontier - 1);
-  const last = Math.min(blocks.length - 1, frontier + BLOCKS_AHEAD);
-  const items = [];
-  if (first > 0) items.push(fold('before', blocks.slice(0, first)));
-  for (let i = first; i <= last; i++) items.push({ type: 'block', block: blocks[i] });
-  if (last < blocks.length - 1) items.push(fold('after', blocks.slice(last + 1)));
-  return items;
+// What to list by default: the block before the frontier, the frontier, and the next BLOCKS_AHEAD. (The rest of the path
+// is reached with "View all", see buildGroups.)
+export function windowBlocks(blocks, frontier) {
+  return blocks.slice(Math.max(0, frontier - 1), frontier + BLOCKS_AHEAD + 1);
 }
 
-function fold(side, folded) {
-  const percent = Math.round(folded.reduce((sum, b) => sum + b.percent, 0) / folded.length);
-  return { type: 'fold', side, from: folded[0].from, to: folded.at(-1).to, blocks: folded.length, percent };
+// The average score of every verb in these blocks, as a block's own percent is: each block counts by its verbs, so a short
+// last block counts for less.
+export function overallPercent(blocks) {
+  const verbs = blocks.reduce((n, b) => n + b.verbs.length, 0);
+  return Math.round(blocks.reduce((sum, b) => sum + b.percent * b.verbs.length, 0) / verbs);
+}
+
+// "View all" lists the blocks in groups of GROUP_SIZE ranks (1-100, 101-200, ...), each a dropdown with an overall percentage,
+// so a long path is never shown as hundreds of rows.
+export const GROUP_SIZE = 100;
+
+// -> [{ index, from, to, percent, blocks }]. `percent` weighs each block by its verbs, so it is the average score of every
+// verb in the group, as a block's is (a short last block counts for less).
+export function buildGroups(blocks) {
+  const byGroup = new Map();
+  for (const block of blocks) {
+    const index = Math.floor((block.from - 1) / GROUP_SIZE);
+    if (!byGroup.has(index)) byGroup.set(index, []);
+    byGroup.get(index).push(block);
+  }
+  return [...byGroup.keys()].sort((x, y) => x - y).map((key, position) => {
+    const members = byGroup.get(key);
+    const verbs = members.reduce((n, b) => n + b.verbs.length, 0);
+    const percent = Math.round(members.reduce((sum, b) => sum + b.percent * b.verbs.length, 0) / verbs);
+    return { index: position, from: members[0].from, to: members.at(-1).to, percent, blocks: members };
+  });
 }
 
 export const knownCount = blocks => blocks.reduce((n, b) => n + b.verbs.filter(v => v.shown >= KNOWN).length, 0);

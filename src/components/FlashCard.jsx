@@ -4,21 +4,25 @@
 import { useEffect, useRef, useState } from 'react';
 import language from '@language';
 import { describeCard } from '../lib/card.js';
-import { KNOWN } from '../lib/knowledgeSettings.js';
+import { KNOWN, LEVELS } from '../lib/knowledgeSettings.js';
 import { LADDER } from '../lib/sitting.js';
 import Choices from './Choices.jsx';
 import Feedback from './Feedback.jsx';
 
-// `level` is how well the card's verb is known (verbKnowledge's result), `onClaim`/`onUnclaim` take a verb: the
-// "I already know this" button (decision 0011 section 4).
-export default function FlashCard({ quiz, level, onClaim, onUnclaim }) {
+// `level` is how well the card's verb is known (verbKnowledge's result) and `onClaim` takes a verb: the
+// "I already know this" button (decision 0011 section 4). A claim is final: the verb then simply shows as Known.
+export default function FlashCard({ quiz, level, onClaim }) {
   const { card, outcome, input, setInput, submit, choose, giveUp, nextCard, countAsCorrect } = quiz;
   const answered = outcome !== null;
   const choice = card?.format === 'choice';
 
-  // The card whose verb was just marked as known here. A correct answer the same day already counts as proof, so the
-  // level alone would not say "claimed" and the click would seem to do nothing.
+  // The card whose verb was just marked as known here, so the click answers with something on screen.
   const [claimedOn, setClaimedOn] = useState(null);
+
+  // The verb's level when this card appeared, so the answer can show how it moved. Set during render on purpose: the
+  // first render of a card is before it is answered.
+  const before = useRef({ id: null, shown: null });
+  if (card && before.current.id !== card.id) before.current = { id: card.id, shown: level?.shown ?? null };
 
   const answerBox = useRef(null);
   const nextButton = useRef(null);
@@ -78,13 +82,22 @@ export default function FlashCard({ quiz, level, onClaim, onUnclaim }) {
 
       {answered && <Feedback key={card.id} card={card} grade={outcome.grade} />}
 
+      {/* Visible feedback of improvement: where this verb stands, and that it just moved up (or down) a level */}
+      {answered && level && before.current.shown !== null && (
+        <p className="levelnote" id="levelnote">
+          {before.current.shown !== level.shown ? (
+            <>This verb: {LEVELS[before.current.shown]} → <b className={level.shown > before.current.shown ? 'up' : undefined}>{LEVELS[level.shown]}</b></>
+          ) : (
+            <>This verb: <b>{LEVELS[level.shown]}</b></>
+          )}
+        </p>
+      )}
+
       {answered && (
         <div className="actions" id="actions2">
           <button type="button" id="next" ref={nextButton} onClick={() => nextCard()}>Next →</button>
-          {level?.claimed || claimedOn === card.id ? (
-            <button type="button" className="ghost" id="claim" onClick={() => { setClaimedOn(null); onUnclaim(card.v.verb); }} title="Take back the claim that you know this verb">
-              Marked as known · Undo
-            </button>
+          {claimedOn === card.id ? (
+            <span className="sub" id="claim" role="status">Now showing as Known</span>
           ) : outcome.correct && level && level.shown < KNOWN && ( // after a miss it would have no effect: a miss the same day outweighs a claim
             <button type="button" className="ghost" id="claim" onClick={() => { setClaimedOn(card.id); onClaim(card.v.verb); }} title="Mark this verb as one you already know">
               I already know this

@@ -31,7 +31,8 @@ English→language. A "day" is a UTC day, the same as points and weeks, and a da
   Mastered unseen for 90 days counts as Known. A correct answer or a typed miss resets the unseen clock (and the due
   clock); a wrong multiple-choice answer does not. The player sees "needs a quick check". The frontier (decision 3) uses
   these decayed levels.
-- **Score.** New 0, Seen 10, Learning 30, Familiar 60, Known 85, Mastered 100. A decayed verb scores one level lower. A
+- **Score.** New 0, Seen 10, Learning 30, Familiar 60, Known 100, Mastered 100 (changed in K14: a path of Known verbs reads
+  100%, and Mastered adds nothing to the bar; it was Known 85). A decayed verb scores one level lower. A
   block's percentage is the average of its ten verbs.
 - **The ladder is a guide, not a gate.** The order multiple choice → typed language→English → typed English→language
   shapes what is asked (decision 5). It never forces a path or blocks a level.
@@ -91,6 +92,8 @@ stays purely real answers, so no fake rows go into the source of truth and no ex
 - **Blocks:** always 10 ranks, with fixed boundaries (1-10, 11-20, ...), the same on every site.
 - **Frontier:** the first block where fewer than 8 of its 10 verbs are Familiar or better, using decayed levels.
 - **Window:** the frontier, the block before, the next two, a collapsed "blocks 1-3 done · 6 ahead" line, and "show all".
+  (K14: nothing stands in for the blocks before the window; one line under the blocks reads "Blocks 1-1000 · N%" (the
+  whole path) with "View all" instead of "show all", which lists dropdown groups of 100 ranks, 1-100, 101-200, ..., each with an overall percentage. The window stays the default.)
   The frontier block opens to show its ten verbs.
 - **Progression** is recommended, never locked. Every block is tappable.
 
@@ -115,12 +118,13 @@ stays purely real answers, so no fake rows go into the source of truth and no ex
 - **Claim.** It sets a verb to Known on that date, never Mastered. It is stored in a new small claims table and decays
   like any Known verb.
   - After a claim, normal rules apply: a typed miss drops it to Familiar, and a typed success on a later day restores Known.
-  - Undo deletes the claim, so the level falls back to what the answers show.
+  - Undo deletes the claim, so the level falls back to what the answers show. (K14: the app no longer offers Undo; the
+    API and `useKnowledge` still can.)
   - The button is hidden on verbs already Known or Mastered.
   - Claims never affect points, the scoreboard or 1v1.
-- **Claimed marker.** A claimed verb shows the Known colour with a small marker (for example a hollow cell). It
-  disappears at the first typed-correct answer after the claim. Claims count in the bars at the full Known score. The
-  overall figure reads "N known, M of them claimed" (K12).
+- **Claimed marker. Dropped in K14.** The owner chose to show a claimed verb simply as Known: no hollow cell, no "claimed"
+  label, no "M of them claimed" in K12. Claims count in the bars at the full Known score. (First draft: a hollow marker
+  until the first typed-correct answer after the claim.)
 - **Block claim.** A per-block "I already know all of these" asks for confirmation first.
 - **Piles.** The three manual piles are dropped, with **no conversion**. Old pile data is ignored, and the `piles` table
   is not reused for claims. Signed-in players still keep their levels, because those come from the answers log.

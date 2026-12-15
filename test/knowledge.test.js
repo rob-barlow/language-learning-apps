@@ -18,7 +18,7 @@ const levelOf = (rows, claim = null, today = d(31)) => verbKnowledge(rows, claim
 
 test('the levels, their scores and the evidence tiers', () => {
   assert.deepEqual(LEVELS, ['New', 'Seen', 'Learning', 'Familiar', 'Known', 'Mastered']);
-  assert.deepEqual(LEVEL_SCORE, [0, 10, 30, 60, 85, 100]);
+  assert.deepEqual(LEVEL_SCORE, [0, 10, 30, 60, 100, 100]);
   assert.deepEqual(TIERS, ['choice', 'typed-fr-en', 'typed-en-fr']);
   assert.equal(levelName(KNOWN), 'Known');
 });
@@ -150,7 +150,7 @@ test('a digest row with right and wrong together is a miss day', () => {
 test('decay is display-only and one step: Known unseen 30 days shows Familiar, Mastered unseen 90 shows Known', () => {
   const known = [fromEn(d(1)), toEn(d(2))];
   let k = verbKnowledge(known, null, later(2, 29));
-  assert.deepEqual([k.level, k.shown, k.decayed, k.score], [KNOWN, KNOWN, false, 85]);
+  assert.deepEqual([k.level, k.shown, k.decayed, k.score], [KNOWN, KNOWN, false, 100]);
   k = verbKnowledge(known, null, later(2, 30));
   assert.deepEqual([k.level, k.shown, k.decayed, k.score], [KNOWN, FAMILIAR, true, 60]);
   k = verbKnowledge(known, null, later(2, 500));
@@ -159,7 +159,7 @@ test('decay is display-only and one step: Known unseen 30 days shows Familiar, M
   const mastered = [...known, toEn(later(2, 21))];
   assert.equal(verbKnowledge(mastered, null, later(2, 21 + 89)).shown, MASTERED);
   k = verbKnowledge(mastered, null, later(2, 21 + 90));
-  assert.deepEqual([k.shown, k.decayed, k.score], [KNOWN, true, 85]);
+  assert.deepEqual([k.shown, k.decayed, k.score], [KNOWN, true, 100]);
 });
 
 test('lower levels do not decay', () => {
@@ -181,7 +181,7 @@ test('a correct answer or a typed miss resets the unseen clock; a wrong multiple
 
 test('a claim sets Known, never Mastered, and is marked claimed', () => {
   const k = verbKnowledge([], { day: d(5) }, d(6));
-  assert.deepEqual(k, { level: KNOWN, shown: KNOWN, decayed: false, score: 85, claimed: true, lastSeen: d(5) });
+  assert.deepEqual(k, { level: KNOWN, shown: KNOWN, decayed: false, score: 100, claimed: true, lastSeen: d(5) });
 });
 
 test('a claim decays like any Known verb', () => {

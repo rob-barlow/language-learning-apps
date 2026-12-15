@@ -4,13 +4,13 @@
 import Roadmap from './Roadmap.jsx';
 import { knownCount } from '../../lib/roadmap.js';
 
-export default function PathPage({ blocks, frontier, plan, points, onPractise, onPractiseNext, onFreePractice, onClaim, onUnclaim }) {
+export default function PathPage({ blocks, frontier, plan, points, onPractise, onPractiseNext, onFreePractice }) {
   const total = blocks.reduce((n, b) => n + b.verbs.length, 0);
   return (
     <>
       <div className="stats">
         <span>Points <b>{typeof points === 'number' ? points.toLocaleString('en-GB') : '…'}</b></span>
-        <span>Verbs known <b>{knownCount(blocks)}</b> of {total.toLocaleString('en-GB')}</span>
+        <span>Vocab known <b>{knownCount(blocks)}</b> of {total.toLocaleString('en-GB')}</span>
       </div>
       <Roadmap
         blocks={blocks}
@@ -18,8 +18,6 @@ export default function PathPage({ blocks, frontier, plan, points, onPractise, o
         plan={plan}
         onPractise={onPractise}
         onPractiseNext={onPractiseNext}
-        onClaim={onClaim}
-        onUnclaim={onUnclaim}
       />
       <section className="panel free">
         <h2>Free practice</h2>
