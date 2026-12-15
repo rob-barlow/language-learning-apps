@@ -130,3 +130,12 @@ test('when everything is learned and nothing is due there is nothing to plan', (
   const rows = verbs.flatMap(v => knownRows(v.rank, 1));
   assert.deepEqual(plan(rows), []);
 });
+
+test('a sitting for a whole group takes every unfinished verb, not just the frontier block, and as many new as it has', () => {
+  const rows = [typedOnce(50, 0)]; // Familiar and seen today: not due, and far from the frontier block (1-10)
+  assert.ok(!names(plan(rows)).includes('v50'), 'the usual sitting leaves it for later');
+  const all = plan(rows, [], { size: 100, maxNew: 100, weakIn: 'all' });
+  assert.equal(all.find(i => i.verb.verb === 'v50').kind, 'weak');
+  assert.equal(all.length, 100, 'one entry per verb of the group, new ones included');
+  assert.equal(all.filter(i => i.kind === 'new').length, 99);
+});

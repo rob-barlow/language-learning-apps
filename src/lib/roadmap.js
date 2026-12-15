@@ -70,6 +70,17 @@ export function buildGroups(blocks) {
   });
 }
 
+// What a sitting plans from (the arguments of planSitting in lib/sitting.js). Without `within` ({ from, to }) that is the
+// whole path, in the usual sitting size. With it, a group of 100 from "View all": only the verbs of those ranks, and the
+// sitting is as big as the group, with every unfinished verb of it in and no cap on new ones ("or just complete all the
+// verbs they need to learn"; the player leaves when they like).
+export function scopeTo(verbs, blocks, within = null) {
+  if (!within) return { verbs, blocks, frontier: frontierIndex(blocks) };
+  const scoped = blocks.filter(b => b.from >= within.from && b.to <= within.to);
+  const inside = verbs.filter(v => v.rank >= within.from && v.rank <= within.to);
+  return { verbs: inside, blocks: scoped, frontier: frontierIndex(scoped), size: inside.length, maxNew: inside.length, weakIn: 'all' };
+}
+
 export const knownCount = blocks => blocks.reduce((n, b) => n + b.verbs.filter(v => v.shown >= KNOWN).length, 0);
 
 // The settings that make the quiz ask exactly the verbs of a range of ranks, in meaning mode (the only thing that builds

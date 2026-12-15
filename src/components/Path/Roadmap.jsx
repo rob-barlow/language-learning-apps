@@ -71,7 +71,8 @@ function NextUp({ plan }) {
 }
 
 // One dropdown group: its range, an overall bar and percentage, and, when open, its blocks.
-function Group({ group, open, onToggle, children }) {
+// `onPractise` is left out when there is nothing to practise in the group (no review due, no new verb to start).
+function Group({ group, open, onToggle, onPractise, children }) {
   const label = range(group.from, group.to);
   return (
     <div className="group">
@@ -83,6 +84,11 @@ function Group({ group, open, onToggle, children }) {
           <i style={{ width: `${group.percent}%` }} />
         </span>
         <span className="pc">{group.percent}%</span>
+        {onPractise && (
+          <button type="button" className="ghost" onClick={e => { e.stopPropagation(); onPractise(); }} title={`A sitting with only the verbs ranked ${range(group.from, group.to)}`}>
+            Practise
+          </button>
+        )}
       </div>
       {open && <div className="gbody">{children}</div>}
     </div>
@@ -90,8 +96,9 @@ function Group({ group, open, onToggle, children }) {
 }
 
 // `blocks` and `frontier` come from lib/roadmap.js and `plan` from lib/sitting.js. `onPractise({ from, to })` practises a
-// range of ranks; `onPractiseNext` starts the planned sitting.
-export default function Roadmap({ blocks, frontier, plan, onPractise, onPractiseNext }) {
+// range of ranks; `onPractiseNext` starts the planned sitting, `onPractiseGroup({ from, to })` one limited to a group of
+// 100 and `planWithin(group)` is what that sitting would hold.
+export default function Roadmap({ blocks, frontier, plan, onPractise, onPractiseNext, onPractiseGroup, planWithin }) {
   // At most one block is open. `picked` is undefined until the player presses a row (then the current block is open),
   // null when they have closed the open block, or the index of the block they opened.
   const [picked, setPicked] = useState(undefined);
@@ -134,7 +141,13 @@ export default function Roadmap({ blocks, frontier, plan, onPractise, onPractise
         <>
           <div className="fold"><span>All blocks, in groups of 100</span><button type="button" className="link" onClick={() => setViewAll(false)}>Show less</button></div>
           {groups.map(group => (
-            <Group key={group.index} group={group} open={groupOpen(group)} onToggle={() => flip(group)}>
+            <Group
+              key={group.index}
+              group={group}
+              open={groupOpen(group)}
+              onToggle={() => flip(group)}
+              onPractise={planWithin(group).length > 0 ? () => onPractiseGroup(group) : undefined}
+            >
               {group.blocks.map(block => blockRow(block))}
             </Group>
           ))}

@@ -13,11 +13,11 @@ import Versus from './components/Versus/Versus.jsx';
 import PathPage from './components/Path/PathPage.jsx';
 import SittingDone from './components/SittingDone.jsx';
 import { codeFromSearch } from './lib/matchLink.js';
-import { buildBlocks, frontierIndex, practiceSettings } from './lib/roadmap.js';
+import { buildBlocks, buildGroups, frontierIndex, practiceSettings, scopeTo } from './lib/roadmap.js';
 import { knowledgeOf, utcToday } from './lib/knowledge.js';
 import { KNOWN } from './lib/knowledgeSettings.js';
 import { planSitting, startRung } from './lib/sitting.js';
-import { practiceHash, NEXT_HASH, PATH_HASH } from './lib/route.js';
+import { practiceHash, nextHash, PATH_HASH } from './lib/route.js';
 import { useKnowledge } from './hooks/useKnowledge.js';
 import { useProgress } from './hooks/useProgress.js';
 import { useQuiz } from './hooks/useQuiz.js';
@@ -52,9 +52,16 @@ export default function App() {
   const blocks = useMemo(() => buildBlocks(language.verbs, knowledge.knowledge), [knowledge.knowledge]);
   const frontier = frontierIndex(blocks);
   const cardLevel = quiz.card ? knowledgeOf(knowledge.knowledge, quiz.card.v.verb) : null;
-  // the block whose progress is shown while practising: the one asked, or the current one for a sitting; none in free practice
-  const shownBlock = route.range ? blocks.find(b => b.from === route.range.from && b.to === route.range.to) : route.next ? blocks[frontier] : null;
-  const plan = () => planSitting({ verbs: language.verbs, knowledge: knowledge.knowledge, blocks, frontier, today: utcToday() });
+  const groups = useMemo(() => buildGroups(blocks), [blocks]);
+  // The plan for a sitting, over the whole path or, for a group of 100 from "View all", only that group's verbs and blocks.
+  const planWithin = within => planSitting({ ...scopeTo(language.verbs, blocks, within), knowledge: knowledge.knowledge, today: utcToday() });
+  const plan = () => planWithin(route.within);
+  // the bar shown while practising: the block asked, the group of a group sitting, or the current block for a sitting;
+  // none in free practice
+  const shownBlock = route.range
+    ? blocks.find(b => b.from === route.range.from && b.to === route.range.to)
+    : route.within ? groups.find(g => g.from === route.within.from && g.to === route.within.to)
+    : route.next ? blocks[frontier] : null;
   // what "Practise next" would hold, shown on the path page
   const nextPlan = useMemo(plan, [blocks]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -108,7 +115,9 @@ export default function App() {
           plan={nextPlan}
           points={points}
           onPractise={range => route.go(practiceHash(range))}
-          onPractiseNext={() => route.go(NEXT_HASH)}
+          onPractiseNext={() => route.go(nextHash(null))}
+          onPractiseGroup={group => route.go(nextHash(group))}
+          planWithin={planWithin}
           onFreePractice={() => route.go(practiceHash(null))}
         />
       ) : (
@@ -116,7 +125,10 @@ export default function App() {
           <div className="crumb">
             <a href={PATH_HASH}>← Your path</a>
             {route.next && quiz.sitting && !quiz.sitting.over && (
-              <span>Sitting: <b>{quiz.sitting.done}</b> of {quiz.sitting.total} verbs done</span>
+              <span>
+                {route.within && <>Vocab <b>{route.within.from}–{route.within.to}</b> · </>}
+                Sitting: <b>{quiz.sitting.done}</b> of {quiz.sitting.total} verbs done
+              </span>
             )}
             {route.range && (
               <span>

@@ -40,11 +40,11 @@ export function afterAnswer(item, correct) {
 
 // The verbs for one sitting, in the order they are asked first:
 //   1. verbs due for a review (oldest first), any rank
-//   2. the weakest verbs of the frontier block (lowest score), those not yet Known
+//   2. the weakest verbs (lowest score) of the frontier block, those not yet Known; with `weakIn: 'all'`, of all `verbs`
 //   3. new verbs, in rank order, at most `maxNew`
 // up to `size` verbs in all. `blocks` and `frontier` come from lib/roadmap.js; `today` is a UTC day string.
 // -> [{ verb, rung, kind: 'due' | 'weak' | 'new' }]
-export function planSitting({ verbs, knowledge, blocks, frontier, today, size = SITTING.verbs, maxNew = SITTING.newVerbs }) {
+export function planSitting({ verbs, knowledge, blocks, frontier, today, size = SITTING.verbs, maxNew = SITTING.newVerbs, weakIn = 'frontier' }) {
   const now = dayNumber(today);
   const info = verbs.map(verb => ({ verb, k: knowledgeOf(knowledge, verb.verb, today) }));
   const picked = new Set();
@@ -59,7 +59,7 @@ export function planSitting({ verbs, knowledge, blocks, frontier, today, size = 
     .sort((a, b) => (a.k.lastSeen ?? '').localeCompare(b.k.lastSeen ?? '') || a.verb.rank - b.verb.rank);
   for (const entry of due) if (plan.length < size) add(entry, 'due');
 
-  const inFrontier = new Set((blocks[frontier]?.verbs ?? []).map(v => v.verb.verb));
+  const inFrontier = new Set(weakIn === 'all' ? verbs.map(v => v.verb) : (blocks[frontier]?.verbs ?? []).map(v => v.verb.verb));
   const weak = info
     .filter(({ verb, k }) => inFrontier.has(verb.verb) && !picked.has(verb.verb) && k.shown !== NEW && k.shown < KNOWN)
     .sort((a, b) => a.k.score - b.k.score || a.verb.rank - b.verb.rank);

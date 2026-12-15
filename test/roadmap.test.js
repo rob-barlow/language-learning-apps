@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BLOCK_SIZE, buildBlocks, frontierIndex, windowBlocks, overallPercent, buildGroups, knownCount, practiceSettings,
+  BLOCK_SIZE, buildBlocks, frontierIndex, windowBlocks, overallPercent, buildGroups, scopeTo, knownCount, practiceSettings,
 } from '../src/lib/roadmap.js';
-import { parseHash, practiceHash } from '../src/lib/route.js';
+import { parseHash, practiceHash, nextHash } from '../src/lib/route.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
 import { FAMILIAR, KNOWN } from '../src/lib/knowledgeSettings.js';
 
@@ -114,15 +114,44 @@ test('practising a block asks exactly its ranks, in meaning mode, whatever the o
 });
 
 test('addresses: the path, free practice, and a block', () => {
-  assert.deepEqual(parseHash(''), { page: 'path', range: null, next: false });
-  assert.deepEqual(parseHash('#/'), { page: 'path', range: null, next: false });
-  assert.deepEqual(parseHash('#/nonsense'), { page: 'path', range: null, next: false });
-  assert.deepEqual(parseHash('#/practice'), { page: 'practice', range: null, next: false });
-  assert.deepEqual(parseHash('#/practice/next'), { page: 'practice', range: null, next: true });
-  assert.deepEqual(parseHash('#/practice/31-40'), { page: 'practice', range: { from: 31, to: 40 }, next: false });
-  assert.deepEqual(parseHash('#/practice/40-31'), { page: 'practice', range: null, next: false });
-  assert.deepEqual(parseHash('#/practice/0-5'), { page: 'practice', range: null, next: false });
+  assert.deepEqual(parseHash(''), { page: 'path', range: null, next: false, within: null });
+  assert.deepEqual(parseHash('#/'), { page: 'path', range: null, next: false, within: null });
+  assert.deepEqual(parseHash('#/nonsense'), { page: 'path', range: null, next: false, within: null });
+  assert.deepEqual(parseHash('#/practice'), { page: 'practice', range: null, next: false, within: null });
+  assert.deepEqual(parseHash('#/practice/next'), { page: 'practice', range: null, next: true, within: null });
+  assert.deepEqual(parseHash('#/practice/31-40'), { page: 'practice', range: { from: 31, to: 40 }, next: false, within: null });
+  assert.deepEqual(parseHash('#/practice/40-31'), { page: 'practice', range: null, next: false, within: null });
+  assert.deepEqual(parseHash('#/practice/0-5'), { page: 'practice', range: null, next: false, within: null });
   assert.equal(practiceHash({ from: 31, to: 40 }), '#/practice/31-40');
   assert.equal(practiceHash(null), '#/practice');
   assert.deepEqual(parseHash(practiceHash({ from: 1, to: 10 })).range, { from: 1, to: 10 });
+});
+
+test('a sitting limited to a group is as big as the group, with every unfinished verb of it', () => {
+  const blocks = blocksFor(250);
+  const group = scopeTo(verbs(250), blocks, { from: 1, to: 100 });
+  assert.deepEqual([group.size, group.maxNew, group.weakIn], [100, 100, 'all']);
+  assert.equal(scopeTo(verbs(250), blocks, { from: 201, to: 300 }).size, 50, 'the short last group');
+  assert.equal(scopeTo(verbs(250), blocks).size, undefined, 'the whole path keeps the usual size');
+});
+
+test('a sitting limited to a group: only its verbs and blocks, and the frontier of that group', () => {
+  // 250 verbs; the first 100 are Familiar, so the whole path's frontier is block 101-110 and the group 201-250 starts at its own first block
+  const blocks = blocksFor(250, familiar(...Array.from({ length: 100 }, (_, i) => `v${i + 1}`)));
+  const all = scopeTo(verbs(250), blocks);
+  assert.equal(all.verbs.length, 250);
+  assert.equal(blocks[all.frontier].from, 101);
+  const group = scopeTo(verbs(250), blocks, { from: 201, to: 300 }); // the short last group: 201-250
+  assert.deepEqual([group.verbs[0].rank, group.verbs.at(-1).rank, group.blocks.length], [201, 250, 5]);
+  assert.equal(group.blocks[group.frontier].from, 201);
+  const first = scopeTo(verbs(250), blocks, { from: 1, to: 100 });
+  assert.equal(first.blocks[first.frontier].from, 91, 'a finished group stays on its last block');
+});
+
+test('the address of a sitting in a group', () => {
+  assert.deepEqual(parseHash('#/practice/next/101-200'), { page: 'practice', range: null, next: true, within: { from: 101, to: 200 } });
+  assert.deepEqual(parseHash('#/practice/next'), { page: 'practice', range: null, next: true, within: null });
+  assert.equal(parseHash('#/practice/next/200-101').within, null, 'a backwards range is the ordinary sitting');
+  assert.equal(nextHash({ from: 101, to: 200 }), '#/practice/next/101-200');
+  assert.equal(nextHash(null), '#/practice/next');
 });

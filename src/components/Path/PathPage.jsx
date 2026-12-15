@@ -4,7 +4,7 @@
 import Roadmap from './Roadmap.jsx';
 import { knownCount } from '../../lib/roadmap.js';
 
-export default function PathPage({ blocks, frontier, plan, points, onPractise, onPractiseNext, onFreePractice }) {
+export default function PathPage({ blocks, frontier, plan, points, onPractise, onPractiseNext, onPractiseGroup, planWithin, onFreePractice }) {
   const total = blocks.reduce((n, b) => n + b.verbs.length, 0);
   return (
     <>
@@ -18,6 +18,8 @@ export default function PathPage({ blocks, frontier, plan, points, onPractise, o
         plan={plan}
         onPractise={onPractise}
         onPractiseNext={onPractiseNext}
+        onPractiseGroup={onPractiseGroup}
+        planWithin={planWithin}
       />
       <section className="panel free">
         <h2>Free practice</h2>

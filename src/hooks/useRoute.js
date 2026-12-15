@@ -19,5 +19,5 @@ export function useRoute() {
     window.scrollTo(0, 0);
   };
   // `key` changes whenever the page or range does, for effects that must restart the quiz.
-  return { ...route, key: `${route.page}:${route.next ? 'next' : route.range ? `${route.range.from}-${route.range.to}` : ''}`, go };
+  return { ...route, key: `${route.page}:${route.next ? `next${route.within ? `${route.within.from}-${route.within.to}` : ''}` : route.range ? `${route.range.from}-${route.range.to}` : ''}`, go };
 }
