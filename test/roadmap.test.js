@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BLOCK_SIZE, buildBlocks, frontierIndex, windowBlocks, overallPercent, buildGroups, scopeTo, knownCount, practiceSettings,
+  BLOCK_SIZE, buildBlocks, frontierIndex, windowBlocks, overallPercent, buildGroups, scopeTo, knownCount, practiceSettings, groupsShown,
 } from '../src/lib/roadmap.js';
 import { parseHash, practiceHash, nextHash, testHash } from '../src/lib/route.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
@@ -161,4 +161,17 @@ test('the address of a vocab test', () => {
   assert.deepEqual(parseHash('#/test/101-200').test, { from: 101, to: 200 });
   assert.equal(parseHash('#/test/40-31').page, 'path', 'a range that makes no sense is the home page');
   assert.equal(parseHash('#/test').page, 'path');
+});
+
+test('"View all" shows the groups before, the current and the next, and the one after greyed out', () => {
+  const blocks = blocksFor(1000, new Map());
+  const groups = buildGroups(blocks);
+  const frontierIn = from => blocks.findIndex(b => b.from === from);
+  // working on 301-400: 1-600 is listed, and only 501-600 is greyed out
+  const shown = groupsShown(groups, frontierIn(341));
+  assert.deepEqual(shown.map(g => [g.from, g.locked]), [[1, false], [101, false], [201, false], [301, false], [401, false], [501, true]]);
+  // at the start: the first, the second, and the third greyed out
+  assert.deepEqual(groupsShown(groups, 0).map(g => [g.from, g.locked]), [[1, false], [101, false], [201, true]]);
+  // near the end there is nothing to grey out
+  assert.deepEqual(groupsShown(groups, frontierIn(951)).slice(-2).map(g => [g.from, g.locked]), [[801, false], [901, false]]);
 });

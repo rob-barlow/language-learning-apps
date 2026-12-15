@@ -6,7 +6,7 @@
 
 import { useState } from 'react';
 import { verbLabel } from '../../lib/text.js';
-import { buildGroups, overallPercent, windowBlocks } from '../../lib/roadmap.js';
+import { buildGroups, groupsShown, overallPercent, windowBlocks } from '../../lib/roadmap.js';
 import { LEVELS } from '../../lib/knowledgeSettings.js';
 import { STAGES, rangeKey, stageText, stageToTake } from '../../lib/vocabTest.js';
 import language from '@language';
@@ -89,6 +89,20 @@ function NextUp({ plan }) {
 // `onPractise` is left out when there is nothing to practise in the group (no review due, no new verb to start).
 function Group({ group, open, onToggle, onPractise, onTest, passes, children }) {
   const label = range(group.from, group.to);
+  // A greyed-out group (two hundreds ahead) is only there to show what is coming: it cannot be opened or practised.
+  if (group.locked) {
+    return (
+      <div className="group locked" title="Opens when you get to the hundred before it">
+        <div className="row">
+          <span className="rng">{label}</span>
+          <span className="bar" role="progressbar" aria-label={`Vocab ${label}, not open yet`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={group.percent}>
+            <i style={{ width: `${group.percent}%` }} />
+          </span>
+          <span className="pc">{group.percent}%</span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="group">
       <div className="row" onClick={onToggle}>
@@ -154,7 +168,7 @@ export default function Roadmap({ blocks, frontier, plan, onPractise, onPractise
       {viewAll ? (
         <>
           <div className="fold"><span>All blocks, in groups of 100</span><button type="button" className="link" onClick={() => setViewAll(false)}>Show less</button></div>
-          {groups.map(group => (
+          {groupsShown(groups, frontier).map(group => (
             <Group
               key={group.index}
               group={group}

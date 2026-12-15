@@ -70,6 +70,14 @@ export function buildGroups(blocks) {
   });
 }
 
+// Which groups "View all" shows (decision 0012): every group before the current one (the one holding the frontier
+// block), the current one, the next, and the one after that greyed out (`locked`), so the player never sees more than
+// two hundreds ahead. Working on 301-400 shows 1-600, with 501-600 greyed out.
+export function groupsShown(groups, frontier) {
+  const current = Math.max(0, groups.findIndex(g => g.blocks.some(b => b.index === frontier)));
+  return groups.slice(0, current + 3).map((group, i) => ({ ...group, locked: i === current + 2 }));
+}
+
 // What a sitting plans from (the arguments of planSitting in lib/sitting.js). Without `within` ({ from, to }) that is the
 // whole path, in the usual sitting size. With it, a group of 100 from "View all": only the verbs of those ranks, and the
 // sitting is as big as the group, with every unfinished verb of it in and no cap on new ones ("or just complete all the
