@@ -128,7 +128,12 @@ export default function App() {
       ) : (
         <>
           <div className="crumb">
-            <a href={PATH_HASH}>← Your path</a>
+            {/* where you are: Home, then what is being practised */}
+            <span className="trail">
+              <a href={PATH_HASH}>Home</a>
+              <span aria-hidden="true">›</span>
+              <b>{route.range ? `Vocab ${route.range.from}–${route.range.to}` : route.next ? 'Practise next' : 'Free practice'}</b>
+            </span>
             {route.next && quiz.sitting && !quiz.sitting.over && (
               <span>
                 {route.within && <>Vocab <b>{route.within.from}–{route.within.to}</b> · </>}

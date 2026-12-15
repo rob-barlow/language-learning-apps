@@ -1,4 +1,4 @@
-// "Your path": the verbs in blocks of ten ranks, each with a progress bar and a Practise button. By default the block
+// Home: the verbs in blocks of ten ranks, each with a progress bar and a Practise button. By default the block
 // being worked on is open to show its ten verbs, with the block before it and two after it listed closed, then one line
 // for the whole path (its range and overall percentage). "View all" on that line switches to dropdown groups of a hundred ranks
 // (1-100, 101-200, ...), each with an overall percentage. Pressing anywhere on a block's row opens or closes its verbs, and
@@ -133,10 +133,9 @@ export default function Roadmap({ blocks, frontier, plan, onPractise, onPractise
   return (
     <section className="panel roadmap">
       <div className="head">
-        <h2>Your path</h2>
+        <NextUp plan={plan} />
         {plan.length > 0 && <button type="button" onClick={onPractiseNext}>Practise next</button>}
       </div>
-      <NextUp plan={plan} />
       {viewAll ? (
         <>
           <div className="fold"><span>All blocks, in groups of 100</span><button type="button" className="link" onClick={() => setViewAll(false)}>Show less</button></div>

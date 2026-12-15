@@ -10,12 +10,12 @@ export default function SittingDone({ sitting, block = null, onAnother, onPath }
         {empty
           ? 'Nothing is due for review and there are no new verbs left to start.'
           : block
-            ? `Every verb of this block was answered right at step 4 (typing the answer from English). Your path has been updated.`
-            : `You went through ${sitting.total} verb${sitting.total === 1 ? '' : 's'}. Your path has been updated.`}
+            ? `Every verb of this block was answered right at step 4 (typing the answer from English). Your progress has been updated.`
+            : `You went through ${sitting.total} verb${sitting.total === 1 ? '' : 's'}. Your progress has been updated.`}
       </p>
       <div className="actions">
         {!empty && <button type="button" onClick={onAnother}>{block ? 'Practise again' : 'Another sitting'}</button>}
-        <button type="button" className={empty ? undefined : 'ghost'} onClick={onPath}>Back to your path</button>
+        <button type="button" className={empty ? undefined : 'ghost'} onClick={onPath}>Back to home</button>
       </div>
     </div>
   );

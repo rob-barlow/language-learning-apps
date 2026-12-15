@@ -1,5 +1,5 @@
 // The two pages, told apart by the address after the #, so the browser's back button works between them:
-//   #/ (or nothing)       "Your path": the roadmap
+//   #/ (or nothing)       Home: the roadmap
 //   #/practice            free practice: the settings and the card
 //   #/practice/31-40      practise exactly those ranks (a block of the roadmap)
 //   #/practice/next       "Practise next": a planned sitting (see lib/sitting.js)

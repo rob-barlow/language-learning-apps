@@ -216,6 +216,8 @@ table.sb-table{margin-top:8px}
 .panel .sub{color:var(--mute);font-size:.88rem;margin:0 0 10px}
 .crumb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:.9rem;color:var(--mute)}
 .crumb a{color:var(--accent);text-decoration:none}
+.crumb .trail{display:flex;align-items:center;gap:8px;font-size:.95rem}
+.crumb .trail a{font-weight:600}
 .crumb b{color:var(--ink)}
 /* level colours: one hue, darker the better known. New is an almost empty cell. */
 .c{--c:color-mix(in srgb,var(--ink) 12%,var(--card));background:var(--c);display:inline-block}
@@ -233,6 +235,9 @@ table.sb-table{margin-top:8px}
 .bar{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ok);border-radius:5px}
 .pc{width:2.8em;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:.88rem}
+/* the summary and Practise next, set apart from the rows below by a line and some room */
+.roadmap .head{padding-bottom:12px;margin:0 -16px 12px;padding-left:16px;padding-right:16px;border-bottom:2px solid var(--line)}
+.roadmap .head + .block.here{border-top:0}
 .block.here{background:color-mix(in srgb,var(--accent) 7%,var(--card));margin:0 -16px;padding:2px 16px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .block.here .row{border-top:0}
 .fold{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;color:var(--mute);font-size:.88rem;border-top:1px solid var(--line)}
