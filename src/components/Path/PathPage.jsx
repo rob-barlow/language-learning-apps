@@ -5,12 +5,11 @@ import Roadmap from './Roadmap.jsx';
 import { knownCount } from '../../lib/roadmap.js';
 
 export default function PathPage({ blocks, frontier, plan, points, onPractise, onPractiseNext, onPractiseGroup, planWithin, onFreePractice }) {
-  const total = blocks.reduce((n, b) => n + b.verbs.length, 0);
   return (
     <>
       <div className="stats">
         <span>Points <b>{typeof points === 'number' ? points.toLocaleString('en-GB') : '…'}</b></span>
-        <span>Vocab known <b>{knownCount(blocks)}</b> of {total.toLocaleString('en-GB')}</span>
+        <span>Vocab known <b>{knownCount(blocks)}</b></span>
       </div>
       <Roadmap
         blocks={blocks}
