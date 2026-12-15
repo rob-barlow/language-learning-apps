@@ -32,7 +32,9 @@ export default function FlashCard({ quiz, level, onClaim }) {
     if (card) answerBox.current?.focus(); // a multiple choice card has no box
   }, [card?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (answered) nextButton.current.focus();
+    // preventScroll: after a wrong answer the feedback makes the card taller and the button lands below the screen; the
+    // page must stay where it is so the feedback can be read (Enter still moves on, the button has the focus)
+    if (answered) nextButton.current.focus({ preventScroll: true });
   }, [answered, card?.id]);
 
   const text = card
