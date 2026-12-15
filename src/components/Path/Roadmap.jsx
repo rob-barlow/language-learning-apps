@@ -82,7 +82,7 @@ function NextUp({ plan }) {
   const parts = [[count('due'), 'to review'], [count('weak'), 'to firm up'], [count('new'), 'new']]
     .filter(([n]) => n > 0)
     .map(([n, what]) => `${n} ${what}`);
-  return <p className="sub">Next sitting: {plan.length} verb{plan.length === 1 ? '' : 's'}: {parts.join(', ')}.</p>;
+  return <p className="sub">Next practice session: {plan.length} verb{plan.length === 1 ? '' : 's'}: {parts.join(', ')}.</p>;
 }
 
 // One dropdown group: its range, an overall bar and percentage, and, when open, its blocks.
@@ -114,7 +114,7 @@ function Group({ group, open, onToggle, onPractise, onTest, passes, children }) 
         </span>
         <span className="pc">{group.percent}%</span>
         {onPractise && (
-          <button type="button" className="ghost" onClick={e => { e.stopPropagation(); onPractise(); }} title={`A sitting with only the verbs ranked ${range(group.from, group.to)}`}>
+          <button type="button" className="ghost" onClick={e => { e.stopPropagation(); onPractise(); }} title={`A practice session with only the verbs ranked ${range(group.from, group.to)}`}>
             Practise
           </button>
         )}

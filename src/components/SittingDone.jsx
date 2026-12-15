@@ -5,7 +5,7 @@ export default function SittingDone({ sitting, block = null, onAnother, onPath }
   const empty = sitting.total === 0;
   return (
     <div className="card">
-      <p className="prompt">{empty ? 'All caught up' : block ? `Vocab ${block.from}–${block.to} done` : 'Sitting done'}</p>
+      <p className="prompt">{empty ? 'All caught up' : block ? `Vocab ${block.from}–${block.to} done` : 'Practice Session Complete'}</p>
       <p className="sub">
         {empty
           ? 'Nothing is due for review and there are no new verbs left to start.'
@@ -14,7 +14,7 @@ export default function SittingDone({ sitting, block = null, onAnother, onPath }
             : `You went through ${sitting.total} verb${sitting.total === 1 ? '' : 's'}. Your progress has been updated.`}
       </p>
       <div className="actions">
-        {!empty && <button type="button" onClick={onAnother}>{block ? 'Practise again' : 'Another sitting'}</button>}
+        {!empty && <button type="button" onClick={onAnother}>{block ? 'Practise again' : 'Another practice session'}</button>}
         <button type="button" className={empty ? undefined : 'ghost'} onClick={onPath}>Back to home</button>
       </div>
     </div>

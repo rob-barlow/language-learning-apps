@@ -167,7 +167,7 @@ export default function App() {
             {route.next && quiz.sitting && !quiz.sitting.over && (
               <span>
                 {route.within && <>Vocab <b>{route.within.from}–{route.within.to}</b> · </>}
-                Sitting: <b>{quiz.sitting.done}</b> of {quiz.sitting.total} verbs done
+                Practice session: <b>{quiz.sitting.done}</b> of {quiz.sitting.total} verbs done
               </span>
             )}
           </div>
