@@ -50,10 +50,9 @@ function CustomRange({ custom, onChange }) {
   );
 }
 
-// `range` is set when practising a block of the roadmap: the verbs are then fixed, and only meaning questions are asked
-// (they are what builds the levels), so the Mode and Vocab choices give way to a note saying so.
-export default function Settings({ settings, onChange, range = null, onChooseVerbs }) {
-  const conj = !range && settings.mode === 'conj';
+// The settings of free practice. A block or group of the path has none (it is always guided, see practiceSettings).
+export default function Settings({ settings, onChange }) {
+  const conj = settings.mode === 'conj';
   const guided = settings.guided && !conj; // guided questions are meaning questions: the app, not these boxes, picks how each is asked
   const field = key => ({ id: key, value: settings[key], onChange: e => onChange(key, e.target.value) });
 
@@ -78,7 +77,7 @@ export default function Settings({ settings, onChange, range = null, onChooseVer
 
   return (
     <div className="settings">
-      <label className={range ? 'f hidden' : 'f'}>
+      <label className="f">
         Mode
         <select {...field('mode')}>
           <option value="meaning">Meaning</option>
@@ -104,8 +103,7 @@ export default function Settings({ settings, onChange, range = null, onChooseVer
         </select>
       </label>
 
-      {/* A block of the path asks exactly its ranks, so this only applies to a choice of verbs made here */}
-      <label className={range ? 'guided hidden' : 'guided'}>
+      <label className="guided">
         <input type="checkbox" checked={Boolean(settings.hideKnown)} onChange={e => onChange('hideKnown', e.target.checked)} />
         Hide verbs I know
         <span>(Known or better)</span>
@@ -119,14 +117,7 @@ export default function Settings({ settings, onChange, range = null, onChooseVer
       </label>
 
       {/* Which vocab, by how common it is: any mix of bands. At least one stays ticked. */}
-      {range && (
-        <fieldset className="tenses fixed">
-          <legend>Vocab</legend>
-          <span>{`${range.from}-${range.to}, from your path`}</span>
-          <button type="button" className="ghost small" onClick={onChooseVerbs}>Choose verbs yourself</button>
-        </fieldset>
-      )}
-      <fieldset className={range ? 'tenses hidden' : 'tenses'}>
+      <fieldset className="tenses">
         <legend>Vocab</legend>
         {bandsOf(language.tiers).map(({ from, to }) => (
           <label key={to}>

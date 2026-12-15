@@ -217,7 +217,6 @@ table.sb-table{margin-top:8px}
 .crumb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:.9rem;color:var(--mute)}
 .crumb a{color:var(--accent);text-decoration:none}
 .crumb b{color:var(--ink)}
-fieldset.fixed{align-items:center;gap:10px}
 /* level colours: one hue, darker the better known. New is an almost empty cell. */
 .c{--c:color-mix(in srgb,var(--ink) 12%,var(--card));background:var(--c);display:inline-block}
 .c.l1{--c:color-mix(in srgb,var(--ok) 30%,var(--card))}

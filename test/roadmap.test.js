@@ -103,12 +103,11 @@ test('how many verbs are known (as shown)', () => {
   assert.equal(knownCount(blocksFor(20, familiar('v1'))), 0);
 });
 
-test('practising a block asks exactly its ranks, in meaning mode, whatever the other settings say', () => {
-  const settings = { mode: 'conj', dir: 'en-fr', format: 'choice', bands: [100, 300], custom: null, hideKnown: true, tenses: ['presente'] };
+test('practising a block asks exactly its ranks, in meaning mode, always guided, whatever the other settings say', () => {
+  const settings = { mode: 'conj', dir: 'en-fr', format: 'choice', bands: [100, 300], custom: null, hideKnown: true, guided: false, tenses: ['presente'] };
   const range = { from: 31, to: 40 };
   const effective = practiceSettings(settings, range);
-  assert.deepEqual([effective.mode, effective.bands, effective.custom, effective.hideKnown], ['meaning', [], range, false]);
-  assert.deepEqual([effective.dir, effective.format], ['en-fr', 'choice'], 'direction and format stay the player\'s');
+  assert.deepEqual([effective.mode, effective.bands, effective.custom, effective.hideKnown, effective.guided], ['meaning', [], range, false, true]);
   assert.equal(practiceSettings(settings, null), settings);
   assert.deepEqual(settings.bands, [100, 300], 'the player\'s own settings are not changed');
 });

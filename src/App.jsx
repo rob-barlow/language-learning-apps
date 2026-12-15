@@ -161,12 +161,8 @@ export default function App() {
             )
           ) : (
             <>
-              <Settings
-                settings={settings}
-                onChange={changeSetting}
-                range={route.range}
-                onChooseVerbs={() => route.go(practiceHash(null))}
-              />
+              {/* a block of the path is always guided, so it has no settings to choose */}
+              {!route.range && <Settings settings={settings} onChange={changeSetting} />}
               <Stats streak={quiz.streak} points={points} saveFailed={saveFailed} />
               <FlashCard quiz={quiz} level={cardLevel} onClaim={knowledge.claim} />
               {/* the tables are for learning conjugation, so only in that mode */}
