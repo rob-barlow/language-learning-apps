@@ -57,9 +57,8 @@ export const api = {
   // What the browser needs to work out how well each verb is known (decision 0011): the answer digest (one row per
   // verb, tier and UTC day) and the "I already know this" claims. -> { digest: [{ verb, tier, day, right, wrong }], claims: [{ verb, day }] }
   getHistory: () => request('/history'),
-  // "I already know this" (dated today by the server) and its undo.
+  // "I already know this" (dated today by the server). The API can also undo it (DELETE), which the app does not offer.
   claimVerb: verb => request('/claims/' + encodeURIComponent(verb), { method: 'PUT' }),
-  unclaimVerb: verb => request('/claims/' + encodeURIComponent(verb), { method: 'DELETE' }),
   // One-off: adds a signed-out player's local history and claims to the account (409 if already done).
   importHistory: ({ rows, claims }) => request('/history/import', { method: 'POST', body: { rows, claims } }),
 

@@ -74,21 +74,14 @@ export function useKnowledge(user) {
     setEvents(list => list.filter(e => e.seq > upToSeq));
   }
 
-  // "I already know this", and its undo. The server dates a claim, but the first date is kept when it is repeated, so
-  // a claim shown here at once only stands in until the next refresh.
+  // "I already know this". The server dates a claim, but the first date is kept when it is repeated, so a claim shown here
+  // at once only stands in until the next refresh. (There is no undo in the app; the API still has one.)
   function claim(verb) {
     const day = utcToday();
     const add = claims => (claims.some(c => c.verb === verb) ? claims : [...claims, { verb, day }]);
     if (!useAccount) return setLocal(l => ({ ...l, claims: add(l.claims) }));
     setAccount(a => a && { ...a, claims: add(a.claims) });
     api.claimVerb(verb).catch(() => refresh().catch(() => {}));
-  }
-
-  function unclaim(verb) {
-    const remove = claims => claims.filter(c => c.verb !== verb);
-    if (!useAccount) return setLocal(l => ({ ...l, claims: remove(l.claims) }));
-    setAccount(a => a && { ...a, claims: remove(a.claims) });
-    api.unclaimVerb(verb).catch(() => refresh().catch(() => {}));
   }
 
   // What this browser could add to an account at first sign-in: { rows, claims } in the API's shape (possibly empty).
@@ -113,5 +106,5 @@ export function useKnowledge(user) {
   const claimed = useAccount ? account?.claims : local.claims;
   // Signed in, the levels are not known until the account's history has arrived.
   const ready = !useAccount || account !== null;
-  return { knowledge, ready, claims: claimed ?? [], noteAnswer, refresh, claim, unclaim, offer, upload, clearLocal };
+  return { knowledge, ready, claims: claimed ?? [], noteAnswer, refresh, claim, offer, upload, clearLocal };
 }

@@ -117,10 +117,6 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
     startOver();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function resetStreak() {
-    setStreak(NO_STREAK);
-  }
-
   // Record an answer. `gradeResult` is 'ok' | 'near' | 'bad' | 'skip'; `chosen` the option picked on a multiple choice card.
   function answer(gradeResult, chosen = null) {
     const verb = card.v.verb;
@@ -220,6 +216,6 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
   return {
     card, outcome, input, streak,
     sitting: sittingState,
-    setInput, submit, choose, giveUp, countAsCorrect, nextCard, startOver, startSitting, resetStreak,
+    setInput, submit, choose, giveUp, countAsCorrect, nextCard, startOver, startSitting,
   };
 }
