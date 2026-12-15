@@ -5,7 +5,6 @@
 //              chosen: for a multiple choice card, the option picked (its index), else null
 //              grade: 'ok' | 'near' | 'bad' | 'skip'
 //              correct: whether it counts as correct (can be flipped by "Count as correct")
-//              prev: the verb's pile *before* this answer, so it can be restored
 //              prevStreak: the streak before this answer, so "Count as correct" can continue it
 //              reported: true once "Count as correct" has sent a report for it
 //   streak   { now, best } in a row correct, and the best of this visit (not saved)
@@ -14,7 +13,7 @@
 // Guided questions (settings.guided, or any sitting): how each verb is asked follows the question ladder in
 // lib/sitting.js instead of the Direction and Answer-by settings. `card.rung` says which step the card is on.
 //
-// Piles live in useProgress; this hook reads them and asks for changes through `setPile`.
+// `isKnown(verb)` says whether a verb is Known or better, for the "hide Known" setting.
 // Every answer is also reported through `onAnswer(card, correct, correction)` so points can be recorded, and
 // "Count as correct" also sends `onReport(card, typed)` (true if it was sent) so the owner can review the marking.
 
@@ -34,7 +33,7 @@ const REQUEUE_AFTER = 6;
 // `startRungOf(verb)` is the ladder step a verb's questions start on (from how well it is known), for guided questions.
 const rungSettings = (base, rung) => ({ ...base, mode: 'meaning', dir: LADDER[rung].dir, format: LADDER[rung].format });
 
-export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active = true, startRungOf = () => 0 }) {
+export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, active = true, startRungOf = () => 0 }) {
   const deck = useRef([]); // mutable on purpose: it is bookkeeping, not something shown on screen
   const lastVerb = useRef(null);
   const cardCount = useRef(0);
@@ -48,9 +47,9 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active =
   const [streak, setStreak] = useState(NO_STREAK);
   const [sittingState, setSittingState] = useState(null);
 
-  // `forSettings`/`forPiles` default to the current ones; callers pass new values when they have
+  // `forSettings` defaults to the current ones; callers pass new values when they have
   // just changed them and React has not re-rendered yet.
-  function nextCard(forSettings = settings, forPiles = piles) {
+  function nextCard(forSettings = settings) {
     const s = sitting.current;
     if (s) {
       setOutcome(null);
@@ -69,7 +68,7 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active =
       setCard({ ...makeCard(item.verb, rungSettings(s.settings, item.rung), cardCount.current, language), rung: item.rung });
       return;
     }
-    const verb = drawFromDeck(deck.current, language.verbs, forSettings, forPiles, lastVerb.current, language.tiers);
+    const verb = drawFromDeck(deck.current, language.verbs, forSettings, isKnown, lastVerb.current, language.tiers);
     setOutcome(null);
     setInput('');
     if (!verb) {
@@ -86,13 +85,13 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active =
     }
   }
 
-  // Throw the deck away and start again (settings changed, or progress was reset).
-  function startOver(forSettings, forPiles) {
+  // Throw the deck away and start again (settings changed, or a new page was opened).
+  function startOver(forSettings) {
     sitting.current = null;
     setSittingState(null);
     rungs.current = new Map();
     deck.current = [];
-    nextCard(forSettings, forPiles);
+    nextCard(forSettings);
   }
 
   // Starts a planned sitting (lib/sitting.js planSitting): exactly these verbs, each asked up the ladder, a wrong answer
@@ -128,7 +127,7 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active =
     const correct = isCorrect(gradeResult);
     onAnswer(card, correct);
 
-    setOutcome({ grade: gradeResult, correct, prev: piles[verb], prevStreak: streak.now, chosen });
+    setOutcome({ grade: gradeResult, correct, prevStreak: streak.now, chosen });
     setStreak(s => {
       const now = correct ? s.now + 1 : 0;
       return { now, best: Math.max(s.best, now) };
@@ -146,11 +145,8 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active =
       rungs.current.set(verb, nextRung(card.rung, correct));
     }
 
-    if (!correct) {
-      setPile(verb, 'dont');
-      if (!s && !deck.current.some(v => v.verb === verb)) {
-        deck.current.splice(Math.min(deck.current.length, REQUEUE_AFTER), 0, card.v);
-      }
+    if (!correct && !s && !deck.current.some(v => v.verb === verb)) {
+      deck.current.splice(Math.min(deck.current.length, REQUEUE_AFTER), 0, card.v);
     }
   }
 
@@ -184,7 +180,6 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active =
       const now = outcome.prevStreak + 1;
       return { now, best: Math.max(s.best, now) };
     });
-    setPile(verb, outcome.prev ?? null); // back to where it was (or unsorted)
     deck.current = deck.current.filter(v => v.verb !== verb);
     const s = sitting.current;
     if (s?.last) {
@@ -211,7 +206,7 @@ export function useQuiz({ settings, piles, setPile, onAnswer, onReport, active =
     if (!active) return undefined;
     const onKeyDown = e => {
       if (e.key !== 'Enter' || !answered) return;
-      if (['override', 'reset', 'next'].includes(document.activeElement.id)) return;
+      if (['override', 'claim', 'next'].includes(document.activeElement.id)) return;
       // Enter inside a dialog (the scoreboard name, a 1v1 answer) belongs to the dialog: stealing it would
       // cancel that form's submit.
       if (e.target.closest?.('dialog')) return;

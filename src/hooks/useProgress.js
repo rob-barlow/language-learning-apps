@@ -1,4 +1,4 @@
-// The user's saved progress: their settings, their piles and their points.
+// The user's saved progress: their settings and their points. (What they know comes from their answers: useKnowledge.)
 //
 //   Signed out: kept in localStorage only.
 //   Signed in:  the account (languages-api) is the source of truth. localStorage keeps a copy, so
@@ -7,8 +7,7 @@
 // Points: while signed out they add up in the browser. Once signed in, each answer is sent to the account
 // and the server's total is shown; the browser's own total is left alone (it is offered to the account later).
 //
-// This is the one place that knows where progress is stored; the quiz and the UI just read
-// `piles` and call `setPile`.
+// This is the one place that knows where settings and points are stored.
 
 import { useEffect, useRef, useState } from 'react';
 import language from '@language';
@@ -17,14 +16,14 @@ import { api, API_URL } from '../lib/api.js';
 import { DEFAULT_SETTINGS } from '../lib/constants.js';
 import { bandsFromTier } from '../lib/deck.js';
 import { MAX_IMPORT_REQUEST_POINTS, MAX_IMPORTED_POINTS, pointsFor } from '../lib/points.js';
-import { importQuestion, mergePiles, planSync, samePiles } from '../lib/sync.js';
+import { importQuestion, mayOffer } from '../lib/sync.js';
 
-// What's saved: { settings, piles, points, owner }. `points` is what was earned in this browser while signed out.
-// `owner` is the account these piles were last synced
+// What's saved: { settings, points, owner }. `points` is what was earned in this browser while signed out.
+// `owner` is the account this browser's progress was last synced
 // with (null for anonymous progress); it stops one person's progress being offered to another
-// person's account on a shared browser.
+// person's account on a shared browser. (Older saves also hold `piles`, which are ignored and dropped on the next save.)
 function load() {
-  const fresh = { settings: DEFAULT_SETTINGS, piles: {}, points: 0, owner: null };
+  const fresh = { settings: DEFAULT_SETTINGS, points: 0, owner: null };
   try {
     const saved = JSON.parse(localStorage.getItem(language.storageKey));
     if (saved && saved.settings) {
@@ -32,9 +31,9 @@ function load() {
       // Older saves chose "top N" with one number; it becomes the matching ticked bands.
       if (!saved.settings.bands && saved.settings.tier) settings.bands = bandsFromTier(saved.settings.tier, language.tiers);
       delete settings.tier;
+      delete settings.pile; // the old pile filter; "hide Known" replaced it
       return {
         settings,
-        piles: saved.piles || {},
         points: saved.points || 0,
         owner: saved.owner ?? null,
       };
@@ -51,7 +50,6 @@ export function useProgress(user, knowledge) {
   const confirm = useConfirm();
   const [progress, setProgress] = useState(load);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [syncCount, setSyncCount] = useState(0); // goes up whenever the account's piles replace the local ones
   const [accountPoints, setAccountPoints] = useState(null); // the account's total in this language; null until loaded
   const latest = useRef(progress);
   latest.current = progress;
@@ -88,44 +86,30 @@ export function useProgress(user, knowledge) {
     }
   }
 
-  // When someone signs in: load their piles from the account.
+  // When someone signs in: offer them this browser's points and answers.
   useEffect(() => {
     if (!useAccount) return;
     let cancelled = false; // set if this effect is torn down (user changed, or React dev re-run)
 
     enqueue(async () => {
-      const server = await api.listPiles();
-      if (cancelled) return;
-
-      let piles = server;
-      const { extra, mayOffer } = planSync({
-        local: latest.current.piles,
-        server,
-        owner: latest.current.owner,
-        sub: user.sub,
-      });
-      const count = Object.keys(extra).length;
-      // Points earned here while signed out. Like the piles, they are only offered if they're plausibly
-      // this person's; otherwise (a different account used this browser) they are dropped below.
-      const localPoints = mayOffer ? latest.current.points : 0;
+      // Points earned here while signed out are only offered if they're plausibly this person's; otherwise
+      // (a different account used this browser) they are dropped below.
+      const offerable = mayOffer(latest.current.owner, user.sub);
+      const localPoints = offerable ? latest.current.points : 0;
       // The same goes for the answers and "already known" claims made here (see useKnowledge).
-      const history = mayOffer ? knowledge.offer() : { rows: [], claims: [] };
+      const history = offerable ? knowledge.offer() : { rows: [], claims: [] };
       const historyVerbs = new Set(history.rows.map(r => r.verb)).size;
       const hasHistory = historyVerbs > 0 || history.claims.length > 0;
 
-      if (count > 0 || localPoints > 0 || hasHistory) {
+      if (localPoints > 0 || hasHistory) {
         // No "no" by Esc or a click outside: "no" discards this device's progress, so it has to be a clear choice.
         const add = await confirm({
-          ...importQuestion(count, localPoints, MAX_IMPORTED_POINTS, { verbs: historyVerbs, claims: history.claims.length }),
+          ...importQuestion(localPoints, MAX_IMPORTED_POINTS, { verbs: historyVerbs, claims: history.claims.length }),
           confirmLabel: 'Add to my account',
           cancelLabel: 'Discard it',
           dismissible: false,
         });
         if (add) {
-          if (count > 0) {
-            await api.importPiles(extra);
-            piles = mergePiles(server, extra);
-          }
           if (localPoints > 0) await importPoints(localPoints);
           if (hasHistory) await knowledge.upload(history);
         }
@@ -134,10 +118,8 @@ export function useProgress(user, knowledge) {
       knowledge.clearLocal(); // in the account now, or discarded: either way start from nothing again
       await knowledge.refresh();
 
-      const changed = !samePiles(latest.current.piles, piles);
       // The browser's points are now either in the account or discarded, so start from zero again.
-      setProgress(p => ({ ...p, piles, points: 0, owner: user.sub }));
-      if (changed) setSyncCount(n => n + 1);
+      setProgress(p => ({ ...p, points: 0, owner: user.sub }));
     });
 
     return () => {
@@ -162,17 +144,6 @@ export function useProgress(user, knowledge) {
   }, [user?.sub, useAccount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setSettings = settings => setProgress(p => ({ ...p, settings }));
-
-  // pile = 'dont' | 'sometimes' | 'always', or null to take the verb out of every pile
-  function setPile(verb, pile) {
-    setProgress(p => {
-      const piles = { ...p.piles };
-      if (pile) piles[verb] = pile;
-      else delete piles[verb];
-      return { ...p, piles };
-    });
-    if (useAccount) enqueue(() => (pile ? api.setPile(verb, pile) : api.removePile(verb)));
-  }
 
   // An answer was given (or marked correct afterwards). `card` is the question (see lib/card.js).
   // Signed in: the server alone decides the points (it caps how often one card pays each day), so the total
@@ -201,21 +172,12 @@ export function useProgress(user, knowledge) {
     return true;
   }
 
-  function clearPiles() {
-    setProgress(p => ({ ...p, piles: {} }));
-    if (useAccount) enqueue(() => api.clearPiles());
-  }
-
   return {
     settings: progress.settings,
-    piles: progress.piles,
     points: useAccount ? accountPoints : progress.points, // null while the account's total is loading
     recordAnswer,
     reportAnswer,
     setSettings,
-    setPile,
-    clearPiles,
     saveFailed,
-    syncCount,
   };
 }

@@ -58,6 +58,6 @@ function fold(side, folded) {
 export const knownCount = blocks => blocks.reduce((n, b) => n + b.verbs.filter(v => v.shown >= KNOWN).length, 0);
 
 // The settings that make the quiz ask exactly the verbs of a range of ranks, in meaning mode (the only thing that builds
-// the levels), whatever the player's own Verbs and Practise choices are. Without a range, the settings as they are.
+// the levels), whatever the player's own Verbs and "hide Known" choices are. Without a range, the settings as they are.
 export const practiceSettings = (settings, range) =>
-  range ? { ...settings, mode: 'meaning', bands: [], custom: { from: range.from, to: range.to }, pile: 'all' } : settings;
+  range ? { ...settings, mode: 'meaning', bands: [], custom: { from: range.from, to: range.to }, hideKnown: false } : settings;

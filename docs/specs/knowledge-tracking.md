@@ -139,7 +139,7 @@ Due and weak verbs first within the practised ranks, new verbs introduced in ran
 wrong answer still comes back a few cards later. Done when a simulated week of answers (a test) shows verbs due again
 at the expected gaps and no verb starving.
 
-**K9. Replace the piles in the interface.** [S-M] Depends on K6, K8. Shrunk by 0011: remove the "My piles" panel, the
+**K9. Replace the piles in the interface.** BUILT. [S-M] The API keeps its read/write pile routes (an older, not yet redeployed site still calls them) and only lost delete-all; the `piles` table stays and is ignored. Depends on K6, K8. Shrunk by 0011: remove the "My piles" panel, the
 pile filter in "Practise" (an optional "hide Known" toggle replaces it), "Reset all progress" and the delete-all-piles
 endpoint. "I already know this" is a claim (K4); there is no "show me more". Original text:
 Remove the "My piles" panel and the pile choices in "Practise" (or turn them into "Weak", "Due", "Known"), keep "I know

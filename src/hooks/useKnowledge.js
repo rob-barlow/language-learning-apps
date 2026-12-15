@@ -16,7 +16,7 @@ import { api, API_URL } from '../lib/api.js';
 import { knowledgeByVerb, utcToday } from '../lib/knowledge.js';
 import { addAnswer, answerEvent, mergeDigests, rowsFromEvents, toDigest, trim, uploadPayload } from '../lib/localHistory.js';
 
-// Its own key: it is rewritten on every answer, unlike the settings and piles.
+// Its own key: it is rewritten on every answer, unlike the settings.
 const KEY = `${language.storageKey}.history`;
 const EMPTY = { rows: [], claims: [] };
 

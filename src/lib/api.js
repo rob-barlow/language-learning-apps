@@ -29,20 +29,10 @@ async function call(path, { method = 'GET', body } = {}) {
   return res.json();
 }
 
-// The same, for this site's language: '/piles' becomes '/languages/<code>/piles'.
+// The same, for this site's language: '/answers' becomes '/languages/<code>/answers'.
 const request = (path, options) => call(`/languages/${language.code}${path}`, options);
 
-const verbPath = verb => '/piles/' + encodeURIComponent(verb);
-
 export const api = {
-  // -> { "être": "always", ... }
-  listPiles: () => request('/piles').then(data => data.piles),
-  setPile: (verb, pile) => request(verbPath(verb), { method: 'PUT', body: { pile } }),
-  removePile: verb => request(verbPath(verb), { method: 'DELETE' }),
-  clearPiles: () => request('/piles', { method: 'DELETE' }),
-  // Adds verbs the account doesn't have yet; existing server piles win.
-  importPiles: piles => request('/piles/import', { method: 'POST', body: { piles } }),
-
   // Tells the server what was answered; it decides the points. -> { awarded, total }
   // `card` is { v, mode, dir, tense } (see lib/card.js). `correction` marks "Count as correct" after a wrong answer.
   recordAnswer: (card, correct, correction = false) =>

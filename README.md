@@ -30,7 +30,7 @@ npm run dev:wrangler  # run the production build under wrangler (uses .env.produ
 Two separate services do the account work; this app is just a client of both:
 
 - [`auth`](../auth): Google or email-code sign-in. Sets a session cookie shared across the parent domain.
-- [`languages-api`](../languages-api): stores each user's piles, points and scoreboard name in a database.
+- [`languages-api`](../languages-api): stores each user's points, answer history and scoreboard name in a database.
 
 Their URLs come from `VITE_AUTH_URL` and `VITE_API_URL` (`.env.development` for `npm run dev`,
 `.env.production` for builds). If `VITE_API_URL` is empty, accounts are simply not used.
@@ -38,11 +38,10 @@ Their URLs come from `VITE_AUTH_URL` and `VITE_API_URL` (`.env.development` for 
 **Signed out**: progress lives in `localStorage`, exactly as before.
 
 **Signed in**: the account is the source of truth and `localStorage` keeps a copy.
-- On sign-in the account's piles are loaded. If this browser has piles the account doesn't, the
+- On sign-in, if this browser holds points or answer history the account doesn't have, the
   user is asked once whether to add them (OK) or discard them (Cancel).
-- Each change (answering, ticking, moving between piles, reset) is also sent to the API, in order.
+- Each answer is also sent to the API, in order.
   If a save fails, "Couldn't save to your account" appears; the app keeps working locally.
-- If the same verb is in different piles, the account's version wins.
 - Progress on a browser that last belonged to a *different* account is never offered to the new one.
 
 All of this lives in `src/hooks/useProgress.js` (the rules are in `src/lib/sync.js`).
@@ -52,7 +51,7 @@ All of this lives in `src/hooks/useProgress.js` (the rules are in `src/lib/sync.
 Correct answers earn points: 100 for a meaning into English, 150 out of English, 100 for conjugation,
 and 50 for a meaning question answered by picking from options (`src/lib/points.js`). Signed out, they add up in the browser. Signed in, each answer is sent to the API, which
 decides the points; the stats bar shows the account's total. On first sign-in the browser's points are offered to the
-account along with the piles (the server caps them at 150,000).
+account along with the answer history (the server caps them at 150,000).
 
 The **Scoreboard** button (`components/Scoreboard.jsx`) opens the public board: tabs for all languages or one, all time
 or this week. Players appear only after choosing a display name and ticking "Show me" (`DisplayNameForm.jsx`).
@@ -104,10 +103,10 @@ index.html            entry page (mounts #root)
 src/
   main.jsx            React entry point
   App.jsx             the page: owns progress + quiz state, wires up the components
-  components/         Header, AuthStatus, Settings, Stats, FlashCard, Feedback, PileOffer, PilesPanel, Scoreboard,
+  components/         Header, AuthStatus, Settings, Stats, FlashCard, Feedback, Scoreboard,
                       Versus/ (the 1v1 dialog, race screen and tug of war)
   hooks/
-    useProgress.js    saved settings + piles (localStorage + account sync); the one place that knows where
+    useProgress.js    saved settings and points (localStorage + account sync); the one place that knows where
     useQuiz.js        current card, answering, streak, "count as correct"
     useMatch.js       one 1v1 match: connects the WebSocket and gives the screen its state
     useUser.js        who is signed in (asks the auth service)

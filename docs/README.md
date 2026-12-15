@@ -11,10 +11,11 @@
 | [0002](decisions/0002-answer-event-log.md) | Store every answer as an event; the server computes points |
 | [0003](decisions/0003-opt-in-display-names.md) | Public display names, opt-in |
 | [0004](decisions/0004-anti-cheating.md) | How far we go to stop faked answers |
-| [0005](decisions/0005-mastery-algorithm-parked.md) | Spaced-repetition mastery is a later project; piles stay |
+| [0005](decisions/0005-mastery-algorithm-parked.md) | Spaced-repetition mastery is a later project; piles stay (superseded by 0011) |
 | [0006](decisions/0006-versus-realtime-architecture.md) | 1v1 games: one Durable Object per match, over WebSockets, in the API Worker |
 | [0007](decisions/0007-versus-rules-and-trust.md) | 1v1 rules, invite links, and trusting the browser's marking |
 | [0008](decisions/0008-answer-reports-and-extra-answers.md) | Reporting wrongly marked answers; reviewed extras kept in a data file |
+| [0011](decisions/0011-knowledge-levels-and-guided-practice.md) | Knowledge levels from answer history, "I already know this", guided practice; replaces the piles |
 
 | Spec | Status |
 |---|---|

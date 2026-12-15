@@ -36,14 +36,13 @@ export function rangeProblem(from, to, max) {
 // Does this verb belong in the current selection?
 //   settings.bands: the ticked bands (each a last rank). A verb is in if its rank falls in one of them.
 //   settings.custom: null, or { from, to }: a range of ranks that is in as well (see customRange). Together they make the selection..
-//   settings.pile: 'all' | 'notmastered' | a pile name
-export function inPool(verb, settings, piles, tiers) {
-  if (settings.pile !== 'all' && settings.pile !== 'notmastered') return piles[verb.verb] === settings.pile; // a specific pile ignores the bands
+//   settings.hideKnown: leave out the verbs `isKnown(verbName)` says are Known or better
+export function inPool(verb, settings, isKnown, tiers) {
   const { custom } = settings;
   const inBand =
     bandsOf(tiers).some(b => settings.bands.includes(b.to) && verb.rank >= b.from && verb.rank <= b.to) ||
     (custom != null && verb.rank >= custom.from && verb.rank <= custom.to);
-  return inBand && (settings.pile === 'all' || piles[verb.verb] !== 'always');
+  return inBand && !(settings.hideKnown && isKnown(verb.verb));
 }
 
 // Fisher-Yates, in place. `random` returns a number in [0, 1): Math.random, or a seeded one so a shuffle can be repeated.
@@ -57,10 +56,10 @@ export function shuffle(items, random = Math.random) {
 
 // Takes the next verb off `deck` (mutating it), refilling it when empty.
 // Returns undefined if the selection is empty. `lastVerb` avoids asking the same verb twice in a row.
-export function drawFromDeck(deck, verbs, settings, piles, lastVerb, tiers) {
-  while (deck.length && !inPool(deck[0], settings, piles, tiers)) deck.shift(); // moved out of this pile meanwhile
+export function drawFromDeck(deck, verbs, settings, isKnown, lastVerb, tiers) {
+  while (deck.length && !inPool(deck[0], settings, isKnown, tiers)) deck.shift(); // became Known meanwhile
   if (!deck.length) {
-    deck.push(...shuffle(verbs.filter(v => inPool(v, settings, piles, tiers))));
+    deck.push(...shuffle(verbs.filter(v => inPool(v, settings, isKnown, tiers))));
     if (deck.length > 1 && deck[0].verb === lastVerb) deck.push(deck.shift());
   }
   return deck.shift();

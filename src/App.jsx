@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from 'react';
 import language from '@language';
 import FlashCard from './components/FlashCard.jsx';
 import Header from './components/Header.jsx';
-import PilesPanel from './components/PilesPanel.jsx';
 import RegularVerbs from './components/RegularVerbs.jsx';
 import Scoreboard from './components/Scoreboard.jsx';
 import Settings from './components/Settings.jsx';
@@ -16,9 +15,9 @@ import SittingDone from './components/SittingDone.jsx';
 import { codeFromSearch } from './lib/matchLink.js';
 import { buildBlocks, frontierIndex, practiceSettings } from './lib/roadmap.js';
 import { knowledgeOf, utcToday } from './lib/knowledge.js';
+import { KNOWN } from './lib/knowledgeSettings.js';
 import { planSitting, startRung } from './lib/sitting.js';
 import { practiceHash, NEXT_HASH, PATH_HASH } from './lib/route.js';
-import { useConfirm } from './components/ConfirmDialog.jsx';
 import { useKnowledge } from './hooks/useKnowledge.js';
 import { useProgress } from './hooks/useProgress.js';
 import { useQuiz } from './hooks/useQuiz.js';
@@ -27,7 +26,6 @@ import { useUser } from './hooks/useUser.js';
 
 export default function App() {
   const auth = useUser();
-  const confirm = useConfirm();
   const [scoreboardOpen, setScoreboardOpen] = useState(false);
   // The 1v1 dialog. A link with ?match=CODE opens it straight away, in that match.
   const [versus, setVersus] = useState(() => {
@@ -35,17 +33,16 @@ export default function App() {
     return { open: code !== null, code };
   });
   const knowledge = useKnowledge(auth.user);
-  const { settings, piles, points, recordAnswer, reportAnswer, setSettings, setPile, clearPiles, saveFailed, syncCount } = useProgress(auth.user, knowledge);
+  const { settings, points, recordAnswer, reportAnswer, setSettings, saveFailed } = useProgress(auth.user, knowledge);
   const route = useRoute();
   // What is asked: "Practise next" is a planned sitting, always guided; a block of the path asks exactly its ranks; free
   // practice follows the player's own settings. Guided questions are meaning questions, so not in conjugation mode.
   const effective = route.next
-    ? { ...settings, mode: 'meaning', pile: 'all', guided: true }
+    ? { ...settings, mode: 'meaning', hideKnown: false, guided: true }
     : practiceSettings({ ...settings, guided: settings.guided && settings.mode !== 'conj' }, route.range);
   const quiz = useQuiz({
     settings: effective,
-    piles,
-    setPile,
+    isKnown: verb => knowledgeOf(knowledge.knowledge, verb).shown >= KNOWN,
     onAnswer: recordAnswer,
     onReport: reportAnswer,
     active: route.page === 'practice',
@@ -54,6 +51,7 @@ export default function App() {
 
   const blocks = useMemo(() => buildBlocks(language.verbs, knowledge.knowledge), [knowledge.knowledge]);
   const frontier = frontierIndex(blocks);
+  const cardLevel = quiz.card ? knowledgeOf(knowledge.knowledge, quiz.card.v.verb) : null;
   const practising = route.range && blocks.find(b => b.from === route.range.from && b.to === route.range.to);
   const plan = () => planSitting({ verbs: language.verbs, knowledge: knowledge.knowledge, blocks, frontier, today: utcToday() });
   // what "Practise next" would hold, shown on the path page
@@ -66,20 +64,15 @@ export default function App() {
     if (route.next) {
       if (knowledge.ready) quiz.startSitting(plan(), effective);
     } else {
-      quiz.startOver(effective, piles);
+      quiz.startOver(effective);
     }
   }, [route.key, knowledge.ready]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // When the account's piles replace the ones loaded from this browser, the deck may be out of date.
-  useEffect(() => {
-    if (syncCount > 0) quiz.startOver(effective, piles);
-  }, [syncCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Any setting changes which verbs are in play, so start a fresh deck with the new value.
   function changeSetting(key, value) {
     const next = { ...settings, [key]: value };
     setSettings(next);
-    quiz.startOver(practiceSettings({ ...next, guided: next.guided && next.mode !== 'conj' }, route.range), piles);
+    quiz.startOver(practiceSettings({ ...next, guided: next.guided && next.mode !== 'conj' }, route.range));
   }
 
   // Keep the address bar in step with the match, so refreshing rejoins it and the page address is the invite.
@@ -92,13 +85,6 @@ export default function App() {
   function closeVersus() {
     window.history.replaceState(null, '', window.location.pathname + window.location.hash);
     setVersus({ open: false, code: null });
-  }
-
-  async function resetProgress() {
-    if (!(await confirm({ title: 'Reset all learning progress?', confirmLabel: 'Reset', danger: true }))) return;
-    clearPiles();
-    quiz.resetStreak();
-    quiz.startOver(effective, {});
   }
 
   if (!language.verbs.length) {
@@ -148,8 +134,8 @@ export default function App() {
               />
             ) : (
               <>
-                <Stats streak={quiz.streak} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
-                <FlashCard quiz={quiz} setPile={setPile} />
+                <Stats streak={quiz.streak} points={points} saveFailed={saveFailed} />
+                <FlashCard quiz={quiz} level={cardLevel} onClaim={knowledge.claim} onUnclaim={knowledge.unclaim} />
               </>
             )
           ) : (
@@ -160,9 +146,8 @@ export default function App() {
                 range={route.range}
                 onChooseVerbs={() => route.go(practiceHash(null))}
               />
-              <Stats streak={quiz.streak} piles={piles} points={points} saveFailed={saveFailed} onReset={resetProgress} />
-              <FlashCard quiz={quiz} setPile={setPile} />
-              <PilesPanel piles={piles} setPile={setPile} />
+              <Stats streak={quiz.streak} points={points} saveFailed={saveFailed} />
+              <FlashCard quiz={quiz} level={cardLevel} onClaim={knowledge.claim} onUnclaim={knowledge.unclaim} />
               {/* the tables are for learning conjugation, so only in that mode */}
               {settings.mode === 'conj' && !route.range && <RegularVerbs />}
             </>

@@ -1,18 +1,24 @@
 // The card: the question, the answer box (or, for a multiple choice card, the options), and the buttons. After
 // answering it also shows the feedback and the "next" controls.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import language from '@language';
 import { describeCard } from '../lib/card.js';
+import { KNOWN } from '../lib/knowledgeSettings.js';
 import { LADDER } from '../lib/sitting.js';
 import Choices from './Choices.jsx';
 import Feedback from './Feedback.jsx';
-import PileOffer from './PileOffer.jsx';
 
-export default function FlashCard({ quiz, setPile }) {
+// `level` is how well the card's verb is known (verbKnowledge's result), `onClaim`/`onUnclaim` take a verb: the
+// "I already know this" button (decision 0011 section 4).
+export default function FlashCard({ quiz, level, onClaim, onUnclaim }) {
   const { card, outcome, input, setInput, submit, choose, giveUp, nextCard, countAsCorrect } = quiz;
   const answered = outcome !== null;
   const choice = card?.format === 'choice';
+
+  // The card whose verb was just marked as known here. A correct answer the same day already counts as proof, so the
+  // level alone would not say "claimed" and the click would seem to do nothing.
+  const [claimedOn, setClaimedOn] = useState(null);
 
   const answerBox = useRef(null);
   const nextButton = useRef(null);
@@ -27,7 +33,7 @@ export default function FlashCard({ quiz, setPile }) {
 
   const text = card
     ? describeCard(card, language)
-    : { tag: '', prompt: 'Nothing here yet', sub: 'No verbs in this selection. Pick another pile, or answer some cards first.' };
+    : { tag: '', prompt: 'Nothing here yet', sub: 'No verbs in this selection. Pick more verbs, or untick "Hide verbs I know".' };
 
   return (
     <div className="card">
@@ -75,9 +81,15 @@ export default function FlashCard({ quiz, setPile }) {
       {answered && (
         <div className="actions" id="actions2">
           <button type="button" id="next" ref={nextButton} onClick={() => nextCard()}>Next →</button>
-          <span id="pileBtns" className="pilebtns">
-            {outcome.correct && <PileOffer key={card.id} verb={card.v.verb} prev={outcome.prev} setPile={setPile} />}
-          </span>
+          {level?.claimed || claimedOn === card.id ? (
+            <button type="button" className="ghost" id="claim" onClick={() => { setClaimedOn(null); onUnclaim(card.v.verb); }} title="Take back the claim that you know this verb">
+              Marked as known · Undo
+            </button>
+          ) : outcome.correct && level && level.shown < KNOWN && ( // after a miss it would have no effect: a miss the same day outweighs a claim
+            <button type="button" className="ghost" id="claim" onClick={() => { setClaimedOn(card.id); onClaim(card.v.verb); }} title="Mark this verb as one you already know">
+              I already know this
+            </button>
+          )}
           {!outcome.correct && outcome.grade !== 'skip' && !choice && ( // nothing was typed on a multiple choice card, so nothing to dispute
             <button type="button" className="ghost" id="override" onClick={countAsCorrect}>Count as correct</button>
           )}

@@ -52,12 +52,7 @@ td:first-child{color:var(--mute);width:34%}
 .hidden{display:none!important}
 .foot{margin-top:18px;font-size:.78rem;color:var(--mute)}
 .foot a{color:inherit}
-.pilebtns{display:contents}
 button.small{padding:3px 8px;font-size:.75rem}
-.piles{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 18px}
-.piles summary{cursor:pointer;font-weight:600}
-.piles h3{font-size:.85rem;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);margin:16px 0 6px}
-.piles .empty{color:var(--mute);font-size:.85rem;margin:0}
 .regular{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 18px}
 .regular summary{cursor:pointer;font-weight:600}
 .rv-hint{color:var(--mute);font-size:.85rem;margin:8px 0}
@@ -75,8 +70,6 @@ button.small{padding:3px 8px;font-size:.75rem}
 .rv-table b{color:var(--accent)}
 .prow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--line)}
 .prow .ptxt{flex:1 1 200px;min-width:0}
-.pilecheck{display:inline-flex;align-items:center;gap:6px;align-self:center;font-size:.95rem;cursor:pointer;color:var(--ok)}
-.pilecheck input{width:18px;height:18px;accent-color:var(--ok);cursor:pointer}
 .choices{display:grid;gap:8px;margin-bottom:4px}
 .choice{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line,#d8d5cc);border-radius:10px;font:inherit;cursor:pointer}
 .choice:hover:not(:disabled){border-color:var(--ink)}

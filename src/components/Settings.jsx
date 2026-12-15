@@ -104,15 +104,11 @@ export default function Settings({ settings, onChange, range = null, onChooseVer
         </select>
       </label>
 
-      <label className={range ? 'f hidden' : 'f'}>
-        Practise
-        <select {...field('pile')}>
-          <option value="all">All verbs</option>
-          <option value="notmastered">Not mastered</option>
-          <option value="dont">Don't know</option>
-          <option value="sometimes">Know sometimes</option>
-          <option value="always">Know every time</option>
-        </select>
+      {/* A block of the path asks exactly its ranks, so this only applies to a choice of verbs made here */}
+      <label className={range ? 'guided hidden' : 'guided'}>
+        <input type="checkbox" checked={Boolean(settings.hideKnown)} onChange={e => onChange('hideKnown', e.target.checked)} />
+        Hide verbs I know
+        <span>(Known or better)</span>
       </label>
 
       {/* Guided: each verb is asked the way that suits how well it is known (easier at first, harder as it sticks). */}

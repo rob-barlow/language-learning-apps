@@ -64,7 +64,7 @@ test('the wrong options come from the ranks being practised, and the right one l
 });
 
 test('a tiny selection still gets four options by looking further', () => {
-  const { options } = choiceOptions(fr.verbs[0], 'fr-en', fr, { bands: [], pile: 'always' });
+  const { options } = choiceOptions(fr.verbs[0], 'fr-en', fr, { bands: [] });
   assert.equal(options.length, CHOICE_COUNT);
 });
 
