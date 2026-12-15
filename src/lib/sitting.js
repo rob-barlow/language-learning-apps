@@ -38,6 +38,14 @@ export function afterAnswer(item, correct) {
   return { next: { ...item, rung: nextRung(item.rung, correct), attempts }, finished: false };
 }
 
+// Whether a verb is due for a review: seen before, and not seen for the gap its level calls for. `k` is knowledgeOf's
+// result and `now` a day number.
+const isDue = (k, now) => k.shown !== NEW && (k.lastSeen === null || now - dayNumber(k.lastSeen) >= DUE_GAP_DAYS[k.shown]);
+
+// How many of `verbs` (verb rows, as in the language's list) are due for a review on `today`.
+export const dueCount = (verbs, knowledge, today) =>
+  verbs.filter(verb => isDue(knowledgeOf(knowledge, verb.verb, today), dayNumber(today))).length;
+
 // The verbs for one sitting, in the order they are asked first:
 //   1. verbs due for a review (oldest first), any rank
 //   2. the weakest verbs (lowest score) of the frontier block, those not yet Known; with `weakIn: 'all'`, of all `verbs`
@@ -55,7 +63,7 @@ export function planSitting({ verbs, knowledge, blocks, frontier, today, size = 
   };
 
   const due = info
-    .filter(({ k }) => k.shown !== NEW && (k.lastSeen === null || now - dayNumber(k.lastSeen) >= DUE_GAP_DAYS[k.shown]))
+    .filter(({ k }) => isDue(k, now))
     .sort((a, b) => (a.k.lastSeen ?? '').localeCompare(b.k.lastSeen ?? '') || a.verb.rank - b.verb.rank);
   for (const entry of due) if (plan.length < size) add(entry, 'due');
 

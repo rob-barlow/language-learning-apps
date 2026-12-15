@@ -11,16 +11,17 @@ import Settings from './components/Settings.jsx';
 import Stats from './components/Stats.jsx';
 import Versus from './components/Versus/Versus.jsx';
 import PathPage from './components/Path/PathPage.jsx';
+import GroupPage from './components/Path/GroupPage.jsx';
 import SittingDone from './components/SittingDone.jsx';
 import { codeFromSearch } from './lib/matchLink.js';
-import { buildBlocks, buildGroups, frontierIndex, practiceSettings, scopeTo } from './lib/roadmap.js';
+import { buildBlocks, buildGroups, frontierIndex, groupsShown, practiceSettings, scopeTo } from './lib/roadmap.js';
 import { knowledgeOf, utcToday } from './lib/knowledge.js';
 import { KNOWN } from './lib/knowledgeSettings.js';
-import { planSitting, startRung } from './lib/sitting.js';
+import { dueCount, planSitting, startRung } from './lib/sitting.js';
 import { STAGES, stageText, stageToTake, testItems, rangeKey } from './lib/vocabTest.js';
 import { useTestPasses } from './hooks/useTestPasses.js';
 import TestDone from './components/TestDone.jsx';
-import { practiceHash, nextHash, testHash, PATH_HASH } from './lib/route.js';
+import { practiceHash, nextHash, testHash, groupHash, PATH_HASH } from './lib/route.js';
 import { useKnowledge } from './hooks/useKnowledge.js';
 import { useProgress } from './hooks/useProgress.js';
 import { useQuiz } from './hooks/useQuiz.js';
@@ -64,6 +65,8 @@ export default function App() {
   // session ends when every one is right at the top step (step 4, typed English into the language).
   const blockPlan = range => (blocks.find(b => b.from === range.from && b.to === range.to)?.verbs ?? [])
     .map(m => ({ verb: m.verb, rung: startRung(m.shown), kind: 'block' }));
+  // how many verbs of a group of 100 ({ from, to }) are due for a review
+  const dueOf = group => dueCount(language.verbs.filter(v => v.rank >= group.from && v.rank <= group.to), knowledge.knowledge, utcToday());
   const plan = () => (route.range ? blockPlan(route.range) : planWithin(route.within));
   // A vocab test: every verb of the range once at the stage's rung (lib/vocabTest.js). It starts at the first stage not
   // yet passed, or at the one asked for ("Stage 2" on the result screen).
@@ -144,13 +147,21 @@ export default function App() {
           frontier={frontier}
           plan={nextPlan}
           points={points}
-          onPractise={range => route.go(practiceHash(range))}
           onPractiseNext={() => route.go(nextHash(null))}
-          onPractiseGroup={group => route.go(nextHash(group))}
-          onTest={range => route.go(testHash(range))}
-          passes={tests.passes}
-          planWithin={planWithin}
+          onOpenGroup={group => route.go(groupHash(group))}
+          dueIn={dueOf}
           onFreePractice={() => route.go(practiceHash(null))}
+        />
+      ) : route.page === 'group' ? (
+        <GroupPage
+          group={groupsShown(groups, frontier).find(g => g.from === route.group.from && g.to === route.group.to && !g.locked) ?? null}
+          here={frontier}
+          due={dueOf(route.group)}
+          passes={tests.passes}
+          canPractise={planWithin(route.group).length > 0}
+          onPractise={range => route.go(practiceHash(range))}
+          onPracticeGroup={() => route.go(nextHash(route.group))}
+          onTest={range => route.go(testHash(range))}
         />
       ) : (
         <>

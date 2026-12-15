@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LADDER, TOP_RUNG, MAX_ATTEMPTS, startRung, nextRung, afterAnswer, planSitting,
+  LADDER, TOP_RUNG, MAX_ATTEMPTS, startRung, nextRung, afterAnswer, planSitting, dueCount,
 } from '../src/lib/sitting.js';
 import { buildBlocks, frontierIndex } from '../src/lib/roadmap.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
@@ -138,4 +138,13 @@ test('a sitting for a whole group takes every unfinished verb, not just the fron
   assert.equal(all.find(i => i.verb.verb === 'v50').kind, 'weak');
   assert.equal(all.length, 100, 'one entry per verb of the group, new ones included');
   assert.equal(all.filter(i => i.kind === 'new').length, 99);
+});
+
+test('dueCount: seen verbs past their gap are due, new verbs and ones seen today are not', () => {
+  const knowledge = knowledgeByVerb([
+    ...knownRows(1, 30), // Known, last seen 30 days ago: due (gap 21)
+    ...knownRows(2, 1), // Known, seen yesterday: not due
+  ], [], TODAY);
+  assert.equal(dueCount(verbs.slice(0, 5), knowledge, TODAY), 1, 'v3 to v5 are New');
+  assert.equal(dueCount([], knowledge, TODAY), 0);
 });

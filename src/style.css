@@ -277,11 +277,35 @@ label.guided span{color:var(--mute)}
 .levelnote{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:.9rem;color:var(--mute)}
 .levelnote b{color:var(--ink)}
 .levelnote .up,.levelnote b.up{color:var(--ok);font-weight:600}
-.group{border-top:1px solid var(--line)}
+/* a group of 100 in "View all": a card that opens the group's page */
+.group{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}
+button.group{cursor:pointer}
+button.group:hover{border-color:var(--accent)}
+.group .meta{display:block;margin-top:6px;color:var(--mute);font-size:.85rem}
+.chev{color:var(--mute);font-size:1.3rem;line-height:1}
+.group .rng::after{content:none}
+.roadmap .head + .fold{border-top:0}
+/* the page of a group */
+.gpage{display:grid;gap:12px}
+.gpage h3{margin:8px 0 0;font-size:.95rem;color:var(--mute)}
+.gstat{display:flex;align-items:center;gap:14px}
+.gstat .big{font-size:2.4rem;font-weight:700;line-height:1}
+.bar.tall{display:block;flex:none;height:12px;border-radius:6px}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.stages div{display:grid;gap:2px;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:10px;font-size:.78rem;color:var(--mute)}
+.stages div.on{background:var(--okbg);border-color:transparent;color:var(--ok);font-weight:600}
+.stages div.now{border-color:var(--accent);color:var(--accent);font-weight:600}
+.gblocks{display:grid}
+.gblk{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.gblk .main{flex:1;display:flex;align-items:center;gap:10px;padding:10px 0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.gblk .main b{width:4.6em}
+.gblk .main em{font-size:.7rem;font-style:normal;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.gblk .main .bar{flex:1}
+.gblk .pc{width:3em;text-align:right}
 .group.locked{opacity:.45}
 .group.locked .rng{cursor:default}
 .group.locked .rng::after{content:none}
-.group>.row{display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer}
+.group>.row{display:flex;align-items:center;gap:10px;padding:0;cursor:pointer;border-top:0}
 .group>.row .rng{width:5.6em}
 .group>.row .bar{height:8px}
 .gbody{margin:0 0 8px 8px;padding-left:12px;border-left:2px solid var(--line)}

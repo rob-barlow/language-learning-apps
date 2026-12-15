@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BLOCK_SIZE, buildBlocks, frontierIndex, windowBlocks, overallPercent, buildGroups, scopeTo, knownCount, practiceSettings, groupsShown,
 } from '../src/lib/roadmap.js';
-import { parseHash, practiceHash, nextHash, testHash } from '../src/lib/route.js';
+import { parseHash, practiceHash, nextHash, testHash, groupHash } from '../src/lib/route.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
 import { FAMILIAR, KNOWN } from '../src/lib/knowledgeSettings.js';
 
@@ -174,4 +174,10 @@ test('"View all" shows the groups before, the current and the next, and the one 
   assert.deepEqual(groupsShown(groups, 0).map(g => [g.from, g.locked]), [[1, false], [101, false], [201, true]]);
   // near the end there is nothing to grey out
   assert.deepEqual(groupsShown(groups, frontierIn(951)).slice(-2).map(g => [g.from, g.locked]), [[801, false], [901, false]]);
+});
+
+test('the address of the page of a group', () => {
+  assert.equal(groupHash({ from: 301, to: 400 }), '#/group/301-400');
+  assert.deepEqual(parseHash('#/group/301-400'), { page: 'group', range: null, next: false, within: null, group: { from: 301, to: 400 } });
+  assert.equal(parseHash('#/group/400-301').page, 'path', 'a range that makes no sense is the home page');
 });

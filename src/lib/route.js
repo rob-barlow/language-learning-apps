@@ -4,6 +4,8 @@
 //   #/practice/31-40      practise exactly those ranks (a block of the roadmap)
 //   #/practice/next       "Practise next": a planned sitting (see lib/sitting.js)
 //   #/practice/next/101-200   the same, with only the verbs of those ranks (a group of 100 on the path)
+//   #/group/301-400       the page of a group of 100: its blocks, a practice session and the test (GroupPage.jsx);
+//                         the result has `group: { from, to }` and page 'group'
 //   #/test/31-40          the vocab test of a block or a group (lib/vocabTest.js); the result has `test: { from, to }`
 //                         (other addresses have no `test` at all)
 // A hash rather than a path, because each site is static and answers only at its root.
@@ -11,6 +13,10 @@
 export const PATH_HASH = '#/';
 
 export function parseHash(hash) {
+  const group = /^#\/group\/(\d+)-(\d+)$/.exec(hash || '');
+  if (group && Number(group[1]) >= 1 && Number(group[1]) <= Number(group[2])) {
+    return { page: 'group', range: null, next: false, within: null, group: { from: Number(group[1]), to: Number(group[2]) } };
+  }
   const test = /^#\/test\/(\d+)-(\d+)$/.exec(hash || '');
   if (test && Number(test[1]) >= 1 && Number(test[1]) <= Number(test[2])) {
     return { page: 'practice', range: null, next: false, within: null, test: { from: Number(test[1]), to: Number(test[2]) } };
@@ -33,6 +39,7 @@ export function parseHash(hash) {
 }
 
 export const practiceHash = range => (range ? `#/practice/${range.from}-${range.to}` : '#/practice');
+export const groupHash = range => `#/group/${range.from}-${range.to}`;
 export const testHash = range => `#/test/${range.from}-${range.to}`;
 export const NEXT_HASH = '#/practice/next';
 export const nextHash = within => (within ? `#/practice/next/${within.from}-${within.to}` : NEXT_HASH);
