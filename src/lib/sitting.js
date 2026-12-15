@@ -23,6 +23,11 @@ export function startRung(level) {
   return 0; // New and Seen: multiple choice, language into English
 }
 
+// A verb's progress in a practice session counts steps: the step its next question is at (0 to 3, the rung), and 4 once
+// it is right at the top step. So every right answer adds one and every wrong one takes one off, never below 0.
+export const STEPS = LADDER.length;
+export const stepsAfter = (rung, correct) => (correct ? rung + 1 : Math.max(rung - 1, 0));
+
 export const nextRung = (rung, correct) => (correct ? Math.min(rung + 1, TOP_RUNG) : Math.max(rung - 1, 0));
 
 // A verb stays in one sitting for at most this many questions, so a verb that will not stick cannot hold it up.

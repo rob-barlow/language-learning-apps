@@ -291,6 +291,8 @@ button.group:hover{border-color:var(--accent)}
 .gstat{display:flex;align-items:center;gap:14px}
 .gstat .big{font-size:2.4rem;font-weight:700;line-height:1}
 .bar.tall{display:block;flex:none;height:12px;border-radius:6px}
+.bar.progress{margin:0 0 12px;height:16px;border-radius:8px}
+.bar.progress i{border-radius:8px;transition:width .25s}
 .stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 .stages div{display:grid;gap:2px;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:10px;font-size:.78rem;color:var(--mute)}
 .stages div.on{background:var(--okbg);border-color:transparent;color:var(--ok);font-weight:600}

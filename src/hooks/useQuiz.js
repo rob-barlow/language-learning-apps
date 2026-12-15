@@ -8,8 +8,9 @@
 //              prevStreak: the streak before this answer, so "Count as correct" can continue it
 //              reported: true once "Count as correct" has sent a report for it
 //   streak   { now, best } in a row correct, and the best of this visit (not saved)
-//   sitting  null, or { done, total, over, results } while a planned sitting or a test is running (see startSitting,
-//            startTest); `results` is [{ verb, correct }] for a test, in the order asked
+//   sitting  null, or { done, total, over, results, steps } while a planned sitting or a test is running (see
+//            startSitting, startTest); `results` is [{ verb, correct }] for a test, in the order asked, and `steps`
+//            for a sitting is each verb's progress, 0 to 4, in the order planned (see stepsAfter in lib/sitting.js)
 //
 // Guided questions (settings.guided, or any sitting): how each verb is asked follows the question ladder in
 // lib/sitting.js instead of the Direction and Answer-by settings. `card.rung` says which step the card is on.
@@ -23,7 +24,7 @@ import language from '@language';
 import { makeCard } from '../lib/card.js';
 import { drawFromDeck } from '../lib/deck.js';
 import { grade, isCorrect } from '../lib/grade.js';
-import { LADDER, afterAnswer, nextRung } from '../lib/sitting.js';
+import { LADDER, afterAnswer, nextRung, stepsAfter } from '../lib/sitting.js';
 
 const NO_STREAK = { now: 0, best: 0 };
 
@@ -47,6 +48,12 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
   const [input, setInput] = useState('');
   const [streak, setStreak] = useState(NO_STREAK);
   const [sittingState, setSittingState] = useState(null);
+  // What the page sees of a running sitting
+  const viewOf = (s, over = false) => ({
+    done: s.finished, total: s.total, over,
+    results: s.results ? [...s.results] : undefined,
+    steps: s.steps ? s.order.map(v => s.steps.get(v)) : undefined,
+  });
 
   // `forSettings` defaults to the current ones; callers pass new values when they have
   // just changed them and React has not re-rendered yet.
@@ -61,7 +68,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       current.current = item;
       if (!item) {
         setCard(null);
-        setSittingState({ done: s.finished, total: s.total, over: true, results: s.results });
+        setSittingState({ ...viewOf(s, true), results: s.results });
         return;
       }
       lastVerb.current = item.verb.verb;
@@ -103,13 +110,15 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       queue: items.map(i => ({ verb: i.verb, rung: i.rung, attempts: 0 })),
       total: items.length,
       finished: 0,
+      order: items.map(i => i.verb.verb),
+      steps: new Map(items.map(i => [i.verb.verb, i.rung])), // each verb's progress, see stepsAfter
       // the wrong options of a multiple choice card come from the ranks in play
       settings: { ...forSettings, mode: 'meaning', bands: [], custom: { from: 1, to: maxRank } },
       last: null,
     };
     deck.current = [];
     rungs.current = new Map();
-    setSittingState({ done: 0, total: items.length, over: false });
+    setSittingState(viewOf(sitting.current));
     nextCard();
   }
 
@@ -160,7 +169,8 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       s.last = { item: current.current, ...result };
       if (result.next) s.queue.splice(Math.min(s.queue.length, REQUEUE_AFTER), 0, result.next);
       if (result.finished) s.finished += 1;
-      setSittingState({ done: s.finished, total: s.total, over: false });
+      s.steps.set(verb, stepsAfter(current.current.rung, correct));
+      setSittingState(viewOf(s));
     } else if (card.rung !== undefined) {
       rungs.current.set(verb, nextRung(card.rung, correct));
     }
@@ -217,7 +227,8 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       s.last = { item, ...result };
       if (result.next) s.queue.splice(Math.min(s.queue.length, REQUEUE_AFTER), 0, result.next);
       if (result.finished) s.finished += 1;
-      setSittingState({ done: s.finished, total: s.total, over: false });
+      s.steps.set(verb, stepsAfter(item.rung, true));
+      setSittingState(viewOf(s));
     } else if (card.rung !== undefined) {
       rungs.current.set(verb, nextRung(card.rung, true));
     }

@@ -17,7 +17,7 @@ import { codeFromSearch } from './lib/matchLink.js';
 import { buildBlocks, buildGroups, frontierIndex, groupsShown, practiceSettings, scopeTo } from './lib/roadmap.js';
 import { knowledgeOf, utcToday } from './lib/knowledge.js';
 import { KNOWN } from './lib/knowledgeSettings.js';
-import { dueCount, planSitting, startRung } from './lib/sitting.js';
+import { STEPS, dueCount, planSitting, startRung } from './lib/sitting.js';
 import { STAGES, stageText, stageToTake, testItems, rangeKey } from './lib/vocabTest.js';
 import { useTestPasses } from './hooks/useTestPasses.js';
 import TestDone from './components/TestDone.jsx';
@@ -192,11 +192,19 @@ export default function App() {
               <b>{shownBlock.percent}%</b>
             </div>
           )}
-          {/* a block's session: one segment per verb, filled once the verb is right at step 4 (the top step); the session ends when all are */}
-          {route.range && quiz.sitting && !quiz.sitting.over && quiz.sitting.total > 0 && (
-            <div className="segments" role="progressbar" aria-label="Verbs right at step 4" aria-valuemin={0} aria-valuemax={quiz.sitting.total} aria-valuenow={quiz.sitting.done}>
-              {Array.from({ length: quiz.sitting.total }, (_, i) => <i key={i} className={i < quiz.sitting.done ? 'on' : undefined} />)}
-            </div>
+          {/* a block's session: one bar, filling a little for each step up the ladder by any of its verbs (a right answer adds
+              a step, a wrong one takes one off); full when every verb is right at step 4, which ends the session. */}
+          {route.range && quiz.sitting?.steps && !quiz.sitting.over && quiz.sitting.total > 0 && (
+            <span
+              className="bar tall progress"
+              role="progressbar"
+              aria-label="Progress through the block"
+              aria-valuemin={0}
+              aria-valuemax={quiz.sitting.total * STEPS}
+              aria-valuenow={quiz.sitting.steps.reduce((a, b) => a + b, 0)}
+            >
+              <i style={{ width: `${(100 * quiz.sitting.steps.reduce((a, b) => a + b, 0)) / (quiz.sitting.total * STEPS)}%` }} />
+            </span>
           )}
           {/* a test: one segment per verb, green for right and red for wrong as they are answered */}
           {route.test && quiz.sitting && !quiz.sitting.over && quiz.sitting.total > 0 && (

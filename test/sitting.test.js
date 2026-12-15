@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LADDER, TOP_RUNG, MAX_ATTEMPTS, startRung, nextRung, afterAnswer, planSitting, dueCount,
+  LADDER, TOP_RUNG, MAX_ATTEMPTS, startRung, nextRung, afterAnswer, planSitting, dueCount, STEPS, stepsAfter,
 } from '../src/lib/sitting.js';
 import { buildBlocks, frontierIndex } from '../src/lib/roadmap.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
@@ -147,4 +147,10 @@ test('dueCount: seen verbs past their gap are due, new verbs and ones seen today
   ], [], TODAY);
   assert.equal(dueCount(verbs.slice(0, 5), knowledge, TODAY), 1, 'v3 to v5 are New');
   assert.equal(dueCount([], knowledge, TODAY), 0);
+});
+
+test('progress counts steps: a right answer adds one, a wrong one takes one off, never below 0', () => {
+  assert.equal(STEPS, 4);
+  assert.deepEqual([0, 1, 2, 3].map(r => stepsAfter(r, true)), [1, 2, 3, 4], 'step 1 to 2 counts, and the top step makes 4');
+  assert.deepEqual([0, 1, 2, 3].map(r => stepsAfter(r, false)), [0, 0, 1, 2]);
 });
