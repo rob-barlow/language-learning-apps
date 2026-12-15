@@ -145,6 +145,9 @@ export default function Roadmap({ blocks, frontier, plan, onPractise, onPractise
   const groupOpen = group => group.index === openGroup;
   const flip = group => setPickedGroup(group.index === openGroup ? null : group.index);
   if (!here) return null;
+  // The one line under the blocks covers what can be studied: the groups "View all" lists, without the greyed-out one
+  const listed = groupsShown(groups, frontier);
+  const listedBlocks = listed.filter(g => !g.locked).flatMap(g => g.blocks);
 
   const blockRow = block => (
     <BlockRow
@@ -168,7 +171,7 @@ export default function Roadmap({ blocks, frontier, plan, onPractise, onPractise
       {viewAll ? (
         <>
           <div className="fold"><span>All blocks, in groups of 100</span><button type="button" className="link" onClick={() => setViewAll(false)}>Show less</button></div>
-          {groupsShown(groups, frontier).map(group => (
+          {listed.map(group => (
             <Group
               key={group.index}
               group={group}
@@ -187,7 +190,7 @@ export default function Roadmap({ blocks, frontier, plan, onPractise, onPractise
           {windowBlocks(blocks, frontier).map(blockRow)}
           {/* the whole path in one line: its range and overall percentage, and the way to the groups */}
           <div className="fold">
-            <span>Blocks {range(blocks[0].from, blocks.at(-1).to)} · {overallPercent(blocks)}%</span>
+            <span>Blocks {range(listedBlocks[0].from, listedBlocks.at(-1).to)} · {overallPercent(listedBlocks)}%</span>
             <button type="button" className="link" onClick={() => setViewAll(true)}>View all</button>
           </div>
         </>
