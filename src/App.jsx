@@ -55,7 +55,11 @@ export default function App() {
   const groups = useMemo(() => buildGroups(blocks), [blocks]);
   // The plan for a sitting, over the whole path or, for a group of 100 from "View all", only that group's verbs and blocks.
   const planWithin = within => planSitting({ ...scopeTo(language.verbs, blocks, within), knowledge: knowledge.knowledge, today: utcToday() });
-  const plan = () => planWithin(route.within);
+  // A block of the path is a sitting too: exactly its verbs, each starting at the ladder step its level suggests, and the
+  // session ends when every one is right at the top step (step 4, typed English into the language).
+  const blockPlan = range => (blocks.find(b => b.from === range.from && b.to === range.to)?.verbs ?? [])
+    .map(m => ({ verb: m.verb, rung: startRung(m.shown), kind: 'block' }));
+  const plan = () => (route.range ? blockPlan(route.range) : planWithin(route.within));
   // the bar shown while practising: the block asked, the group of a group sitting, or the current block for a sitting;
   // none in free practice
   const shownBlock = route.range
@@ -63,13 +67,14 @@ export default function App() {
     : route.within ? groups.find(g => g.from === route.within.from && g.to === route.within.to)
     : route.next ? blocks[frontier] : null;
   // what "Practise next" would hold, shown on the path page
-  const nextPlan = useMemo(plan, [blocks]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (always the whole path's plan, not the page's own: the memo is not redone when a block or group page is left)
+  const nextPlan = useMemo(() => planWithin(null), [blocks]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Going to another page, block or sitting starts what is now being asked. A sitting is planned from the levels as
   // they are then, so a signed-in player waits for their history to arrive.
   useEffect(() => {
     if (route.page !== 'practice') return;
-    if (route.next) {
+    if (route.next || route.range) {
       if (knowledge.ready) quiz.startSitting(plan(), effective);
     } else {
       quiz.startOver(effective);
@@ -130,14 +135,9 @@ export default function App() {
                 Sitting: <b>{quiz.sitting.done}</b> of {quiz.sitting.total} verbs done
               </span>
             )}
-            {route.range && (
-              <span>
-                Practising <b>{route.range.from}–{route.range.to}</b>
-              </span>
-            )}
           </div>
-          {/* Progress while practising: the block being worked on, moving as the answers come in */}
-          {shownBlock && !quiz.sitting?.over && (
+          {/* Progress while practising: the block or group being worked on, moving as the answers come in (a block has its own bar below) */}
+          {shownBlock && !route.range && !quiz.sitting?.over && (
             <div className="quizbar">
               <span>Vocab <b>{shownBlock.from}–{shownBlock.to}</b></span>
               <span className="bar" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shownBlock.percent}>
@@ -146,10 +146,17 @@ export default function App() {
               <b>{shownBlock.percent}%</b>
             </div>
           )}
-          {route.next ? (
+          {/* a block's session: one segment per verb, filled once the verb is right at step 4 (the top step); the session ends when all are */}
+          {route.range && quiz.sitting && !quiz.sitting.over && quiz.sitting.total > 0 && (
+            <div className="segments" role="progressbar" aria-label="Verbs right at step 4" aria-valuemin={0} aria-valuemax={quiz.sitting.total} aria-valuenow={quiz.sitting.done}>
+              {Array.from({ length: quiz.sitting.total }, (_, i) => <i key={i} className={i < quiz.sitting.done ? 'on' : undefined} />)}
+            </div>
+          )}
+          {route.next || route.range ? (
             !knowledge.ready ? <p className="sub">Loading your progress…</p> : quiz.sitting?.over ? (
               <SittingDone
                 sitting={quiz.sitting}
+                block={route.range}
                 onAnother={() => quiz.startSitting(plan(), effective)}
                 onPath={() => route.go(PATH_HASH)}
               />
@@ -161,12 +168,11 @@ export default function App() {
             )
           ) : (
             <>
-              {/* a block of the path is always guided, so it has no settings to choose */}
-              {!route.range && <Settings settings={settings} onChange={changeSetting} />}
+              <Settings settings={settings} onChange={changeSetting} />
               <Stats streak={quiz.streak} points={points} saveFailed={saveFailed} />
               <FlashCard quiz={quiz} level={cardLevel} onClaim={knowledge.claim} />
               {/* the tables are for learning conjugation, so only in that mode */}
-              {settings.mode === 'conj' && !route.range && <RegularVerbs />}
+              {settings.mode === 'conj' && <RegularVerbs />}
             </>
           )}
         </>

@@ -1,17 +1,20 @@
-// What shows when a sitting is over (or there was nothing to practise): a line about it and the way on.
+// What shows when a sitting is over (or there was nothing to practise): a line about it and the way on. `block` is the
+// range of a block of the path when that is what was practised.
 
-export default function SittingDone({ sitting, onAnother, onPath }) {
+export default function SittingDone({ sitting, block = null, onAnother, onPath }) {
   const empty = sitting.total === 0;
   return (
     <div className="card">
-      <p className="prompt">{empty ? 'All caught up' : 'Sitting done'}</p>
+      <p className="prompt">{empty ? 'All caught up' : block ? `Vocab ${block.from}–${block.to} done` : 'Sitting done'}</p>
       <p className="sub">
         {empty
           ? 'Nothing is due for review and there are no new verbs left to start.'
-          : `You went through ${sitting.total} verb${sitting.total === 1 ? '' : 's'}. Your path has been updated.`}
+          : block
+            ? `Every verb of this block was answered right at step 4 (typing the answer from English). Your path has been updated.`
+            : `You went through ${sitting.total} verb${sitting.total === 1 ? '' : 's'}. Your path has been updated.`}
       </p>
       <div className="actions">
-        {!empty && <button type="button" onClick={onAnother}>Another sitting</button>}
+        {!empty && <button type="button" onClick={onAnother}>{block ? 'Practise again' : 'Another sitting'}</button>}
         <button type="button" className={empty ? undefined : 'ghost'} onClick={onPath}>Back to your path</button>
       </div>
     </div>
