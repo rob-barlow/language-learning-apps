@@ -42,6 +42,7 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
 .result.near{background:var(--nearbg);color:var(--near)}
 .result.bad{background:var(--badbg);color:var(--bad)}
 .result .big{font-weight:700;font-size:1.05rem}
+.result .also{margin-top:2px;font-size:.9rem;color:var(--mute)}
 .ex{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);color:var(--ink)}
 .ex .en{color:var(--mute);font-size:.92rem}
 table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.9rem}

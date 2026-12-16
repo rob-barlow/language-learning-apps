@@ -3,7 +3,7 @@
 
 import language from '@language';
 import { expectedText, feedbackFor } from '../lib/grade.js';
-import { dropPronoun } from '../lib/text.js';
+import { dropPronoun, verbLabel } from '../lib/text.js';
 
 // All six forms of the tense that was asked, as a table of person and form, with the row asked for shaded. The data
 // keeps the pronoun inside each form ("je sais"), so it is split off to give the person column ("je" | "sais");
@@ -12,7 +12,7 @@ function TenseTip({ card }) {
   const tense = language.tenses.find(t => t.key === card.tense);
   return (
     <div className="tense-tip" id="tenseTip">
-      <div className="tense-tip-title">{tense.label}: {card.v.verb}</div>
+      <div className="tense-tip-title">{tense.label}: {verbLabel(card.v)}</div>
       <table>
         <tbody>
           {card.v.conjugations[card.tense].map((form, person) => (
@@ -38,6 +38,8 @@ export default function Feedback({ card, grade }) {
     <div id="result" className={`result ${tone}`}>
       <div>{label}</div>
       <div className="big">{answerLine}</div>
+      {/* the reflexive or phrase form, kept off the question so it never gives the answer away */}
+      {card.mode === 'meaning' && v.also && <div className="also">{v.also}</div>}
 
       {/* A right (or nearly right) answer needs no help; a wrong one or "I don't know" is when the whole tense helps. */}
       {card.mode === 'conj' && (grade === 'bad' || grade === 'skip') && <TenseTip card={card} />}

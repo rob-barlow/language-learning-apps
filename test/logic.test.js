@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, stripAccents, meanings, dropPronoun } from '../src/lib/text.js';
+import { norm, stripAccents, meanings, answerMeanings, verbLabel, verbForms, dropPronoun } from '../src/lib/text.js';
 import fr from '../src/languages/fr/index.js';
 import es from '../src/languages/es/index.js';
 import { grade, expectedText, feedbackFor, isCorrect } from '../src/lib/grade.js';
@@ -172,4 +172,19 @@ test('describeCard', () => {
   assert.deepEqual(describeCard(conj, fr), {
     tag: 'Conjugate · présent', prompt: 'être', sub: ETRE.english + ' — nous',
   });
+});
+
+test('a verb with a label is shown and typed with it; the reflexive note is shown after, never as the question', () => {
+  const v = { verb: 'souvenir', label: 'se souvenir', english: 'to remember' };
+  assert.equal(verbLabel(v), 'se souvenir');
+  assert.deepEqual(verbForms(v), ['se souvenir', 'souvenir']);
+  assert.equal(verbLabel({ verb: 'aller' }), 'aller');
+  // the meaning in `also` counts as an answer; a bare form with no meaning adds nothing
+  const lever = { verb: 'lever', english: 'to raise, to lift', also: 'se lever: to get up' };
+  assert.deepEqual(answerMeanings(lever), ['raise', 'lift', 'get up']);
+  assert.deepEqual(answerMeanings({ verb: 'écrouler', english: 'to collapse', also: "s'écrouler" }), ['collapse']);
+});
+
+test('fr: no meaning shown as a question contains a French reflexive form', () => {
+  for (const v of fr.verbs) assert.ok(!/\bse \p{L}|\bs'\p{L}/u.test(v.english), `${v.verb}: ${v.english}`);
 });

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { CHOICE_COUNT, cardFromDeal, choiceOptions, makeCard, seededRandom } from '../src/lib/card.js';
 import { VERSUS, modeOf } from '../src/lib/versus.js';
 import { DEFAULT_SETTINGS } from '../src/lib/constants.js';
-import { meanings } from '../src/lib/text.js';
+import { answerMeanings, verbLabel } from '../src/lib/text.js';
 import fr from '../src/languages/fr/index.js';
 import it from '../src/languages/it/index.js';
 import es from '../src/languages/es/index.js';
@@ -34,15 +34,15 @@ for (const [code, language] of Object.entries({ fr, it, es })) {
         assert.equal(card.options.length, CHOICE_COUNT);
         assert.equal(new Set(card.options).size, CHOICE_COUNT, `${verb.verb}: ${card.options}`);
         // the right option is the answer the card would show, in the place answerIndex says
-        assert.equal(card.options[card.answerIndex], dir === 'fr-en' ? verb.english : verb.verb);
+        assert.equal(card.options[card.answerIndex], dir === 'fr-en' ? verb.english : verbLabel(verb));
         // and no other option is also a right answer
-        const mine = new Set(meanings(verb.english));
+        const mine = new Set(answerMeanings(verb));
         card.options.forEach((option, i) => {
           if (i === card.answerIndex) return;
-          const other = language.verbs.find(v => (dir === 'fr-en' ? v.english : v.verb) === option);
+          const other = language.verbs.find(v => (dir === 'fr-en' ? v.english : verbLabel(v)) === option);
           assert.ok(other, `${verb.verb}: option "${option}" is a verb of this language`);
           assert.notEqual(other.verb, verb.verb);
-          assert.ok(!meanings(other.english).some(m => mine.has(m)), `${verb.verb} / ${other.verb} share a meaning`);
+          assert.ok(!answerMeanings(other).some(m => mine.has(m)), `${verb.verb} / ${other.verb} share a meaning`);
         });
       }
     });

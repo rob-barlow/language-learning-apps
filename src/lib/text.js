@@ -15,10 +15,14 @@ export function stripAccents(s, keep = '') {
 
 // How a verb is shown: the infinitive, with its romanisation in brackets for a language written in another script
 // (Hindi: "करना (karnā)"). The other languages have no `roman` and show the infinitive alone.
-export const verbLabel = v => (v.roman ? `${v.verb} (${v.roman})` : v.verb);
+// A verb that only exists reflexively has a `label` ("se souvenir") to show; its `verb` stays "souvenir", because that
+// is the key for the answer history and the extra answers.
+export const verbLabel = v => (v.roman ? `${v.verb} (${v.roman})` : v.label ?? v.verb);
 
-// What a player may type for a verb when translating into the language: the infinitive, or its romanisation.
-export const verbForms = v => (v.roman ? [v.verb, v.roman] : [v.verb]);
+// What a player may type for a verb when translating into the language: the infinitive (with or without its
+// label, "se souvenir" or "souvenir"; "se moquer de" also as "se moquer"), or its romanisation.
+export const verbForms = v =>
+  v.roman ? [v.verb, v.roman] : v.label ? [...new Set([v.label, v.label.replace(/ de$/, ''), v.verb])] : [v.verb];
 
 // Lower-case, straighten apostrophes, collapse whitespace.
 export const norm = s =>
@@ -36,6 +40,11 @@ export const meanings = english =>
     .map(m => norm(m.replace(/\([^)]*\)/g, '').replace(/^[^:]*:/, '')).replace(/^to /, ''))
     .filter(Boolean)
     .filter((m, i, all) => all.indexOf(m) === i); // "sit down" once, not twice
+
+// Every English answer that counts for a verb: its `english`, plus the meaning in `also` when that has one
+// ("se lever: to get up" -> "get up"). `also` is only shown after answering, so the card never gives away the French.
+export const answerMeanings = v =>
+  [...meanings(v.english), ...(v.also?.includes(':') ? meanings(v.also) : [])].filter((m, i, all) => all.indexOf(m) === i);
 
 // Are these two strings at most one edit apart? An edit is a letter added, a letter left out, one letter changed, or two
 // neighbouring letters swapped ("beleive" is one edit from "believe"). Equal strings are zero edits, so true.

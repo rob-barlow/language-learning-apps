@@ -10,7 +10,7 @@
 //                 `answerIndex`). Cards typed as usual have no `format`.
 
 import { shuffle } from './deck.js';
-import { meanings, verbLabel } from './text.js';
+import { answerMeanings, verbLabel } from './text.js';
 
 const randomItem = items => items[Math.floor(Math.random() * items.length)];
 
@@ -38,8 +38,8 @@ export function seededRandom(seed) {
 // answer ("to start" and "to begin" must not both be offered), so exactly one option is right.
 export function choiceOptions(verb, dir, language, settings, random = Math.random) {
   const text = v => (dir === 'fr-en' ? v.english : verbLabel(v));
-  const mine = new Set(meanings(verb.english));
-  const clash = v => v.verb === verb.verb || text(v) === text(verb) || meanings(v.english).some(m => mine.has(m));
+  const mine = new Set(answerMeanings(verb));
+  const clash = v => v.verb === verb.verb || text(v) === text(verb) || answerMeanings(v).some(m => mine.has(m));
 
   const top = Math.max(100, ...(settings.bands ?? []), settings.custom?.to ?? 0);
   const near = language.verbs.filter(v => v.rank <= top && !clash(v));

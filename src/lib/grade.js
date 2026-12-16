@@ -1,6 +1,6 @@
 // Marking an answer.
 
-import { norm, meanings, dropPronoun, verbForms, verbLabel, withinOneEdit } from './text.js';
+import { norm, answerMeanings, dropPronoun, verbForms, verbLabel, withinOneEdit } from './text.js';
 
 // The key under which a card's extra accepted answers are listed in a language's extra-answers.js:
 // "aller|meaning|fr-en" for a meaning card, "être|conj|present|2" (tense key, person index) for a conjugation card.
@@ -38,7 +38,7 @@ function gradeTypo(input, card, language) {
   if (!typed || realAnswers(language, card.dir).has(typed)) return 'bad';
 
   const extras = (language.extraAnswers?.[extraKey(card)] ?? []).map(clean);
-  const accepted = [...(intoEnglish ? meanings(card.v.english) : verbForms(card.v).map(norm)), ...extras];
+  const accepted = [...(intoEnglish ? answerMeanings(card.v) : verbForms(card.v).map(norm)), ...extras];
   const close = accepted.some(answer => answer.length >= TYPO_MIN_LENGTH && withinOneEdit(typed, language.strip(answer)));
   return close ? 'typo' : 'bad';
 }
@@ -49,7 +49,7 @@ const answerSets = new WeakMap();
 function realAnswers(language, dir) {
   if (!answerSets.has(language)) answerSets.set(language, {});
   const sets = answerSets.get(language);
-  sets[dir] ??= new Set(language.verbs.flatMap(v => (dir === 'fr-en' ? meanings(v.english) : verbForms(v).map(norm))).map(language.strip));
+  sets[dir] ??= new Set(language.verbs.flatMap(v => (dir === 'fr-en' ? answerMeanings(v) : verbForms(v).map(norm))).map(language.strip));
   return sets[dir];
 }
 
@@ -92,7 +92,7 @@ function gradeAgainstData(input, card, language) {
   }
 
   if (card.dir === 'fr-en') {
-    const accepted = meanings(card.v.english);
+    const accepted = answerMeanings(card.v);
     const typed = answer.replace(/^to /, '');
     if (accepted.includes(typed)) return 'ok';
     if (accepted.map(strip).includes(strip(typed))) return 'near';
