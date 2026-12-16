@@ -42,6 +42,16 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   first, more to come), as the path page lists groups. Before building, walk every screen, say what each one is for, and
   decide the menu (Home, Practice, Games, ...) in a short spec; this also settles K22 (the Home page's name) and the
   phone-UI and "1v1 as its own page" items. Do it in small steps, one page at a time, checking all sites.
+  Chosen with the owner (previews tried): three tabs, **Learn, Games, Scoreboard**, under the title; on a phone the same
+  bar sits at the bottom (CSS only). Steps: (1) BUILT: the tabs, `#/games`, the header's 1v1 and Scoreboard buttons gone,
+  "Home" renamed "Learn" (this settles K22); (2) the Games page properly (cards for each game); (3) the Scoreboard as a
+  page (`#/scoreboard`) instead of a popup; (4) the bottom bar on a phone, with icons; (5) simplify Learn (Free practice
+  becomes a link) and the practice screen; 1v1 as a page is a separate item above.
+- Graphs for fun progression viewing. [M, needs a short design first] Show how you are doing over time: for example verbs
+  known per day or week, answers and accuracy per day, points, streaks, and how the levels (New to Mastered) fill up.
+  The history digest from K4 (one row per verb, tier and UTC day) already has the data, so no new API is needed to start.
+  Open: where it lives (a page under Learn, or the menu), which two or three graphs first, and a small chart approach with
+  no heavy library (plain SVG), checked on a phone and in dark mode. Fits with K11 and K12.
 - Make the site look less sterile: colours. [M. Do it once through the CSS variables, check all three sites.]
 - Best streak saved to the account, so it carries across visits and devices. [S-M. The score line now shows this visit's best streak (not saved). Saving needs a field on the user's record in the API, a migration, and the API raising it when a longer streak is reported or worked out from the answers log (decision 0002); the server should decide it, as it does points. Fits with the progress-tracking item.]
 - Conjugation practice as its own page (like the path and free practice), instead of a mode inside the Settings. [M. It never feeds the knowledge levels (meaning questions only), so a page of its own with its own settings (tenses, the regular-verb tables) would stop "Mode" and the Guided box needing special cases in the Settings.]
