@@ -340,3 +340,52 @@ button.group:hover{border-color:var(--accent)}
 .game{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .game b{display:block;margin-bottom:4px}
 .game .chev{font-size:1.4rem;color:var(--mute)}
+/* the Progress page: tiles, then charts in cards. One blue, darker for more; the levels are one ordered scale */
+.progress h2{margin:0 0 10px}
+.ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+@media (max-width:560px){.ptiles{grid-template-columns:1fr 1fr}}
+.ptile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ptile .pv{font-size:1.7rem;font-weight:700;line-height:1.15}
+.ptile .pl{font-size:.75rem;color:var(--mute)}
+.ptile .pn{font-size:.75rem;color:var(--ok)}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+/* the Progress page may use the width the top bar has (the other pages stay in the narrow column) */
+@media (min-width:800px){main.wide{max-width:1000px}.pgrid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.pgrid2 .pcard{margin-bottom:0}}
+.pcard h3{margin:0;font-size:.95rem}
+.pcard .sub{margin:2px 0 8px}
+.pcard svg{display:block;width:100%;height:auto}
+.pcard svg.pcal{max-width:320px;margin:0 auto}
+.pmonth{display:flex;align-items:center;justify-content:space-between;max-width:320px;margin:0 auto 6px}
+.pmonth button{width:34px;height:30px;padding:0;font-size:1.2rem;line-height:1}
+.pcard svg text.pdaynum{fill:var(--ink);font-size:11px;pointer-events:none}
+.pcell.future{fill:none;stroke:var(--line)}
+.pcard svg text.pdaynum.hi{fill:#fff}
+@media (prefers-color-scheme:dark){.pcard svg text.pdaynum.hi{fill:#10131f}}
+.pcard svg text{fill:var(--mute);font-size:11px;font-family:inherit}
+.pcard svg text.plabel{fill:var(--ink);font-weight:600}
+.pgrid{stroke:var(--line)}
+.pcross{stroke:var(--mute);stroke-dasharray:3 3}
+.pline{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.pline.soft{stroke:color-mix(in srgb,var(--accent) 40%,var(--card))}
+.pdot{fill:var(--accent);stroke:var(--card);stroke-width:2}
+.pdot.soft{fill:color-mix(in srgb,var(--accent) 40%,var(--card))}
+.pbar{fill:color-mix(in srgb,var(--accent) 40%,var(--card))}
+.pbar.now{fill:var(--accent)}
+.plegend{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.78rem;color:var(--mute)}
+.plegend span{display:flex;align-items:center;gap:4px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--accent)}
+.sw.soft{background:color-mix(in srgb,var(--accent) 40%,var(--card))}
+/* the levels, New (grey) to Mastered (darkest) */
+.lv0,.c0{background:var(--line);fill:var(--line)}
+.lv1,.c1{background:color-mix(in srgb,var(--accent) 22%,var(--card));fill:color-mix(in srgb,var(--accent) 22%,var(--card))}
+.lv2,.c2{background:color-mix(in srgb,var(--accent) 40%,var(--card));fill:color-mix(in srgb,var(--accent) 40%,var(--card))}
+.lv3,.c3{background:color-mix(in srgb,var(--accent) 65%,var(--card));fill:color-mix(in srgb,var(--accent) 65%,var(--card))}
+.lv4,.c4{background:var(--accent);fill:var(--accent)}
+.lv5{background:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+.plevels{display:flex;gap:2px;height:22px}
+.plevels .lv{display:block;min-width:3px;border-radius:3px}
+.plevtable{width:100%;border-collapse:collapse;margin-top:10px;font-size:.85rem}
+.plevtable td{padding:4px 0;border-bottom:1px solid var(--line)}
+.plevtable td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.plevtable .sw{margin-right:8px}
+.ptip{position:fixed;z-index:20;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.78rem;box-shadow:0 3px 10px #0003}

@@ -7,6 +7,7 @@ import FlashCard from './components/FlashCard.jsx';
 import Header from './components/Header.jsx';
 import RegularVerbs from './components/RegularVerbs.jsx';
 import GamesPage from './components/GamesPage.jsx';
+import ProgressPage from './components/Progress/ProgressPage.jsx';
 import Scoreboard from './components/Scoreboard.jsx';
 import Settings from './components/Settings.jsx';
 import Stats from './components/Stats.jsx';
@@ -136,7 +137,7 @@ export default function App() {
     <>
       {/* the top bar spans the window, so it sits outside the page column */}
       <Header auth={auth} page={route.page} />
-      <main>
+      <main className={route.page === 'progress' ? 'wide' : undefined}>
       {versus.open && <Versus auth={auth} code={versus.code} onCode={startMatch} onClose={closeVersus} />}
       {route.page === 'path' ? (
         <PathPage
@@ -148,6 +149,8 @@ export default function App() {
           onOpenGroup={group => route.go(groupHash(group))}
           dueIn={dueOf}
         />
+      ) : route.page === 'progress' ? (
+        <ProgressPage history={knowledge.history} knowledge={knowledge.knowledge} ready={knowledge.ready} />
       ) : route.page === 'scoreboard' ? (
         <Scoreboard user={auth.user} initialLang={language.code} />
       ) : route.page === 'games' ? (

@@ -60,7 +60,10 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   `#/games` with the 1v1 race, "Home" renamed "Learn" (settles K22); (2) BUILT: the Scoreboard as a page
   (`#/scoreboard`), not a popup; (3) simplify Learn (Free practice is already in the menu, so drop its box) and the
   practice screen; (4) later, maybe: more games on the Games page, and 1v1 as a page (a separate item above).
-- Graphs for fun progression viewing, on a new **Progress** page in the menu. [M] Previews tried and chosen by the owner:
+- Graphs for fun progression viewing, on a new **Progress** page in the menu. BUILT (`#/progress`, `components/Progress/`,
+  `lib/progress.js`): the tiles, both weekly charts, the level bar and the calendar. The history only says which verbs were
+  practised each day, so the tiles and calendar count verbs, not answers. Still to do: a table view of the weekly charts
+  for screen readers, and a check on a long real history (speed). Original wording: [M] Previews tried and chosen by the owner:
   (E) a row of headline tiles: verbs known, verbs Familiar or better (each with "+N this week"), the current and best
   streak, and answers this week (not the percentage right, which the owner does not want); (A) a two-line chart of
   verbs Familiar-or-better and Known-or-better by week; (B) columns of new Known verbs per week, this week highlighted;

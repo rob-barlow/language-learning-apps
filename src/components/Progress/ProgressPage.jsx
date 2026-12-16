@@ -1,0 +1,85 @@
+// Progress: how the learning is going over time, from the answer history. Headline figures first, then how many verbs
+// are Familiar or Known week by week, new Known verbs per week, where all the verbs are now, and a practice calendar.
+// The history only says which verbs were practised each day, so the figures are verbs, not answer counts (lib/progress.js).
+
+import { useMemo } from 'react';
+import language from '@language';
+import { levelCounts, levelTimeline, streaks, verbsPractisedThisWeek } from '../../lib/progress.js';
+import { utcToday } from '../../lib/knowledge.js';
+import { FAMILIAR, KNOWN } from '../../lib/knowledgeSettings.js';
+import { Calendar, GainedChart, LevelBar, TimelineChart } from './Charts.jsx';
+
+function Tile({ value, label, note }) {
+  return (
+    <div className="ptile">
+      <div className="pv">{value}</div>
+      <div className="pl">{label}</div>
+      {note && <div className="pn">{note}</div>}
+    </div>
+  );
+}
+
+export default function ProgressPage({ history, knowledge, ready }) {
+  const today = utcToday();
+  const data = useMemo(() => {
+    const timeline = levelTimeline(history.digest, history.claims, today);
+    const shown = [...knowledge.values()].map(k => k.shown);
+    return {
+      timeline,
+      known: shown.filter(s => s >= KNOWN).length,
+      familiar: shown.filter(s => s >= FAMILIAR).length,
+      streak: streaks(history.digest, today),
+      practised: verbsPractisedThisWeek(history.digest, today),
+      counts: levelCounts(language.verbs, knowledge),
+    };
+  }, [history, knowledge, today]);
+
+  if (!ready) return <p className="sub">Loading your progress…</p>;
+  if (!data.timeline.length) {
+    return (
+      <section className="panel">
+        <h2>Progress</h2>
+        <p className="sub">Answer a few questions and your progress will show up here.</p>
+      </section>
+    );
+  }
+  // the change over the last 7 days (the timeline has a point for a week ago)
+  const weekAgo = data.timeline.at(-8);
+  const knownThisWeek = data.timeline.at(-1).known - weekAgo.known;
+  const familiarThisWeek = data.timeline.at(-1).familiar - weekAgo.familiar;
+  const plus = n => (n > 0 ? `+${n} this week` : n < 0 ? `${n} this week` : 'no change this week');
+  return (
+    <section className="progress">
+      <h2>Progress</h2>
+      <div className="ptiles">
+        <Tile value={data.known} label="Verbs known" note={plus(knownThisWeek)} />
+        <Tile value={data.familiar} label="Familiar or better" note={plus(familiarThisWeek)} />
+        <Tile value={data.streak.current === 1 ? '1 day' : `${data.streak.current} days`} label="Current streak" note={`best ${data.streak.best}`} />
+        <Tile value={data.practised} label="Verbs practised" note="in the last 7 days" />
+      </div>
+
+      {/* two by two on a wide screen, one under another on a narrow one */}
+      <div className="pgrid2">
+      <div className="pcard">
+        <h3>Verbs known over time</h3>
+        <p className="sub">Day by day, the last 12 weeks. A verb can slip back if it is not practised for a long time.</p>
+        <TimelineChart points={data.timeline} />
+      </div>
+      <div className="pcard">
+        <h3>New known verbs each day</h3>
+        <p className="sub">Verbs that reached Known on each day. The last 7 days are darker.</p>
+        <GainedChart points={data.timeline} />
+      </div>
+      <div className="pcard">
+        <h3>Where all {language.verbs.length.toLocaleString('en-GB')} verbs are now</h3>
+        <LevelBar counts={data.counts} />
+      </div>
+      <div className="pcard">
+        <h3>Practice calendar</h3>
+        <p className="sub">A square for each day, darker when you practised more verbs.</p>
+        <Calendar digest={history.digest} today={today} />
+      </div>
+      </div>
+    </section>
+  );
+}

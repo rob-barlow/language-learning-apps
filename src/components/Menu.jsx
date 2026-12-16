@@ -1,4 +1,4 @@
-// The places of the site (Learn, Games, Scoreboard, Free practice) and the sign-in. On a narrow screen they are behind
+// The places of the site (Learn, Progress, Games, Scoreboard, Free practice) and the sign-in. On a narrow screen they are behind
 // the menu button at the top right and close when you pick something, press Escape or tap elsewhere; on a wide screen
 // the button is hidden and the same list runs along the top bar, as plain links (see style.css).
 // Games and the Scoreboard need the API, so a site without one leaves them out.
@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AuthStatus from './AuthStatus.jsx';
 import { API_URL } from '../lib/api.js';
-import { PATH_HASH, GAMES_HASH, SCOREBOARD_HASH, practiceHash } from '../lib/route.js';
+import { PATH_HASH, GAMES_HASH, PROGRESS_HASH, SCOREBOARD_HASH, practiceHash } from '../lib/route.js';
 
 export default function Menu({ auth, page }) {
   const [open, setOpen] = useState(false);
@@ -32,6 +32,7 @@ export default function Menu({ auth, page }) {
       </button>
       <div className={open ? 'menu open' : 'menu'} role="menu">
         {item(PATH_HASH, 'Learn', page === 'path' || page === 'group')}
+        {item(PROGRESS_HASH, 'Progress', page === 'progress')}
         {API_URL && item(GAMES_HASH, 'Games', page === 'games')}
         {API_URL && item(SCOREBOARD_HASH, 'Scoreboard', page === 'scoreboard')}
         {item(practiceHash(null), 'Free practice', window.location.hash === practiceHash(null))}

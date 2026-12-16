@@ -2,6 +2,7 @@
 //   #/ (or nothing)       Learn (the home page): the roadmap
 //   #/games               Games: the list of games (1v1 race first)
 //   #/scoreboard          the Scoreboard
+//   #/progress            Progress: figures and charts from the answer history (components/Progress/)
 //   #/practice            free practice: the settings and the card
 //   #/practice/31-40      practise exactly those ranks (a block of the roadmap)
 //   #/practice/next       "Practise next": a planned sitting (see lib/sitting.js)
@@ -15,9 +16,11 @@
 export const PATH_HASH = '#/';
 export const GAMES_HASH = '#/games';
 export const SCOREBOARD_HASH = '#/scoreboard';
+export const PROGRESS_HASH = '#/progress';
 
 export function parseHash(hash) {
   if (hash === GAMES_HASH) return { page: 'games', range: null, next: false, within: null };
+  if (hash === PROGRESS_HASH) return { page: 'progress', range: null, next: false, within: null };
   if (hash === SCOREBOARD_HASH) return { page: 'scoreboard', range: null, next: false, within: null };
   const group = /^#\/group\/(\d+)-(\d+)$/.exec(hash || '');
   if (group && Number(group[1]) >= 1 && Number(group[1]) <= Number(group[2])) {
