@@ -42,11 +42,11 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   first, more to come), as the path page lists groups. Before building, walk every screen, say what each one is for, and
   decide the menu (Home, Practice, Games, ...) in a short spec; this also settles K22 (the Home page's name) and the
   phone-UI and "1v1 as its own page" items. Do it in small steps, one page at a time, checking all sites.
-  Chosen with the owner (previews tried): three tabs, **Learn, Games, Scoreboard**, under the title; on a phone the same
-  bar sits at the bottom (CSS only). Steps: (1) BUILT: the tabs, `#/games`, the header's 1v1 and Scoreboard buttons gone,
-  "Home" renamed "Learn" (this settles K22); (2) the Games page properly (cards for each game); (3) the Scoreboard as a
-  page (`#/scoreboard`) instead of a popup; (4) the bottom bar on a phone, with icons; (5) simplify Learn (Free practice
-  becomes a link) and the practice screen; 1v1 as a page is a separate item above.
+  Chosen with the owner (previews tried): one menu, **Learn, Games, Scoreboard, Free practice, Sign in**. On a wide screen
+  it is a top bar across the window; on a narrow one a menu button (burger) with a dropdown. Steps: (1) BUILT: the menu,
+  `#/games` with the 1v1 race, "Home" renamed "Learn" (settles K22); (2) BUILT: the Scoreboard as a page
+  (`#/scoreboard`), not a popup; (3) simplify Learn (Free practice is already in the menu, so drop its box) and the
+  practice screen; (4) later, maybe: more games on the Games page, and 1v1 as a page (a separate item above).
 - Graphs for fun progression viewing. [M, needs a short design first] Show how you are doing over time: for example verbs
   known per day or week, answers and accuracy per day, points, streaks, and how the levels (New to Mastered) fill up.
   The history digest from K4 (one row per verb, tier and UTC day) already has the data, so no new API is needed to start.
