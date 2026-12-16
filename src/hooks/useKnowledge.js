@@ -96,15 +96,20 @@ export function useKnowledge(user) {
   }
   const clearLocal = () => setLocal(EMPTY);
 
-  const knowledge = useMemo(() => {
-    const today = utcToday();
-    if (!useAccount) return knowledgeByVerb(toDigest(local.rows), local.claims, today);
-    if (!account) return new Map();
-    return knowledgeByVerb(mergeDigests(account.digest, toDigest(rowsFromEvents(events))), account.claims, today);
+  // The history the levels are worked out from (also what the Progress page draws): { digest, claims }
+  const history = useMemo(() => {
+    if (!useAccount) return { digest: toDigest(local.rows), claims: local.claims };
+    if (!account) return { digest: [], claims: [] };
+    return { digest: mergeDigests(account.digest, toDigest(rowsFromEvents(events))), claims: account.claims };
   }, [useAccount, local, account, events]);
+
+  const knowledge = useMemo(() => {
+    if (useAccount && !account) return new Map();
+    return knowledgeByVerb(history.digest, history.claims, utcToday());
+  }, [useAccount, account, history]);
 
   const claimed = useAccount ? account?.claims : local.claims;
   // Signed in, the levels are not known until the account's history has arrived.
   const ready = !useAccount || account !== null;
-  return { knowledge, ready, claims: claimed ?? [], noteAnswer, refresh, claim, offer, upload, clearLocal };
+  return { knowledge, history, ready, claims: claimed ?? [], noteAnswer, refresh, claim, offer, upload, clearLocal };
 }
