@@ -34,9 +34,15 @@ export function seededRandom(seed) {
 // Math.random, or a seeded one to repeat the same options).
 // -> { options: [string], answerIndex }. Going language -> English the options are English meanings (as the verb's
 // `english` is written, with its hints such as "(permanent)"); English -> language they are the infinitives.
-// The wrong ones are other verbs from the ranks being practised, never one that shares a meaning with the right
-// answer ("to start" and "to begin" must not both be offered), so exactly one option is right.
-export function choiceOptions(verb, dir, language, settings, random = Math.random) {
+// The wrong ones are never a verb that shares a meaning with the right answer ("to start" and "to begin" must not
+// both be offered), so exactly one option is right. Where they come from:
+//   extra.session  the verbs being practised right now (an array, or a function that gives one, so it is only worked out
+//                  for a multiple choice card). The wrong options are drawn from these, so a player cannot learn "the odd
+//                  one out" of a fixed set of options; only when the session has too few other verbs are the rest taken
+//                  from the ranks of the selection, as before. A 1v1 race gives none: its options are dealt by seed.
+//   extra.avoid    the wrong options this verb was asked with last time: verbs not among them are drawn first, so the
+//                  options change from one asking to the next as far as the session allows.
+export function choiceOptions(verb, dir, language, settings, random = Math.random, extra = {}) {
   const text = v => (dir === 'fr-en' ? v.english : verbLabel(v));
   const mine = new Set(answerMeanings(verb));
   const clash = v => v.verb === verb.verb || text(v) === text(verb) || answerMeanings(v).some(m => mine.has(m));
@@ -44,19 +50,29 @@ export function choiceOptions(verb, dir, language, settings, random = Math.rando
   const top = Math.max(100, ...(settings.bands ?? []), settings.custom?.to ?? 0);
   const near = language.verbs.filter(v => v.rank <= top && !clash(v));
   const pool = near.length >= CHOICE_COUNT - 1 ? near : language.verbs.filter(v => !clash(v)); // a tiny selection: look further
+
   const wrong = [];
-  for (const v of shuffle([...pool], random)) {
-    if (wrong.length === CHOICE_COUNT - 1) break;
-    if (!wrong.some(w => text(w) === text(v))) wrong.push(v);
+  const take = candidates => {
+    for (const v of candidates) {
+      if (wrong.length === CHOICE_COUNT - 1) break;
+      if (!wrong.some(w => text(w) === text(v))) wrong.push(v);
+    }
+  };
+  const session = typeof extra.session === 'function' ? extra.session() : extra.session;
+  if (session) {
+    const avoid = new Set(extra.avoid ?? []);
+    const fresh = shuffle(session.filter(v => !clash(v)), random);
+    take([...fresh.filter(v => !avoid.has(text(v))), ...fresh.filter(v => avoid.has(text(v)))]);
   }
+  take(shuffle([...pool], random)); // too few in the session: top up from the selection's ranks
   const options = shuffle([verb, ...wrong], random);
   return { options: options.map(text), answerIndex: options.indexOf(verb) };
 }
 
-export function makeCard(verb, settings, id, language) {
+export function makeCard(verb, settings, id, language, extra = {}) {
   const card = { id, v: verb, mode: settings.mode, dir: settings.dir };
   if (settings.mode === 'meaning' && settings.format === 'choice') {
-    Object.assign(card, { format: 'choice' }, choiceOptions(verb, settings.dir, language, settings));
+    Object.assign(card, { format: 'choice' }, choiceOptions(verb, settings.dir, language, settings, Math.random, extra));
   }
   if (settings.mode === 'conj') {
     // Some verbs have gaps (empty strings) for forms that don't exist; only ask about real ones.

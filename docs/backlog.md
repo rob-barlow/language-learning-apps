@@ -13,6 +13,19 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 ## To do
 
 ### Quiz and word lists
+- **Multiple choice: the wrong options come from the other verbs in the session, and keep changing.** BUILT: a sitting
+  (a block, a group, "Practise next", a vocab test) draws the three wrong options from its own other verbs, and a verb is
+  not offered with the options it had last time when the session allows; with too few other verbs the rest come from the
+  ranks as before. Free practice draws from the verbs of the selection; the 1v1 race is unchanged (options dealt by seed).
+  Original wording: [M, the owner's next item] Today `choiceOptions` (`src/lib/card.js`) draws the three wrong options at random from the top N ranks of
+  the selection, so a player can start to recognise the set of options ("the one that is not the others") and answer by
+  shape instead of learning the word. Change it so that, in a practice session or a block, the wrong options are the
+  *other verbs of that session* (the ones being asked now), and they are different each time the same verb comes up, so
+  no fixed set of four builds up. Still never offer a verb that shares a meaning with the right answer (the existing
+  `clash` check), and fall back to nearby ranks when the session has too few other verbs (a block of 10 has 9, a
+  one-verb range has none). Open: what a free-practice session is (the selection's whole pool, as now?), whether a
+  verb already answered in the session stays eligible as a wrong option, and the seeded draw that the 1v1 race uses to
+  deal both players the same options. Needs tests (options come from the session, change between asks, never clash).
 - Top 1000 nouns, other word types and modes. [XL. New data pipeline per type and language, new card kinds, new
   scoring keys, new API validation. Do verbs-only languages first; spec it before starting.]
 
@@ -47,11 +60,15 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   `#/games` with the 1v1 race, "Home" renamed "Learn" (settles K22); (2) BUILT: the Scoreboard as a page
   (`#/scoreboard`), not a popup; (3) simplify Learn (Free practice is already in the menu, so drop its box) and the
   practice screen; (4) later, maybe: more games on the Games page, and 1v1 as a page (a separate item above).
-- Graphs for fun progression viewing. [M, needs a short design first] Show how you are doing over time: for example verbs
-  known per day or week, answers and accuracy per day, points, streaks, and how the levels (New to Mastered) fill up.
-  The history digest from K4 (one row per verb, tier and UTC day) already has the data, so no new API is needed to start.
-  Open: where it lives (a page under Learn, or the menu), which two or three graphs first, and a small chart approach with
-  no heavy library (plain SVG), checked on a phone and in dark mode. Fits with K11 and K12.
+- Graphs for fun progression viewing, on a new **Progress** page in the menu. [M] Previews tried and chosen by the owner:
+  (E) a row of headline tiles: verbs known, verbs Familiar or better (each with "+N this week"), the current and best
+  streak, and answers this week (not the percentage right, which the owner does not want); (A) a two-line chart of
+  verbs Familiar-or-better and Known-or-better by week; (B) columns of new Known verbs per week, this week highlighted;
+  (C) one bar of all 1,000 verbs by level with the counts; (D) a practice calendar, a square per day shaded by answers.
+  The history digest from K4 (one row per verb, tier and UTC day) already has the data, so no API change is needed. A and
+  B need the levels as they were at the end of each past week, by replaying the digest up to that date (the level code
+  takes `today` as an argument); check the speed on a long history. Plain SVG, no chart library, one blue ramp, light and
+  dark mode, a table view for screen readers, checked on a phone. Fits with K11 and K12.
 - Make the site look less sterile: colours. [M. Do it once through the CSS variables, check all three sites.]
 - Best streak saved to the account, so it carries across visits and devices. [S-M. The score line now shows this visit's best streak (not saved). Saving needs a field on the user's record in the API, a migration, and the API raising it when a longer streak is reported or worked out from the answers log (decision 0002); the server should decide it, as it does points. Fits with the progress-tracking item.]
 - Conjugation practice as its own page (like the path and free practice), instead of a mode inside the Settings. [M. It never feeds the knowledge levels (meaning questions only), so a page of its own with its own settings (tenses, the regular-verb tables) would stop "Mode" and the Guided box needing special cases in the Settings.]

@@ -22,7 +22,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import language from '@language';
 import { makeCard } from '../lib/card.js';
-import { drawFromDeck } from '../lib/deck.js';
+import { drawFromDeck, inPool } from '../lib/deck.js';
 import { grade, isCorrect } from '../lib/grade.js';
 import { LADDER, afterAnswer, nextRung, stepsAfter } from '../lib/sitting.js';
 
@@ -42,6 +42,18 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
   const sitting = useRef(null); // a planned sitting: { queue, total, finished, settings, last }
   const current = useRef(null); // the sitting's item being asked
   const rungs = useRef(new Map()); // guided deck: each verb's step on the ladder
+  const shown = useRef(new Map()); // verb -> the wrong options its last multiple choice card had (see choiceOptions)
+
+  // A card for `verb`. A multiple choice card's wrong options come from the verbs in play: a sitting's own, or in free
+  // practice the verbs of the selection; and they differ from the verb's last asking where they can.
+  const make = (verb, s, id, sessionVerbs) => {
+    const card = makeCard(verb, s, id, language, {
+      session: sessionVerbs ?? (() => language.verbs.filter(v => inPool(v, { ...s, hideKnown: false }, () => false, language.tiers))),
+      avoid: shown.current.get(verb.verb),
+    });
+    if (card.format === 'choice') shown.current.set(verb.verb, card.options.filter((_, i) => i !== card.answerIndex));
+    return card;
+  };
 
   const [card, setCard] = useState(null);
   const [outcome, setOutcome] = useState(null);
@@ -73,7 +85,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       }
       lastVerb.current = item.verb.verb;
       cardCount.current += 1;
-      setCard({ ...makeCard(item.verb, rungSettings(s.settings, item.rung), cardCount.current, language), rung: item.rung });
+      setCard({ ...make(item.verb, rungSettings(s.settings, item.rung), cardCount.current, s.verbs), rung: item.rung });
       return;
     }
     const verb = drawFromDeck(deck.current, language.verbs, forSettings, isKnown, lastVerb.current, language.tiers);
@@ -87,9 +99,9 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
     cardCount.current += 1;
     if (forSettings.guided) {
       const rung = rungs.current.get(verb.verb) ?? startRungOf(verb.verb);
-      setCard({ ...makeCard(verb, rungSettings(forSettings, rung), cardCount.current, language), rung });
+      setCard({ ...make(verb, rungSettings(forSettings, rung), cardCount.current), rung });
     } else {
-      setCard(makeCard(verb, forSettings, cardCount.current, language));
+      setCard(make(verb, forSettings, cardCount.current));
     }
   }
 
@@ -99,6 +111,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
     setSittingState(null);
     rungs.current = new Map();
     deck.current = [];
+    shown.current = new Map();
     nextCard(forSettings);
   }
 
@@ -111,6 +124,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       total: items.length,
       finished: 0,
       order: items.map(i => i.verb.verb),
+      verbs: items.map(i => i.verb), // the verbs of this sitting: where multiple choice draws its wrong options
       steps: new Map(items.map(i => [i.verb.verb, i.rung])), // each verb's progress, see stepsAfter
       // the wrong options of a multiple choice card come from the ranks in play
       settings: { ...forSettings, mode: 'meaning', bands: [], custom: { from: 1, to: maxRank } },
@@ -118,6 +132,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
     };
     deck.current = [];
     rungs.current = new Map();
+    shown.current = new Map();
     setSittingState(viewOf(sitting.current));
     nextCard();
   }
@@ -130,6 +145,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       queue: items.map(i => ({ verb: i.verb, rung: i.rung, attempts: 0 })),
       total: items.length,
       finished: 0,
+      verbs: items.map(i => i.verb),
       settings: { ...forSettings, mode: 'meaning', bands: [], custom: { from: 1, to: maxRank } },
       last: null,
       test: true,
@@ -137,6 +153,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
     };
     deck.current = [];
     rungs.current = new Map();
+    shown.current = new Map();
     setSittingState({ done: 0, total: items.length, over: false, results: [] });
     nextCard();
   }
