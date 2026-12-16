@@ -42,7 +42,7 @@ export default function FlashCard({ quiz, level, onClaim }) {
     : { tag: '', prompt: 'Nothing here yet', sub: 'No verbs in this selection. Pick more verbs, or untick "Hide verbs I know".' };
 
   return (
-    <div className="card">
+    <div className="card qcard">
       {/* A guided card says which step of the ladder it is: 1 is the easiest, multiple choice */}
       <div className="tag" id="tag">{text.tag}{card?.rung !== undefined && ` · step ${card.rung + 1} of ${LADDER.length}`}</div>
       <p className="prompt" id="prompt">{text.prompt}</p>
