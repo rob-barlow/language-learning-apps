@@ -31,7 +31,6 @@ import { useUser } from './hooks/useUser.js';
 
 export default function App() {
   const auth = useUser();
-  const [scoreboardOpen, setScoreboardOpen] = useState(false);
   // The 1v1 dialog. A link with ?match=CODE opens it straight away, in that match.
   const [versus, setVersus] = useState(() => {
     const code = codeFromSearch(window.location.search);
@@ -136,9 +135,8 @@ export default function App() {
   return (
     <>
       {/* the top bar spans the window, so it sits outside the page column */}
-      <Header auth={auth} page={route.page} onScoreboard={() => setScoreboardOpen(true)} />
+      <Header auth={auth} page={route.page} />
       <main>
-      {scoreboardOpen && <Scoreboard user={auth.user} initialLang={language.code} onClose={() => setScoreboardOpen(false)} />}
       {versus.open && <Versus auth={auth} code={versus.code} onCode={startMatch} onClose={closeVersus} />}
       {route.page === 'path' ? (
         <PathPage
@@ -151,6 +149,8 @@ export default function App() {
           dueIn={dueOf}
           onFreePractice={() => route.go(practiceHash(null))}
         />
+      ) : route.page === 'scoreboard' ? (
+        <Scoreboard user={auth.user} initialLang={language.code} />
       ) : route.page === 'games' ? (
         <GamesPage onOpenVersus={() => setVersus({ open: true, code: null })} />
       ) : route.page === 'group' ? (

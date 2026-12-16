@@ -6,9 +6,9 @@
 import { useEffect, useRef, useState } from 'react';
 import AuthStatus from './AuthStatus.jsx';
 import { API_URL } from '../lib/api.js';
-import { PATH_HASH, GAMES_HASH, practiceHash } from '../lib/route.js';
+import { PATH_HASH, GAMES_HASH, SCOREBOARD_HASH, practiceHash } from '../lib/route.js';
 
-export default function Menu({ auth, page, onScoreboard }) {
+export default function Menu({ auth, page }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
 
@@ -33,9 +33,7 @@ export default function Menu({ auth, page, onScoreboard }) {
       <div className={open ? 'menu open' : 'menu'} role="menu">
         {item(PATH_HASH, 'Learn', page === 'path' || page === 'group')}
         {API_URL && item(GAMES_HASH, 'Games', page === 'games')}
-        {API_URL && (
-          <button type="button" role="menuitem" id="scoreboardBtn" onClick={() => { setOpen(false); onScoreboard(); }}>Scoreboard</button>
-        )}
+        {API_URL && item(SCOREBOARD_HASH, 'Scoreboard', page === 'scoreboard')}
         {item(practiceHash(null), 'Free practice', window.location.hash === practiceHash(null))}
         <hr />
         <AuthStatus auth={auth} />

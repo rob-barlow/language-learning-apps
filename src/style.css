@@ -96,8 +96,8 @@ button.small{padding:3px 8px;font-size:.75rem}
 .auth button.ghost,a.btn.ghost{padding:4px 10px;font-size:.8rem}
 a.btn{display:inline-block;text-decoration:none;border-radius:10px;border:1px solid var(--line);color:var(--mute)}
 .syncerror{color:var(--bad)}
-dialog.scoreboard,dialog.versus{width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
-dialog.scoreboard::backdrop,dialog.versus::backdrop{background:rgba(0,0,0,.45)}
+dialog.versus{width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+dialog.versus::backdrop{background:rgba(0,0,0,.45)}
 /* The yes/no question that replaces the browser's confirm() (src/components/ConfirmDialog.jsx) */
 dialog.confirm{width:min(420px,calc(100vw - 24px));padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
 dialog.confirm::backdrop{background:rgba(0,0,0,.5)}
@@ -336,7 +336,7 @@ button.group:hover{border-color:var(--accent)}
   .menu .auth{padding:0 0 0 8px}
 }
 /* the Games page: one card per game */
-.games h2{margin:0 0 4px}
+.games h2,.sbpage h2{margin:0 0 8px}
 .game{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .game b{display:block;margin-bottom:4px}
 .game .chev{font-size:1.4rem;color:var(--mute)}

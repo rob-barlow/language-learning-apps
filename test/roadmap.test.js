@@ -184,6 +184,7 @@ test('the address of the page of a group', () => {
 
 test('the Games page has its own address, and nothing else is mistaken for it', () => {
   assert.equal(parseHash('#/games').page, 'games');
+  assert.equal(parseHash('#/scoreboard').page, 'scoreboard');
   assert.equal(parseHash('#/games/extra').page, 'path');
   assert.equal(parseHash('#/').page, 'path');
 });
