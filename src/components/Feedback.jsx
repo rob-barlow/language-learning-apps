@@ -2,7 +2,7 @@
 // collapsible conjugation table. A wrong conjugation answer also shows the whole tense, open, to learn from.
 
 import language from '@language';
-import { expectedText, feedbackFor, otherSideText } from '../lib/grade.js';
+import { expectedText, feedbackFor } from '../lib/grade.js';
 import { dropPronoun } from '../lib/text.js';
 
 // All six forms of the tense that was asked, as a table of person and form, with the row asked for shaded. The data
@@ -31,9 +31,8 @@ export default function Feedback({ card, grade }) {
   const { v } = card;
   const { label, tone } = feedbackFor(grade);
 
-  // Meaning questions also show the other language in brackets, e.g. "to be   (être)".
-  const answerLine =
-    expectedText(card) + (card.mode === 'meaning' ? `   (${otherSideText(card)})` : '');
+  // Only the answer: the question is already on the page, and a meaning with its own brackets would nest them.
+  const answerLine = expectedText(card);
 
   return (
     <div id="result" className={`result ${tone}`}>

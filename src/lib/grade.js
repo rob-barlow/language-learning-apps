@@ -115,11 +115,6 @@ export function expectedText(card) {
   return card.dir === 'fr-en' ? card.v.english : verbLabel(card.v);
 }
 
-// In meaning mode the feedback also shows the other language in brackets.
-export function otherSideText(card) {
-  return card.dir === 'fr-en' ? verbLabel(card.v) : card.v.english;
-}
-
 // Headline and colour for the feedback box. 'skip' is "I don't know".
 export function feedbackFor(gradeResult) {
   const label =

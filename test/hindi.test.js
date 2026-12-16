@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import hi from '../src/languages/hi/index.js';
-import { grade, expectedText, otherSideText, isCorrect } from '../src/lib/grade.js';
+import { grade, expectedText, isCorrect } from '../src/lib/grade.js';
 import { makeCard, describeCard, choiceOptions, CHOICE_COUNT } from '../src/lib/card.js';
 import { meanings, verbLabel, verbForms } from '../src/lib/text.js';
 import { VERSUS } from '../src/lib/versus.js';
@@ -57,7 +57,6 @@ test('hi: a verb is shown with its romanisation, other languages without', () =>
   const out = describeCard(verbCard(find('करना'), 'fr-en'), hi);
   assert.equal(out.prompt, 'करना (karnā)');
   assert.equal(expectedText(verbCard(find('करना'), 'en-fr')), 'करना (karnā)');
-  assert.equal(otherSideText(verbCard(find('करना'), 'fr-en')), 'करना (karnā)');
 });
 
 test('hi: English to Hindi accepts the Devanagari or the romanisation', () => {
