@@ -5,6 +5,7 @@
 //   "<verb>|conj|<tense key>|<person>" -> forms, with or without the pronoun (person = index into `persons`)
 export default {
   "asseoir|meaning|fr-en": ["sit"],
+  "chercher|meaning|fr-en": ["search for"],
   "répondre|meaning|fr-en": ["respond"],
   "souvenir|meaning|fr-en": ["remember"],
 };

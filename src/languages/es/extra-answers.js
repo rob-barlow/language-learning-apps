@@ -7,6 +7,7 @@ export default {
   "agradecer|meaning|fr-en": ["appreciate"],
   "confiar|meaning|fr-en": ["have confidence in"],
   "cuidar|meaning|fr-en": ["care for"],
+  "dejar|meaning|fr-en": ["stop"],
   "escuchar|meaning|fr-en": ["listen"],
   "llenar|meaning|fr-en": ["fill up"],
   "mirar|meaning|fr-en": ["look"],
