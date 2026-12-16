@@ -72,6 +72,12 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   B need the levels as they were at the end of each past week, by replaying the digest up to that date (the level code
   takes `today` as an argument); check the speed on a long history. Plain SVG, no chart library, one blue ramp, light and
   dark mode, a table view for screen readers, checked on a phone. Fits with K11 and K12.
+- Profile as a clickable dropdown: the signed-in name in the top bar opens a small dropdown with Sign out in it (and room
+  for later items, such as the scoreboard name or settings), instead of the name and a Sign out button side by side.
+  [S-M, best done with the visual redesign below] Today the name and the Sign out button sit in the bar on a wide screen
+  and at the bottom of the menu on a narrow one (`Menu.jsx`, `AuthStatus.jsx`). Signed out it stays a plain Sign in link.
+  Keep it a plain form post for sign-out (no cross-site fetch), close it on Escape or a tap outside, and check it on a
+  phone, where it would sit inside the menu.
 - Make the site look less sterile: colours. [M. Do it once through the CSS variables, check all three sites.]
 - Best streak saved to the account, so it carries across visits and devices. [S-M. The score line now shows this visit's best streak (not saved). Saving needs a field on the user's record in the API, a migration, and the API raising it when a longer streak is reported or worked out from the answers log (decision 0002); the server should decide it, as it does points. Fits with the progress-tracking item.]
 - Conjugation practice as its own page (like the path and free practice), instead of a mode inside the Settings. [M. It never feeds the knowledge levels (meaning questions only), so a page of its own with its own settings (tenses, the regular-verb tables) would stop "Mode" and the Guided box needing special cases in the Settings.]
