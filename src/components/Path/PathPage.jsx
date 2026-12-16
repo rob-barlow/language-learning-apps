@@ -1,10 +1,10 @@
-// The language's home page: where you are, and a way into practice. The roadmap is the main thing; "Free practice" is
-// the old page with all its settings.
+// Learn, the language's home page: where you are, and a way into practice. The roadmap is the whole page; free
+// practice (the old page with all its settings) is in the menu.
 
 import Roadmap from './Roadmap.jsx';
 import { knownCount } from '../../lib/roadmap.js';
 
-export default function PathPage({ blocks, frontier, plan, points, onPractiseNext, onOpenGroup, dueIn, onFreePractice }) {
+export default function PathPage({ blocks, frontier, plan, points, onPractiseNext, onOpenGroup, dueIn }) {
   return (
     <>
       <div className="stats">
@@ -19,11 +19,6 @@ export default function PathPage({ blocks, frontier, plan, points, onPractiseNex
         onOpenGroup={onOpenGroup}
         dueIn={dueIn}
       />
-      <section className="panel free">
-        <h2>Free practice</h2>
-        <p className="sub">Pick your own verbs, tenses and question types.</p>
-        <button type="button" className="ghost" onClick={onFreePractice}>Start</button>
-      </section>
     </>
   );
 }

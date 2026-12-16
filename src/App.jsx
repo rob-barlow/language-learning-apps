@@ -147,7 +147,6 @@ export default function App() {
           onPractiseNext={() => route.go(nextHash(null))}
           onOpenGroup={group => route.go(groupHash(group))}
           dueIn={dueOf}
-          onFreePractice={() => route.go(practiceHash(null))}
         />
       ) : route.page === 'scoreboard' ? (
         <Scoreboard user={auth.user} initialLang={language.code} />
