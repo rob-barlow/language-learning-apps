@@ -256,9 +256,8 @@ export default function App() {
           )}
         </>
       )}
-      <p className="foot">
-        {`Tip: press Enter to check, Enter again for the next card. Accents are optional — a missing accent is marked "nearly". ${language.credit}`}
-      </p>
+      {/* the data credit stays: the frequency list's licence asks for it */}
+      <p className="foot">{language.credit}</p>
       </main>
     </>
   );
