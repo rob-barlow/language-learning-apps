@@ -417,3 +417,5 @@ button.group:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
 .reported,.rv-about{border-left-width:4px}
 .menu hr,.sb-name{border-color:var(--line)}
 h2,h3{font-family:var(--font-d);font-weight:600}
+/* the title is a link to the main menu (Learn) */
+h1 a.home{color:inherit;text-decoration:none}
