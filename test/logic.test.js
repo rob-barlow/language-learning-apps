@@ -28,6 +28,10 @@ test('text helpers', () => {
   // commas inside brackets are part of a note, not separate meanings
   assert.deepEqual(meanings('to strip, to rob, to go through (votes, mail)'), ['strip', 'rob', 'go through']);
   assert.deepEqual(meanings("to flee (s'enfuir: to run away, to escape)"), ['flee']);
+  // a reflexive label before a colon is not an answer, only what follows it
+  assert.deepEqual(meanings("to sit (someone) down; s'asseoir: to sit down"), ['sit down']);
+  assert.deepEqual(meanings('se souvenir: to remember'), ['remember']);
+  assert.deepEqual(meanings('to call back, to remind; se rappeler: to remember'), ['call back', 'remind', 'remember']);
   assert.equal(dropPronoun("j'étais", fr.pronouns), 'étais');
   assert.equal(dropPronoun('nous sommes', fr.pronouns), 'sommes');
   // a pronoun that starts with a shorter one ("ils" with "il", "ellas" with "ella") comes off whole

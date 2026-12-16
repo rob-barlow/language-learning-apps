@@ -27,12 +27,15 @@ export const norm = s =>
 // English meanings, as written in the data: "to be, to exist (somewhere)" -> ["be", "exist"].
 // Each is an acceptable answer. Commas inside brackets don't separate meanings, and the bracketed
 // notes are ignored: "to strip, to rob (votes, mail)" -> ["strip", "rob"].
+// A label before a colon is a note too, so only the meaning after it counts:
+// "to sit (someone) down; s'asseoir: to sit down" -> ["sit down"] (the label "s'asseoir:" is never typed).
 // (The English side is the same for every language.)
 export const meanings = english =>
   english
     .split(/[,;](?![^(]*\))/)
-    .map(m => norm(m.replace(/\([^)]*\)/g, '')).replace(/^to /, ''))
-    .filter(Boolean);
+    .map(m => norm(m.replace(/\([^)]*\)/g, '').replace(/^[^:]*:/, '')).replace(/^to /, ''))
+    .filter(Boolean)
+    .filter((m, i, all) => all.indexOf(m) === i); // "sit down" once, not twice
 
 // Are these two strings at most one edit apart? An edit is a letter added, a letter left out, one letter changed, or two
 // neighbouring letters swapped ("beleive" is one edit from "believe"). Equal strings are zero edits, so true.
