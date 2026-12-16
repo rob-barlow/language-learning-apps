@@ -92,7 +92,6 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   - K7. BUILT (with K6 and K8): tap a block to practise it, and "Practise next". [S-M]
   - K8. BUILT: smarter card choice ("Practise next" sittings, the question ladder, the Guided box). [M-L]
   - K9. BUILT: the piles, the pile filter and "Reset all progress" are gone; "Hide verbs I know" and "I already know this" (on the card) replace them. [S-M]
-  - K10. Player-made lists (needs its own short spec first). [L]
   - K11. One verb in detail: level, question types, last seen, next due. [S-M] The owner also wants a way to look at
     each verb and see how well it is known: from a block or group page, press a verb to open it (its meanings, level,
     how it was answered, last seen, next due). Verb levels are not shown anywhere since K23, so this brings them back.
