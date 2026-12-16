@@ -15,7 +15,7 @@ export default function GroupPage({ group, here, due, passes, canPractise, onPra
   if (!group) {
     return (
       <>
-        <div className="crumb"><span className="trail"><a href={PATH_HASH}>Home</a></span></div>
+        <div className="crumb"><span className="trail"><a href={PATH_HASH}>Learn</a></span></div>
         <section className="panel"><p className="sub">That hundred is not open yet. It opens when you get to the hundred before it.</p></section>
       </>
     );
@@ -28,7 +28,7 @@ export default function GroupPage({ group, here, due, passes, canPractise, onPra
     <>
       <div className="crumb">
         <span className="trail">
-          <a href={PATH_HASH}>Home</a>
+          <a href={PATH_HASH}>Learn</a>
           <span aria-hidden="true">›</span>
           <b>{range(group.from, group.to)}</b>
         </span>

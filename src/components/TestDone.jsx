@@ -37,7 +37,7 @@ export default function TestDone({ sitting, range, stage, onAgain, onNextStage, 
       <div className="actions">
         {hasNext && <button type="button" onClick={onNextStage}>{`Stage ${stage + 1}`}</button>}
         <button type="button" className={hasNext ? 'ghost' : undefined} onClick={onAgain}>Try again</button>
-        <button type="button" className="ghost" onClick={onHome}>Back to home</button>
+        <button type="button" className="ghost" onClick={onHome}>Back to Learn</button>
       </div>
     </div>
   );

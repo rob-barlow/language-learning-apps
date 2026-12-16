@@ -1,13 +1,15 @@
 import language from '@language';
-import AuthStatus from './AuthStatus.jsx';
+import Menu from './Menu.jsx';
 
-export default function Header({ auth, onOpenScoreboard, onOpenVersus }) {
+export default function Header({ auth, page, onScoreboard }) {
   return (
     <header className="top">
-      <h1>
-        {language.title + ' '}<span style={{ color: 'var(--mute)', fontWeight: 400 }}>{'· ' + language.tagline}</span>
-      </h1>
-      <AuthStatus auth={auth} onOpenScoreboard={onOpenScoreboard} onOpenVersus={onOpenVersus} />
+      <div className="topin">
+        <h1>
+          {language.title + ' '}<span style={{ color: 'var(--mute)', fontWeight: 400 }}>{'· ' + language.tagline}</span>
+        </h1>
+        <Menu auth={auth} page={page} onScoreboard={onScoreboard} />
+      </div>
     </header>
   );
 }

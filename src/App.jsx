@@ -6,6 +6,7 @@ import language from '@language';
 import FlashCard from './components/FlashCard.jsx';
 import Header from './components/Header.jsx';
 import RegularVerbs from './components/RegularVerbs.jsx';
+import GamesPage from './components/GamesPage.jsx';
 import Scoreboard from './components/Scoreboard.jsx';
 import Settings from './components/Settings.jsx';
 import Stats from './components/Stats.jsx';
@@ -133,12 +134,10 @@ export default function App() {
   }
 
   return (
-    <main>
-      <Header
-        auth={auth}
-        onOpenScoreboard={() => setScoreboardOpen(true)}
-        onOpenVersus={() => setVersus({ open: true, code: null })}
-      />
+    <>
+      {/* the top bar spans the window, so it sits outside the page column */}
+      <Header auth={auth} page={route.page} onScoreboard={() => setScoreboardOpen(true)} />
+      <main>
       {scoreboardOpen && <Scoreboard user={auth.user} initialLang={language.code} onClose={() => setScoreboardOpen(false)} />}
       {versus.open && <Versus auth={auth} code={versus.code} onCode={startMatch} onClose={closeVersus} />}
       {route.page === 'path' ? (
@@ -152,6 +151,8 @@ export default function App() {
           dueIn={dueOf}
           onFreePractice={() => route.go(practiceHash(null))}
         />
+      ) : route.page === 'games' ? (
+        <GamesPage onOpenVersus={() => setVersus({ open: true, code: null })} />
       ) : route.page === 'group' ? (
         <GroupPage
           group={groupsShown(groups, frontier).find(g => g.from === route.group.from && g.to === route.group.to && !g.locked) ?? null}
@@ -166,9 +167,9 @@ export default function App() {
       ) : (
         <>
           <div className="crumb">
-            {/* where you are: Home, then what is being practised */}
+            {/* where you are: Learn, then what is being practised */}
             <span className="trail">
-              <a href={PATH_HASH}>Home</a>
+              <a href={PATH_HASH}>Learn</a>
               <span aria-hidden="true">›</span>
               <b>{route.test ? `Test ${route.test.from}–${route.test.to}` : route.range ? `Vocab ${route.range.from}–${route.range.to}` : route.next ? 'Practise next' : 'Free practice'}</b>
             </span>
@@ -259,6 +260,7 @@ export default function App() {
       <p className="foot">
         {`Tip: press Enter to check, Enter again for the next card. Accents are optional — a missing accent is marked "nearly". ${language.credit}`}
       </p>
-    </main>
+      </main>
+    </>
   );
 }

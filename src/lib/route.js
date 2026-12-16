@@ -1,5 +1,6 @@
-// The two pages, told apart by the address after the #, so the browser's back button works between them:
-//   #/ (or nothing)       Home: the roadmap
+// The pages, told apart by the address after the #, so the browser's back button works between them:
+//   #/ (or nothing)       Learn (the home page): the roadmap
+//   #/games               Games: the list of games (1v1 race first)
 //   #/practice            free practice: the settings and the card
 //   #/practice/31-40      practise exactly those ranks (a block of the roadmap)
 //   #/practice/next       "Practise next": a planned sitting (see lib/sitting.js)
@@ -11,8 +12,10 @@
 // A hash rather than a path, because each site is static and answers only at its root.
 
 export const PATH_HASH = '#/';
+export const GAMES_HASH = '#/games';
 
 export function parseHash(hash) {
+  if (hash === GAMES_HASH) return { page: 'games', range: null, next: false, within: null };
   const group = /^#\/group\/(\d+)-(\d+)$/.exec(hash || '');
   if (group && Number(group[1]) >= 1 && Number(group[1]) <= Number(group[2])) {
     return { page: 'group', range: null, next: false, within: null, group: { from: Number(group[1]), to: Number(group[2]) } };

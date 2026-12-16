@@ -181,3 +181,9 @@ test('the address of the page of a group', () => {
   assert.deepEqual(parseHash('#/group/301-400'), { page: 'group', range: null, next: false, within: null, group: { from: 301, to: 400 } });
   assert.equal(parseHash('#/group/400-301').page, 'path', 'a range that makes no sense is the home page');
 });
+
+test('the Games page has its own address, and nothing else is mistaken for it', () => {
+  assert.equal(parseHash('#/games').page, 'games');
+  assert.equal(parseHash('#/games/extra').page, 'path');
+  assert.equal(parseHash('#/').page, 'path');
+});
