@@ -188,3 +188,19 @@ test('a verb with a label is shown and typed with it; the reflexive note is show
 test('fr: no meaning shown as a question contains a French reflexive form', () => {
   for (const v of fr.verbs) assert.ok(!/\bse \p{L}|\bs'\p{L}/u.test(v.english), `${v.verb}: ${v.english}`);
 });
+
+test("fr: a verb with a label is reflexive: every form has its reflexive pronoun, and the auxiliary is être", () => {
+  const labelled = fr.verbs.filter(v => v.label);
+  assert.ok(labelled.length >= 19);
+  const pronouns = ['me', 'te', 'se', 'nous', 'vous', 'se'];
+  for (const v of labelled) {
+    assert.equal(v.auxiliary, 'être', v.verb);
+    for (const [tense, forms] of Object.entries(v.conjugations)) {
+      forms.forEach((form, i) => {
+        const p = pronouns[i];
+        const after = form.replace(/^\S+\s+/, '');
+        assert.ok(after.startsWith(p + ' ') || after.startsWith(p[0] + "'"), `${v.verb} ${tense}: ${form}`);
+      });
+    }
+  }
+});
