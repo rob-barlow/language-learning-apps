@@ -26,10 +26,9 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   one-verb range has none). Open: what a free-practice session is (the selection's whole pool, as now?), whether a
   verb already answered in the session stays eligible as a wrong option, and the seeded draw that the 1v1 race uses to
   deal both players the same options. Needs tests (options come from the session, change between asks, never clash).
-- A missing accent shows as correct (green), with a small tip such as "Remember the accents". [S] It already counts as
-  correct with full points (decision 0001), but the card shows it as "near" (amber, `grade.js` and the answer feedback).
-  Show it green like any right answer, with the right spelling and a short tip underneath. Check whether the one-letter
-  typo case (decision 0010) stays amber or goes green too, and the 1v1 race's feedback, which uses the same grades.
+- **A missing accent shows as correct (green), with a small tip.** BUILT ([decision 0013](decisions/0013-missing-accents-shown-as-correct.md)):
+  "Correct!" in green with the right spelling and "Remember the accents" under it; scoring unchanged. Still open: whether
+  a one-letter typo (decision 0010) should go green too (it stays amber for now).
 - Mix up the order in "Practise next" so it is less predictable. [M] The owner finds it boring and easy to predict.
   Rework the card choice (K8: due reviews, then weakest, then new in rank order) with some shuffling: interleave reviews
   and new verbs, vary the question types, avoid the same verb or the same pattern twice in a row, while keeping the
