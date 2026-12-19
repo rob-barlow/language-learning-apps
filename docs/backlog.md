@@ -26,7 +26,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   one-verb range has none). Open: what a free-practice session is (the selection's whole pool, as now?), whether a
   verb already answered in the session stays eligible as a wrong option, and the seeded draw that the 1v1 race uses to
   deal both players the same options. Needs tests (options come from the session, change between asks, never clash).
-- **A missing accent shows as correct (green), with a small tip.** BUILT ([decision 0013](decisions/0013-missing-accents-shown-as-correct.md)):
+- **A missing accent shows as correct (green), with a small tip.** BUILT ([decision 0014](decisions/0014-missing-accents-shown-as-correct.md)):
   "Correct!" in green with the right spelling and "Remember the accents" under it; scoring unchanged. Still open: whether
   a one-letter typo (decision 0010) should go green too (it stays amber for now).
 - Mix up the order in "Practise next" so it is less predictable. [M] The owner finds it boring and easy to predict.

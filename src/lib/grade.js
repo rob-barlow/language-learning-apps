@@ -116,7 +116,7 @@ export function expectedText(card) {
 }
 
 // Headline, colour and an optional tip for the feedback box. 'skip' is "I don't know".
-// A missing accent is shown as a plain right answer, green, with a gentle reminder (decision 0013): it already scores
+// A missing accent is shown as a plain right answer, green, with a gentle reminder (decision 0014): it already scores
 // in full, and amber made a right answer look wrong. A spelling slip ('typo') stays amber for now.
 export function feedbackFor(gradeResult) {
   const label =

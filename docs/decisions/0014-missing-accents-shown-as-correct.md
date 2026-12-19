@@ -1,4 +1,4 @@
-# 0013: A missing accent is shown as correct, in green, with a reminder
+# 0014: A missing accent is shown as correct, in green, with a reminder
 
 Status: accepted. Supersedes the "nearly warning stays" line in 0001 (the scoring in 0001 is unchanged).
 
