@@ -29,7 +29,7 @@ function TenseTip({ card }) {
 
 export default function Feedback({ card, grade }) {
   const { v } = card;
-  const { label, tone } = feedbackFor(grade);
+  const { label, tone, tip } = feedbackFor(grade);
 
   // Only the answer: the question is already on the page, and a meaning with its own brackets would nest them.
   const answerLine = expectedText(card);
@@ -38,6 +38,8 @@ export default function Feedback({ card, grade }) {
     <div id="result" className={`result ${tone}`}>
       <div>{label}</div>
       <div className="big">{answerLine}</div>
+      {/* under the answer, so the right spelling is just above it */}
+      {tip && <div className="tip">{tip}</div>}
       {/* the reflexive or phrase form, kept off the question so it never gives the answer away */}
       {card.mode === 'meaning' && v.also && <div className="also">{v.also}</div>}
 

@@ -115,14 +115,16 @@ export function expectedText(card) {
   return card.dir === 'fr-en' ? card.v.english : verbLabel(card.v);
 }
 
-// Headline and colour for the feedback box. 'skip' is "I don't know".
+// Headline, colour and an optional tip for the feedback box. 'skip' is "I don't know".
+// A missing accent is shown as a plain right answer, green, with a gentle reminder (decision 0013): it already scores
+// in full, and amber made a right answer look wrong. A spelling slip ('typo') stays amber for now.
 export function feedbackFor(gradeResult) {
   const label =
-    gradeResult === 'ok' ? 'Correct!'
-    : gradeResult === 'near' ? 'Nearly — watch the accents'
+    gradeResult === 'ok' || gradeResult === 'near' ? 'Correct!'
     : gradeResult === 'typo' ? 'Nearly — check the spelling'
     : gradeResult === 'skip' ? 'The answer is'
     : 'Not quite';
-  const tone = gradeResult === 'skip' ? 'bad' : gradeResult === 'typo' ? 'near' : gradeResult; // CSS class: ok | near | bad
-  return { label, tone };
+  const tone = gradeResult === 'skip' ? 'bad' : gradeResult === 'typo' ? 'near' : gradeResult === 'near' ? 'ok' : gradeResult; // CSS class: ok | near | bad
+  const tip = gradeResult === 'near' ? 'Remember the accents' : null;
+  return { label, tone, tip };
 }
