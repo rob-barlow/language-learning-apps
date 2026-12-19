@@ -157,6 +157,14 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   - A party game in the spirit of Puffer Party (to be discussed with the owner): several players in one room, maybe
     each in a different language. Needs a spec: the rules, how many players, and how mixed languages would share a
     round (the different-languages 1v1 item faces the same question).
+- A staging API with its own database, so API changes can be tried before production. [M, low priority for now] The
+  test site (`test.fr.robdev.uk`, decision 0013) uses the production build, so it talks to `api.robdev.uk` and the real
+  D1 database: scores and games played there are real, and an API change or migration can only be tried live. Add a
+  `staging` environment to the API's `wrangler.jsonc` (a separate Worker such as `languages-api-staging` at
+  `test.api.robdev.uk`, which gets its own Durable Objects), a separate D1 database (`languages-staging`, migrated like
+  the real one), and a staging build mode for the site that sets `VITE_API_URL` to the test API. Check the API's
+  `Origin` check and the auth service allow the new hosts (the `.robdev.uk` cookie should cover sign-in). The owner runs
+  the Cloudflare steps (create the database, migrate, connect the Worker to the API's `staging` branch). Needs a decision.
 - Gamification: a customisable character, points that can be spent. [XL, and the one that needs a decision first.
   Spending points clashes with points being the scoreboard score (decisions 0001 and 0004): it needs a separate
   "coins" balance. Also needs art and an API for owned items.]
