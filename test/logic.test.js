@@ -66,10 +66,16 @@ test('grading: conjugation makes the pronoun optional', () => {
 });
 
 test('feedback labels; "skip" is shown in the "bad" colour', () => {
-  assert.deepEqual(feedbackFor('ok'), { label: 'Correct!', tone: 'ok' });
-  assert.deepEqual(feedbackFor('skip'), { label: 'The answer is', tone: 'bad' });
+  assert.deepEqual(feedbackFor('ok'), { label: 'Correct!', tone: 'ok', tip: null });
+  assert.deepEqual(feedbackFor('skip'), { label: 'The answer is', tone: 'bad', tip: null });
+  assert.deepEqual(feedbackFor('bad'), { label: 'Not quite', tone: 'bad', tip: null });
   assert.equal(expectedText(meaningCard('fr-en')), ETRE.english);
   assert.equal(expectedText(meaningCard('en-fr')), 'être');
+});
+
+test('a missing accent is shown as correct, in green, with a reminder about accents', () => {
+  assert.equal(grade('etre', meaningCard('en-fr'), fr), 'near');
+  assert.deepEqual(feedbackFor('near'), { label: 'Correct!', tone: 'ok', tip: 'Remember the accents' });
 });
 
 test('isCorrect: near misses count, wrong answers and "I don\'t know" do not', () => {

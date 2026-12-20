@@ -97,7 +97,7 @@ test('a typed answer that is a real answer to some other verb is wrong, not a ty
 test('a typo counts as correct, with its own feedback', () => {
   assert.equal(isCorrect('typo'), true);
   assert.equal(isCorrect('bad'), false);
-  assert.deepEqual(feedbackFor('typo'), { label: 'Nearly — check the spelling', tone: 'near' });
+  assert.deepEqual(feedbackFor('typo'), { label: 'Nearly — check the spelling', tone: 'near', tip: null });
 });
 
 test('every verb: dropping a middle letter of a long answer is a typo, in all three languages, unless it is another real word', () => {

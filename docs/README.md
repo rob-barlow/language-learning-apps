@@ -17,6 +17,7 @@
 | [0008](decisions/0008-answer-reports-and-extra-answers.md) | Reporting wrongly marked answers; reviewed extras kept in a data file |
 | [0011](decisions/0011-knowledge-levels-and-guided-practice.md) | Knowledge levels from answer history, "I already know this", guided practice; replaces the piles |
 | [0012](decisions/0012-groups-shown-two-hundreds-ahead.md) | "View all" shows the groups up to two hundreds ahead, the farthest greyed out |
+| [0014](decisions/0014-missing-accents-shown-as-correct.md) | A missing accent is shown as correct, in green, with a reminder |
 
 | Spec | Status |
 |---|---|
