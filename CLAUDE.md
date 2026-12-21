@@ -38,6 +38,10 @@ Verb data for Italian and Spanish is generated: see `tools/verb-data/README.md`.
 - Prefer readable code and a clear folder hierarchy over cleverness. Comment the why, not the what.
 - Record real decisions in `docs/decisions/` and keep `docs/specs/` current as work proceeds.
 - Make changes in small commits, one concern each. Do not commit or push unless asked.
+- Branch flow (decision 0016): each feature is a branch off `main`. To try it, merge the feature branch into `staging`
+  (the push deploys `test.fr.robdev.uk`, French only); the owner checks it by hand. Then the feature branch, never
+  `staging`, merges into `main` by pull request. Never push code to `main`. Docs-only changes go straight to `main`.
+  Bring `staging` back in line with `main` afterwards; force-push a reset only when the owner asks.
 - Do not disable certificate or revocation checks to get around a network problem.
 
 ## Windows pitfalls

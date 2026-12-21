@@ -1,0 +1,35 @@
+# 0016: Each feature gets its own branch; the feature branch (not `staging`) is what merges to `main`
+
+Status: accepted. Supersedes the "flow for code" bullet of 0013; the rest of 0013 (the test site, its host, French only) still stands.
+
+## Context
+0013 had work go straight onto `staging`, then a pull request from `staging` into `main`. That ships everything on
+`staging` at once. If feature A has been checked but feature B is half-tested, merging `staging` releases both, and a
+merge can't easily be taken back out.
+
+## Decision
+- Every feature or fix is a branch off `main` (`feature/<short-name>`).
+- To try it, merge the feature branch into `staging` and push. The push deploys `test.fr.robdev.uk` (as in 0013). The
+  owner checks it there by hand.
+- When the owner is happy, the **feature branch** is merged into `main` by pull request (the owner merges it, from the
+  GitHub app if they like). That deploys production. `staging` is never merged into `main`.
+- `staging` is a place to preview work, not a gate everything has to pass through. After a feature lands (or is dropped),
+  `staging` is brought back in line with `main`: normally by merging `main` into `staging`; when it holds abandoned
+  experiments, by resetting it to `main` with `git push --force-with-lease`. A force push is done only when the owner asks.
+- The tests (`npm test`) run on the feature branch before the pull request to `main`, not while iterating.
+- Unchanged from 0013: Claude never pushes code to `main`; docs-only changes (`docs/`) go straight to `main`; docs that
+  belong to a feature (its spec, its decision) go on the feature branch so they reach `main` with it.
+- Small fixes may skip the ceremony: still a branch and a pull request, but checked quickly on `staging`.
+
+## Consequences
+- Only checked features reach `main`, and features are released one at a time.
+- Several features can sit on `staging` together, but then the test site shows the mix; if one misbehaves it can be hard
+  to tell which. Reset `staging` to `main` between batches to keep it clear.
+- One more branch per change than before. That is the cost of releasing features separately.
+- Unchanged from 0013: the test site is French only, and it talks to the production API and database (the API and `auth`
+  repos have no staging for now), so scores and games played there are real data. API changes can't be tried safely yet.
+
+## Alternatives rejected
+- Keep 0013's flow (work on `staging`, pull request `staging` into `main`): releases everything on `staging` together.
+- Cloudflare preview URLs for each branch: they are on `workers.dev`, so sign-in and the API's CORS check fail (see 0013).
+- Staging for the API and `auth` repos now: not needed yet; the backlog item for a staging API stays open.

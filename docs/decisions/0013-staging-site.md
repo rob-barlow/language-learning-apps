@@ -1,6 +1,6 @@
 # 0013: A staging site at test.fr.robdev.uk, deployed from the `staging` branch
 
-Status: accepted.
+Status: accepted. The "flow for code" bullet is superseded by 0016 (feature branches, merged to `main` directly, not via `staging`).
 
 ## Context
 Every push to `main` deploys production (Cloudflare Workers Builds runs `npx wrangler deploy`). The owner wants to work
