@@ -35,6 +35,12 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   ladder and the due order roughly right. Needs tests that the order still covers what is due.
 - Top 1000 nouns, other word types and modes. [XL. New data pipeline per type and language, new card kinds, new
   scoring keys, new API validation. Do verbs-only languages first; spec it before starting.]
+- A different way to show the "also" data. [S-M] Today `Feedback.jsx` prints `also` as one plain grey line under the
+  meaning after a meaning answer ("je suis désolé: I'm sorry"), and `lib/text.js` also accepts the English part after the
+  colon as a correct answer. It is easy to miss and does not say what it is. Try other treatments (a labelled "Also:" or
+  "Phrase:" row, the French phrase set apart from its English, a small chip) and look at a few on screen before choosing.
+  Manual test data: verb #137 *désoler* ("to sadden, to upset", also "je suis désolé: I'm sorry"; French site, rank 137,
+  tier 500). Check `also` entries without a colon too, and the same change on the Italian and Spanish sites.
 
 ### 1v1
 - Pick exact ranks in 1v1 too (the quiz has a Custom range, e.g. 1-17). [M. The API validates `bands` and the server deals ranks from them, so it needs a `custom` field in the match settings, its validation, `ranksIn`, and the host's setup screen.]
