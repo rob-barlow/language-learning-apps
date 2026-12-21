@@ -85,15 +85,13 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   B need the levels as they were at the end of each past week, by replaying the digest up to that date (the level code
   takes `today` as an argument); check the speed on a long history. Plain SVG, no chart library, one blue ramp, light and
   dark mode, a table view for screen readers, checked on a phone. Fits with K11 and K12.
-- Profile as a clickable dropdown: the signed-in name in the top bar opens a small dropdown with Sign out in it (and room
-  for later items, such as the scoreboard name or settings), instead of the name and a Sign out button side by side.
-  [S-M, best done with the visual redesign below] Today the name and the Sign out button sit in the bar on a wide screen
-  and at the bottom of the menu on a narrow one (`Menu.jsx`, `AuthStatus.jsx`). Signed out it stays a plain Sign in link.
-  Keep it a plain form post for sign-out (no cross-site fetch), close it on Escape or a tap outside, and check it on a
-  phone, where it would sit inside the menu.
-- A dark mode toggle. [S-M] Today the theme follows the device (`prefers-color-scheme` in `style.css`) with no
-  switch. Add a toggle (light, dark, follow the device), remembered in this browser, set before first paint so the
-  page does not flash. Check every page and the charts on all sites. Fits with the colours item and the profile dropdown.
+- Profile dropdown and dark/light switch. BUILT (`Profile.jsx`, `ThemeSwitch.jsx`, `lib/theme.js`): the signed-in name at the end of
+  the menu bar opens a dropdown (as wide as the name) with Sign out; on a narrow screen the name and Sign out sit at the bottom
+  of the menu list. Signed out it is a plain Sign in link. The dark/light switch (sun and moon, two choices only) sits in the
+  top right corner of the bar on a wide screen and in the menu list on a phone (one component rendered in both places, shared state). The theme starts from the device and is kept in this browser; a script in
+  `index.html` sets it before first paint. The title's tagline is hidden between 800 and 1129 px so the bar
+  stays on one row. Still to do: the switch on the language picker page (`site/`), and a check of every page and chart in
+  both themes on all sites and on a real phone.
 - Friends: a way to add other players as friends. [L, "possibly", needs a decision first] Ideas: see friends' progress
   or a friends-only scoreboard, invite a friend straight to a 1v1 race. Needs an API table and routes, a way to find
   someone without exposing account names or emails (only the opt-in display name is public, or a friend code), requests

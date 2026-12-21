@@ -14,5 +14,14 @@
 		"directory": "./dist-home"
 	},
 	// Served at https://languages.robdev.uk (the domain must be on Cloudflare DNS).
-	"routes": [{ "pattern": "languages.robdev.uk", "custom_domain": true }]
+	"routes": [{ "pattern": "languages.robdev.uk", "custom_domain": true }],
+	"env": {
+		// The test page, deployed from the `staging` branch with:
+		//   npx wrangler deploy -c wrangler.home.jsonc --env staging
+		// Wrangler names it "languages-home-staging", a separate Worker, so production is untouched.
+		// languages.robdev.uk is in the auth and API ALLOWED_HOSTS, which also allows its subdomains.
+		"staging": {
+			"routes": [{ "pattern": "test.languages.robdev.uk", "custom_domain": true }]
+		}
+	}
 }

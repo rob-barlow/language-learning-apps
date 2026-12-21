@@ -4,7 +4,8 @@
 // Games and the Scoreboard need the API, so a site without one leaves them out.
 
 import { useEffect, useRef, useState } from 'react';
-import AuthStatus from './AuthStatus.jsx';
+import Profile from './Profile.jsx';
+import ThemeSwitch from './ThemeSwitch.jsx';
 import { API_URL } from '../lib/api.js';
 import { PATH_HASH, GAMES_HASH, PROGRESS_HASH, SCOREBOARD_HASH, practiceHash } from '../lib/route.js';
 
@@ -37,7 +38,9 @@ export default function Menu({ auth, page }) {
         {API_URL && item(SCOREBOARD_HASH, 'Scoreboard', page === 'scoreboard')}
         {item(practiceHash(null), 'Free practice', window.location.hash === practiceHash(null))}
         <hr />
-        <AuthStatus auth={auth} />
+        {/* On a phone the switch lives here; on a wide screen the one in the top bar is used (see style.css). */}
+        <div className="menu-theme"><ThemeSwitch /></div>
+        <Profile auth={auth} />
       </div>
     </div>
   );
