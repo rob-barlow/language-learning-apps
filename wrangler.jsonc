@@ -10,5 +10,15 @@
 	},
   "assets": {
     "directory": "./dist"
-  }
+  },
+	"env": {
+		// The test site, deployed from the `staging` branch with:  npx wrangler deploy --env staging
+		// Wrangler names it "french-learning-app-staging", a separate Worker, so production is untouched.
+		// It uses the same production build (and so the production API and database).
+		// It lives under fr.robdev.uk because that host is already in ALLOWED_HOSTS, which also
+		// allows its subdomains, and the session cookie is on .robdev.uk, so sign-in works there too.
+		"staging": {
+			"routes": [{ "pattern": "test.fr.robdev.uk", "custom_domain": true }]
+		}
+	}
 }

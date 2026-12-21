@@ -1,4 +1,4 @@
-# 0013: One look for all sites: French blue, dark first, pressed cards
+# 0015: One look for all sites: French blue, dark first, pressed cards
 
 Status: accepted. Built in commits 0f14d5c (colours, fonts, cards) and 267c7bf (the question stack).
 

@@ -26,6 +26,13 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   one-verb range has none). Open: what a free-practice session is (the selection's whole pool, as now?), whether a
   verb already answered in the session stays eligible as a wrong option, and the seeded draw that the 1v1 race uses to
   deal both players the same options. Needs tests (options come from the session, change between asks, never clash).
+- **A missing accent shows as correct (green), with a small tip.** BUILT ([decision 0014](decisions/0014-missing-accents-shown-as-correct.md)):
+  "Correct!" in green with the right spelling and "Remember the accents" under it; scoring unchanged. Still open: whether
+  a one-letter typo (decision 0010) should go green too (it stays amber for now).
+- Mix up the order in "Practise next" so it is less predictable. [M] The owner finds it boring and easy to predict.
+  Rework the card choice (K8: due reviews, then weakest, then new in rank order) with some shuffling: interleave reviews
+  and new verbs, vary the question types, avoid the same verb or the same pattern twice in a row, while keeping the
+  ladder and the due order roughly right. Needs tests that the order still covers what is due.
 - Top 1000 nouns, other word types and modes. [XL. New data pipeline per type and language, new card kinds, new
   scoring keys, new API validation. Do verbs-only languages first; spec it before starting.]
 
@@ -46,7 +53,7 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   outside-click guards, the leave confirmation) to page navigation, and care that all three sites stay in step.]
 
 ### Site-wide
-- Prioritise phones: test on a real phone and improve the phone UI. [M to start, then ongoing. Check every screen on a narrow screen and a touch device: the header buttons, the settings grid, the 1v1 dialog and race, the conjugation tables, the options and keyboards (the on-screen keyboard covering the answer box, auto-capitalisation and autocorrect on the answer field). Decide the sizes to test (for example 360 and 390 px wide) and set up a quick way to try the dev site from a phone on the same network. Related: the grid options, 1v1 as its own page.]
+- Prioritise phones: test on a real phone and improve the phone UI. [M to start, then ongoing. Check every screen on a narrow screen and a touch device: the header buttons, the settings grid, the 1v1 dialog and race, the conjugation tables, the options and keyboards (the on-screen keyboard covering the answer box, auto-capitalisation and autocorrect on the answer field). Decide the sizes to test (for example 360 and 390 px wide) and set up a quick way to try the dev site from a phone on the same network. Related: the grid options, 1v1 as its own page.] The owner raised it again (2026-12-19): improve the UX for phone users generally.
 - A short "how to use this app" helper, with the owner's recommended way of learning. [S-M. A help button or a first-visit panel: what the modes, piles, bands and custom range are for, how points and the streak work, and a suggested routine (the owner will supply the method; write it as plain steps). Same text on all sites with the language name filled in, kept short enough to read on a phone. Open: where it lives (a header button, a dialog, or a page), and whether to show it once to new visitors.]
 - Context on vocabulary: how many words you need for general conversation, and other figures and facts. [S for the text, M for the numbers. Short facts shown in the app (for example how many of the most common words cover everyday speech, and what a level of vocabulary lets you do), each with a source, since figures vary by language and study. Needs research and a decision on where they appear (the helper above, the progress page, tips next to the word bands). Later, with progress tracking, turn it into a percentage: how much of everyday conversation the words you know would cover. That needs a word-frequency source per language (the Tatoeba rank counts could give coverage for verbs; other word types need the nouns item) and care to say what the figure means and does not mean.]
 - Speed up and optimise the site. [M, measure first] Find where it is slow and fix the worst: bundle size and first load (the verb data and the level code), the work done on each answer (levels and blocks are rebuilt from the whole history), the path page with 1000 verbs, and the API round trips on sign-in. Start with numbers (a build size report, a Lighthouse run on a phone-sized screen) so the work goes where it pays.
@@ -78,12 +85,26 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   and at the bottom of the menu on a narrow one (`Menu.jsx`, `AuthStatus.jsx`). Signed out it stays a plain Sign in link.
   Keep it a plain form post for sign-out (no cross-site fetch), close it on Escape or a tap outside, and check it on a
   phone, where it would sit inside the menu.
-- Make the site look less sterile: colours. DONE for the main screens (decision 0013, commits 0f14d5c and 267c7bf). STILL TO CHECK by eye, on each of the four sites and in dark and light: Italian, Spanish and Hindi, the 1v1 screens and dialogs, signed-in pages (menu name, Scoreboard name form), the vocab test and its results, a real phone. Fix any leftovers in `src/style.css` only.
+- A dark mode toggle. [S-M] Today the theme follows the device (`prefers-color-scheme` in `style.css`) with no
+  switch. Add a toggle (light, dark, follow the device), remembered in this browser, set before first paint so the
+  page does not flash. Check every page and the charts on all sites. Fits with the colours item and the profile dropdown.
+- Friends: a way to add other players as friends. [L, "possibly", needs a decision first] Ideas: see friends' progress
+  or a friends-only scoreboard, invite a friend straight to a 1v1 race. Needs an API table and routes, a way to find
+  someone without exposing account names or emails (only the opt-in display name is public, or a friend code), requests
+  that the other player accepts, and blocking. Related: the 1v1 rooms and public games.
+- A chat bot (practise conversation, ask about a word). [L-XL, many decisions to come] It must not be able to cost the
+  owner much money: a hard spending cap at the provider, a daily limit per user and overall enforced in the API, signed-in
+  users only, short replies and a small context, and it switches itself off when the budget is spent. Open: what it is
+  for, which model, where it lives, how replies are checked for language level. Write a spec and a decision first.
+- Make the site look less sterile: colours. DONE for the main screens (decision 0015, commits 0f14d5c and 267c7bf). STILL TO CHECK by eye, on each of the four sites and in dark and light: Italian, Spanish and Hindi, the 1v1 screens and dialogs, signed-in pages (menu name, Scoreboard name form), the vocab test and its results, a real phone. Fix any leftovers in `src/style.css` only.
 - Best streak saved to the account, so it carries across visits and devices. [S-M. The score line now shows this visit's best streak (not saved). Saving needs a field on the user's record in the API, a migration, and the API raising it when a longer streak is reported or worked out from the answers log (decision 0002); the server should decide it, as it does points. Fits with the progress-tracking item.]
 - Conjugation practice as its own page (like the path and free practice), instead of a mode inside the Settings. [M. It never feeds the knowledge levels (meaning questions only), so a page of its own with its own settings (tenses, the regular-verb tables) would stop "Mode" and the Guided box needing special cases in the Settings.]
 - Streak fire: change colour as the streak grows, instead of changing size. [S. Pick the colour steps and the streak counts they start at; check contrast in light and dark mode.]
 - More languages: Welsh, German, and Hindi (in progress, see [hindi spec](specs/hindi.md)). [L each. German is the easiest (verbecc and spaCy cover it). Welsh and Hindi
   need a verb data source and a conjugation approach; Hindi also needs a script/keyboard decision.]
+- Chinese (Mandarin) with pinyin. [L-XL] Verbs do not conjugate, so the quiz is about meanings; it needs a frequency
+  list, characters shown with pinyin, a decision on typing (pinyin with or without tone marks or numbers, and how lenient
+  to be about tones, like the accent rule), and fonts. A good test of how language-specific the code still is.
 - **Knowledge tracking and guided learning (the owner's top priority).** Know how well each verb is known, and teach in
   rank order: blocks of 10 ranks (1-10, 11-20, ...) with progress bars, only a window of them visible; rethink the piles;
   maybe player-made lists. [XL as a theme; refined into tickets K1-K13 in [knowledge-tracking](specs/knowledge-tracking.md).
@@ -132,6 +153,17 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   - K24. BUILT for a block's practice: the progress bar (first built as ten part-filled segments, then one smooth bar at the owner's request) moves a little with each step up the ladder; a right answer adds a step, a wrong one takes one off (never below 0), and a verb is full when it is right at step 4. A verb that starts on a higher step (it is already well known) starts part-filled. Sittings and group sessions still show no bar of their own. Original request: practice progress that moves with every answer. [S-M] The progress shown while practising a block should go up with each correct answer, even when it only moves a verb from step 1 to step 2, and go back down after a wrong answer (never below 0). Today the segment row (K21) only fills when a verb is right at step 4, so a whole session can pass with no visible movement. Idea: count steps instead of verbs, each verb worth 4 (its current step, 0 to 4, so a block of 10 has 40), with a wrong answer dropping a verb a step as the question ladder already does. The bar then fills smoothly; it is still complete when every verb is right at step 4. Open questions: keep the segments (one per verb, each part-filled) or return to a plain bar; and the same for sittings and group sessions, which show no bar of their own now.
   - K23. BUILT as "a page per group" (option B of three tried in previews; in-place cards, option A, were built and dropped): "View all" lists the groups as plain cards (range, bar, percentage, "N of 100 known · N due · you are here"), and pressing one opens `#/group/301-400` (`GroupPage.jsx`): known and due figures, a bar, "Practise this hundred", the four test stages with the next one highlighted, and its blocks (press a block to practise it, a small Test button for each). A greyed-out or too-far group's address shows "not open yet". Home now shows only these cards (the groups of 100 are the default and the only view: the list of blocks around the current one, its verb lists with the level colours and the legend were removed from Home, so verbs' levels are not shown anywhere until K11). Milestone badges (option C) are not built; they belong with the rest of K16. Original wording: Improve the page for the blocks 1-100, 101-200 and so on (the "View all" list of groups of 100). [M, needs a short design first] The owner wants this list to be better than the plain dropdowns it is now. What exactly is still to be decided (ideas: a clearer look for each group, milestones and what is due per group from K16, the group's own page with the Practise and test options from K15 and K19).
 - More games, fun ones, for one player and for two or more. [XL as a theme: each game is its own M. One player ideas: a timed challenge, survival (lives, questions get harder), matching pairs, a verb ladder. Two player ideas besides the race: take turns, a team challenge. The 1v1 rooms (invite link, ready-up, rematch, head-to-head record) and the shared cards (`cardFromDeal`, `choiceOptions`) can be reused, so the first step is to pick two or three games and spec them in `specs/`. Related: the race's look and the gamification item below.]
+  - A party game in the spirit of Puffer Party (to be discussed with the owner): several players in one room, maybe
+    each in a different language. Needs a spec: the rules, how many players, and how mixed languages would share a
+    round (the different-languages 1v1 item faces the same question).
+- A staging API with its own database, so API changes can be tried before production. [M, low priority for now] The
+  test site (`test.fr.robdev.uk`, decision 0013) uses the production build, so it talks to `api.robdev.uk` and the real
+  D1 database: scores and games played there are real, and an API change or migration can only be tried live. Add a
+  `staging` environment to the API's `wrangler.jsonc` (a separate Worker such as `languages-api-staging` at
+  `test.api.robdev.uk`, which gets its own Durable Objects), a separate D1 database (`languages-staging`, migrated like
+  the real one), and a staging build mode for the site that sets `VITE_API_URL` to the test API. Check the API's
+  `Origin` check and the auth service allow the new hosts (the `.robdev.uk` cookie should cover sign-in). The owner runs
+  the Cloudflare steps (create the database, migrate, connect the Worker to the API's `staging` branch). Needs a decision.
 - Gamification: a customisable character, points that can be spent. [XL, and the one that needs a decision first.
   Spending points clashes with points being the scoreboard score (decisions 0001 and 0004): it needs a separate
   "coins" balance. Also needs art and an API for owned items.]
