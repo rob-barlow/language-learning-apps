@@ -21,6 +21,9 @@ from their phone: Claude builds a change, the owner tries it on a test site, and
   subdomains, and the session cookie is on `.robdev.uk`, so sign-in and the API work there without new settings
   (the `auth` service's own `ALLOWED_HOSTS` must allow it too).
 - French only for now. Shared UI changes show up on every site, so one test site catches most problems.
+- The languages home page has the same: a `staging` environment in `wrangler.home.jsonc` deploys the Worker
+  `languages-home-staging` at `test.languages.robdev.uk`. In Cloudflare, connect that Worker to the repo with `staging`
+  as its production branch and `npx wrangler deploy -c wrangler.home.jsonc --env staging` as its deploy command.
 
 ## Consequences
 - The test site uses the production build, so it talks to the production API and database: scores and games played there
