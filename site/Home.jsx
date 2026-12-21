@@ -2,7 +2,8 @@
 // components the sites use). The list of languages is src/lib/constants.js, so adding a language there adds a card.
 
 import { useState } from 'react';
-import AuthStatus from '../src/components/AuthStatus.jsx';
+import Profile from '../src/components/Profile.jsx';
+import ThemeSwitch from '../src/components/ThemeSwitch.jsx';
 import Scoreboard from '../src/components/Scoreboard.jsx';
 import { useUser } from '../src/hooks/useUser.js';
 import { LANGUAGES } from '../src/lib/constants.js';
@@ -14,8 +15,13 @@ export default function Home() {
   return (
     <main className="home">
       <header className="top">
-        <h1>Verb flashcards</h1>
-        <AuthStatus auth={auth} onOpenScoreboard={() => setScoreboardOpen(true)} />
+        <div className="topin">
+          <h1>Verb flashcards</h1>
+          <div className="topright">
+            <Profile auth={auth} />
+            <ThemeSwitch />
+          </div>
+        </div>
       </header>
       <p className="intro">Learn the most common verbs, and race a friend. Pick a language.</p>
       <nav className="langs" aria-label="Languages">

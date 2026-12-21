@@ -103,7 +103,7 @@ index.html            entry page (mounts #root)
 src/
   main.jsx            React entry point
   App.jsx             the page: owns progress + quiz state, wires up the components
-  components/         Header, AuthStatus, Settings, Stats, FlashCard, Feedback, Scoreboard,
+  components/         Header, Profile, ThemeSwitch, Settings, Stats, FlashCard, Feedback, Scoreboard,
                       Versus/ (the 1v1 dialog, race screen and tug of war)
   hooks/
     useProgress.js    saved settings and points (localStorage + account sync); the one place that knows where

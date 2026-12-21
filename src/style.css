@@ -339,7 +339,7 @@ a.signin{text-decoration:none}
 .ptrigger .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ppanel{display:none;padding:8px;background:var(--card);border-radius:16px;box-shadow:0 5px 0 var(--edge),0 14px 30px #0005}
 .ppanel.open{display:block;position:absolute;right:0;top:calc(100% + 8px);z-index:10;min-width:100%;width:max-content}
-.pname{padding:4px 8px 8px;font-weight:600;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pname{display:none;padding:4px 8px 8px;font-weight:600;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pitem{display:block;width:100%;padding:10px 8px;font:inherit;font-weight:600;text-align:left;text-decoration:none;color:var(--ink);background:none;border:0;border-radius:10px;cursor:pointer;box-shadow:none}
 .pitem:active:not(:disabled){transform:none;box-shadow:none}
 .pitem:hover{background:var(--bg)}
@@ -355,7 +355,7 @@ a.signin{text-decoration:none}
 /* the top bar spans the window; its contents line up with the page column below it */
 .top{display:block;margin:0 0 6px;background:var(--card);box-shadow:0 4px 0 var(--edge)}
 .topin{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:640px;margin:0 auto;padding:8px 16px}
-@media (max-width:799px){button.ptrigger{display:none}.top-theme{display:none}.menu-theme{padding:6px 16px}a.signin{display:block;padding:10px 16px}.ppanel{display:block;padding:0 8px;background:none;border-radius:0;box-shadow:none}.pname{padding:6px 8px 0}}
+@media (max-width:799px){.menu button.ptrigger{display:none}.top-theme{display:none}.menu-theme{padding:6px 16px}.menu a.signin{display:block;padding:10px 16px}.menu .ppanel{display:block;padding:0 8px;background:none;border-radius:0;box-shadow:none}.menu .pname{display:block;padding:6px 8px 0}}
 /* between the two layouts the links and the title's tagline would not both fit on one row, so the tagline goes */
 @media (min-width:800px) and (max-width:1129px){.top h1 a span{display:none}}
 /* wide screen: no button; the same list runs along the bar as plain links */
@@ -367,8 +367,10 @@ a.signin{text-decoration:none}
   .menu [aria-current=page]{color:var(--ink);background:var(--bg);box-shadow:inset 0 -3px 0 var(--accent)}
   .menu hr{display:none}
   .menu a,.menu .ptrigger{white-space:nowrap}
-  .pname,.menu-theme{display:none}
+  .menu-theme{display:none}
 }
+/* the language picker has no burger menu, so on a phone its title and account button shrink to fit beside the switch */
+@media (max-width:520px){main.home .top h1{font-size:1.2rem}main.home .ptrigger{max-width:110px;padding:8px 6px}main.home .topright{gap:6px}}
 /* the Games page: one card per game */
 .games h2,.sbpage h2{margin:0 0 8px}
 .game{display:flex;align-items:center;justify-content:space-between;gap:12px}
