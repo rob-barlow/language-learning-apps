@@ -33,6 +33,13 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
   Rework the card choice (K8: due reviews, then weakest, then new in rank order) with some shuffling: interleave reviews
   and new verbs, vary the question types, avoid the same verb or the same pattern twice in a row, while keeping the
   ladder and the due order roughly right. Needs tests that the order still covers what is due.
+- **A review that goes straight from English into the language.** [S-M] The owner wants this: a normal review often asks
+  language to English first, which reminds the player of the word before they have to recall it. Cause: `startRung`
+  (`src/lib/sitting.js`) starts only a verb shown as Known or Mastered at English to language, typed. A Familiar verb starts
+  at typed language to English, and so does a Known one unseen for 30 days (it shows as Familiar); the English to language
+  question then follows in the same sitting, with the word fresh in mind. Open: a separate review button or a change to
+  every due review in "Practise next"; which levels it covers (Learning too?); and what a miss does (dropping to language
+  to English shows the word, so perhaps ask it the same way again later). Related: the "Practise next" order item above.
 - Top 1000 nouns, other word types and modes. [XL. New data pipeline per type and language, new card kinds, new
   scoring keys, new API validation. Do verbs-only languages first; spec it before starting.]
 - A different way to show the "also" data. [S-M] Today `Feedback.jsx` prints `also` as one plain grey line under the
