@@ -63,11 +63,14 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 - Improve the sign-in page UI on phones. [S. The page is served by the `auth` repo (inline HTML and CSS in `src/index.js`), not
   by this one, and every site shares it, so one change covers them all. Check both steps (Google or email, then the emailed
   code) at 360 and 390 px wide with the on-screen keyboard open. Related: the phone item above.]
-- Make this into a mobile app. [Size depends on the route; needs a decision first. Cheapest: a PWA, the same sites made
-  installable to the home screen (S-M). Or wrap the sites for the app stores, for example with Capacitor (L: store accounts,
-  review, builds). Or a native rewrite (XL). Open: which phones, one app with a language picker or one per language, offline
-  practice, and sign-in, since the session is a cookie on `.robdev.uk` and Google blocks sign-in inside embedded web views.
-  Do the phone UI and sign-in page items above first: every route except a rewrite reuses those screens.]
+- Make this into a mobile app, in the app store. [L, needs a spec first] The owner wants it in the store (2026-12-24), so an
+  installable site (PWA) alone is not enough. Likely route: wrap the existing sites, for example with Capacitor, rather than a
+  native rewrite (XL). To settle: Apple only or Google Play too; one app with a language picker or one per language; offline
+  practice. Known hurdles: Google blocks sign-in inside embedded web views, and the session is a cookie on `.robdev.uk`, so
+  sign-in needs the system browser and a way back into the app; Apple expects a privacy-friendly login beside Google (such
+  as Sign in with Apple), account deletion inside the app, and more than a plain copy of a website; iOS builds need a Mac or
+  a cloud build service; store accounts cost money. Check the current store rules when writing the spec. Do the phone UI
+  and sign-in page items above first: the app reuses those screens.
 - A short "how to use this app" helper, with the owner's recommended way of learning. [S-M. A help button or a first-visit panel: what the modes, piles, bands and custom range are for, how points and the streak work, and a suggested routine (the owner will supply the method; write it as plain steps). Same text on all sites with the language name filled in, kept short enough to read on a phone. Open: where it lives (a header button, a dialog, or a page), and whether to show it once to new visitors.]
 - Context on vocabulary: how many words you need for general conversation, and other figures and facts. [S for the text, M for the numbers. Short facts shown in the app (for example how many of the most common words cover everyday speech, and what a level of vocabulary lets you do), each with a source, since figures vary by language and study. Needs research and a decision on where they appear (the helper above, the progress page, tips next to the word bands). Later, with progress tracking, turn it into a percentage: how much of everyday conversation the words you know would cover. That needs a word-frequency source per language (the Tatoeba rank counts could give coverage for verbs; other word types need the nouns item) and care to say what the figure means and does not mean.]
 - Speed up and optimise the site. [M, measure first] Find where it is slow and fix the worst: bundle size and first load (the verb data and the level code), the work done on each answer (levels and blocks are rebuilt from the whole history), the path page with 1000 verbs, and the API round trips on sign-in. Start with numbers (a build size report, a Lighthouse run on a phone-sized screen) so the work goes where it pays.
