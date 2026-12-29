@@ -42,8 +42,8 @@ Verb data for Italian and Spanish is generated: see `tools/verb-data/README.md`.
   (the push deploys `test.fr.robdev.uk`, French only); the owner checks it by hand. Then the feature branch, never
   `staging`, merges into `main` by pull request. Claude pushes to `main` only a commit that touches nothing outside
   `docs/`, `CLAUDE.md` and the READMEs, and only when the owner asks; anything else goes by pull request. Docs that
-  describe a feature go on its branch. Bring `staging` back in line with `main` afterwards; force-push a reset only
-  when the owner asks.
+  describe a feature go on its branch. Afterwards merge `main` into `staging` and push normally (decision 0017); force-push a
+  reset only to drop an experiment, and only when the owner asks.
 - Do not disable certificate or revocation checks to get around a network problem.
 
 ## Windows pitfalls
