@@ -29,10 +29,20 @@ Size: S = under a day, M = a few days, L = a week or more, XL = a project. Notes
 - **A missing accent shows as correct (green), with a small tip.** BUILT ([decision 0014](decisions/0014-missing-accents-shown-as-correct.md)):
   "Correct!" in green with the right spelling and "Remember the accents" under it; scoring unchanged. Still open: whether
   a one-letter typo (decision 0010) should go green too (it stays amber for now).
-- Mix up the order in "Practise next" so it is less predictable. [M] The owner finds it boring and easy to predict.
-  Rework the card choice (K8: due reviews, then weakest, then new in rank order) with some shuffling: interleave reviews
-  and new verbs, vary the question types, avoid the same verb or the same pattern twice in a row, while keeping the
-  ladder and the due order roughly right. Needs tests that the order still covers what is due.
+- **Mix up the order in "Practise next" so it is less predictable.** PARTLY BUILT: a sitting now asks its verbs in a
+  shuffled order (the plan was in rank order on ties, so it ran 141, 142, 143...), and a wrong answer comes back after a
+  random 3-6 cards (`askingOrder`, `requeueGap` in `lib/sitting.js`; spec K8). The owner tried it on staging and it is
+  good. Original wording: [M] The owner finds it boring and easy to predict. Rework the card choice (K8: due reviews, then
+  weakest, then new in rank order) with some shuffling: interleave reviews and new verbs, vary the question types, avoid
+  the same verb or the same pattern twice in a row, while keeping the ladder and the due order roughly right. Needs tests
+  that the order still covers what is due.
+  - Left, LOW PRIORITY: **which verbs get in.** (A) pick the weak verbs by a weighted random draw, lowest scores most
+    likely, with a `random` argument for tests; when more verbs are due than fit, draw by how overdue they are. On its own
+    it changes little: the weak pool is the unfinished verbs of one 10-verb block and a sitting has 15 slots, so nearly
+    all get in. (D) so pair it with a few slots (2 or 3) for Learning or Familiar verbs from earlier blocks. The plan also
+    feeds the path-page preview, so a random plan must be seeded (today plus the answer history) to stay stable.
+    (F) pick the 5 new verbs from the next 10-15 unseen ranks, not strictly in rank order. (E) now and then ask a verb one
+    rung off its usual one, or a different kind of question.
 - **A review that goes straight from English into the language.** [S-M] The owner wants this: a normal review often asks
   language to English first, which reminds the player of the word before they have to recall it. Cause: `startRung`
   (`src/lib/sitting.js`) starts only a verb shown as Known or Mastered at English to language, typed. A Familiar verb starts

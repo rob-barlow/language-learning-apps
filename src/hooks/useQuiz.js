@@ -24,12 +24,9 @@ import language from '@language';
 import { makeCard } from '../lib/card.js';
 import { drawFromDeck, inPool } from '../lib/deck.js';
 import { grade, isCorrect } from '../lib/grade.js';
-import { LADDER, afterAnswer, nextRung, stepsAfter } from '../lib/sitting.js';
+import { LADDER, afterAnswer, askingOrder, nextRung, requeueGap, stepsAfter } from '../lib/sitting.js';
 
 const NO_STREAK = { now: 0, best: 0 };
-
-// A wrong answer comes round again after this many other cards.
-const REQUEUE_AFTER = 6;
 
 // `active` is false while the quiz is not on screen (the path page): Enter must then be left to the page's own buttons.
 // `startRungOf(verb)` is the ladder step a verb's questions start on (from how well it is known), for guided questions.
@@ -120,7 +117,8 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
   function startSitting(items, forSettings) {
     const maxRank = Math.max(1, ...items.map(i => i.verb.rank));
     sitting.current = {
-      queue: items.map(i => ({ verb: i.verb, rung: i.rung, attempts: 0 })),
+      // asked in a shuffled order; `order` below stays the planned one, which the progress bars follow
+      queue: askingOrder(items).map(i => ({ verb: i.verb, rung: i.rung, attempts: 0 })),
       total: items.length,
       finished: 0,
       order: items.map(i => i.verb.verb),
@@ -184,7 +182,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       // the verb comes round again a rung up or down, or is finished
       const result = afterAnswer(current.current, correct);
       s.last = { item: current.current, ...result };
-      if (result.next) s.queue.splice(Math.min(s.queue.length, REQUEUE_AFTER), 0, result.next);
+      if (result.next) s.queue.splice(Math.min(s.queue.length, requeueGap()), 0, result.next);
       if (result.finished) s.finished += 1;
       s.steps.set(verb, stepsAfter(current.current.rung, correct));
       setSittingState(viewOf(s));
@@ -193,7 +191,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
     }
 
     if (!correct && !s && !deck.current.some(v => v.verb === verb)) {
-      deck.current.splice(Math.min(deck.current.length, REQUEUE_AFTER), 0, card.v);
+      deck.current.splice(Math.min(deck.current.length, requeueGap()), 0, card.v);
     }
   }
 
@@ -242,7 +240,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       if (finished) s.finished -= 1;
       const result = afterAnswer(item, true);
       s.last = { item, ...result };
-      if (result.next) s.queue.splice(Math.min(s.queue.length, REQUEUE_AFTER), 0, result.next);
+      if (result.next) s.queue.splice(Math.min(s.queue.length, requeueGap()), 0, result.next);
       if (result.finished) s.finished += 1;
       s.steps.set(verb, stepsAfter(item.rung, true));
       setSittingState(viewOf(s));
