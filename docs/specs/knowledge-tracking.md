@@ -130,7 +130,9 @@ Done when both start the right cards and the settings shown on the page match wh
 **K8. Smarter card choice.** **BUILT** (`lib/sitting.js`, `useQuiz` sittings and guided questions, `#/practice/next`). As built: "Practise next" plans
 a sitting (due reviews oldest first, then the weakest of the frontier block that are not yet Known, then up to 5 new verbs
 in rank order, 15 verbs in all) and runs it up the ladder; a verb leaves the sitting when right at the top step or after 8
-questions. The path page shows what the next sitting holds. The Guided box (Settings, remembered) gives any other
+questions. The path page shows what the next sitting holds. The plan is in rank order on ties, so a sitting shuffles it when it starts
+(`askingOrder`), or players learned the sequence (141, 142, 143...); a wrong answer comes back after a random 3-6 cards
+(`requeueGap`), not a fixed 6. The Guided box (Settings, remembered) gives any other
 selection the same ladder, one question per verb per pass; it is off in conjugation mode. Practise next and block
 practice use meaning questions only. A signed-in player waits for their history before a sitting is planned. [M-L] Depends on K3 and K4. Follows 0011 section 5: sitting of about 15 verbs, at most 5 new;
 due gaps from the starting numbers (Seen/Learning 1 day, Familiar 2, Known 21, Mastered 60); a Guided toggle that picks format and
