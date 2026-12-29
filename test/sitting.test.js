@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LADDER, TOP_RUNG, MAX_ATTEMPTS, startRung, nextRung, afterAnswer, planSitting, dueCount, STEPS, stepsAfter,
+  LADDER, TOP_RUNG, MAX_ATTEMPTS, startRung, nextRung, afterAnswer, planSitting, dueCount, STEPS, stepsAfter, askingOrder, requeueGap, REQUEUE_RANGE,
 } from '../src/lib/sitting.js';
 import { buildBlocks, frontierIndex } from '../src/lib/roadmap.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
@@ -153,4 +153,45 @@ test('progress counts steps: a right answer adds one, a wrong one takes one off,
   assert.equal(STEPS, 4);
   assert.deepEqual([0, 1, 2, 3].map(r => stepsAfter(r, true)), [1, 2, 3, 4], 'step 1 to 2 counts, and the top step makes 4');
   assert.deepEqual([0, 1, 2, 3].map(r => stepsAfter(r, false)), [0, 0, 1, 2]);
+});
+
+// A small seeded generator, so a shuffle in a test can be repeated
+const seeded = seed => () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+
+test('askingOrder keeps exactly the planned verbs, leaves the plan alone, and is not in rank order', () => {
+  const planned = plan([]); // all new: planned in rank order
+  const before = names(planned);
+  const asked = askingOrder(planned, seeded(1));
+  assert.deepEqual(names(planned), before, 'the plan itself is not reordered');
+  assert.deepEqual(names(asked).sort(), [...before].sort());
+  assert.notDeepEqual(names(asked), before);
+});
+
+test('askingOrder gives different orders for different randomness', () => {
+  const planned = plan([]);
+  const a = names(askingOrder(planned, seeded(1)));
+  const b = names(askingOrder(planned, seeded(2)));
+  assert.notDeepEqual(a, b);
+});
+
+test('the shuffle still covers every due verb', () => {
+  const rows = [1, 2, 3].flatMap(n => knownRows(n, 30)); // Known and long unseen: due
+  const planned = plan(rows);
+  const due = planned.filter(i => i.kind === 'due').map(i => i.verb.verb);
+  assert.equal(due.length, 3);
+  const asked = names(askingOrder(planned, seeded(7)));
+  for (const v of due) assert.ok(asked.includes(v));
+});
+
+test('requeueGap is always within its range, and every value in it turns up', () => {
+  const seen = new Set();
+  const random = seeded(3);
+  for (let i = 0; i < 500; i++) {
+    const gap = requeueGap(random);
+    assert.ok(gap >= REQUEUE_RANGE.min && gap <= REQUEUE_RANGE.max);
+    seen.add(gap);
+  }
+  assert.equal(seen.size, REQUEUE_RANGE.max - REQUEUE_RANGE.min + 1);
+  assert.equal(requeueGap(() => 0), REQUEUE_RANGE.min);
+  assert.equal(requeueGap(() => 0.999999), REQUEUE_RANGE.max);
 });
