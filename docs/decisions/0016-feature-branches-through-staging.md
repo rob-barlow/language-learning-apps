@@ -17,8 +17,11 @@ merge can't easily be taken back out.
   `staging` is brought back in line with `main`: normally by merging `main` into `staging`; when it holds abandoned
   experiments, by resetting it to `main` with `git push --force-with-lease`. A force push is done only when the owner asks.
 - The tests (`npm test`) run on the feature branch before the pull request to `main`, not while iterating.
-- Unchanged from 0013: Claude never pushes code to `main`; docs-only changes (`docs/`) go straight to `main`; docs that
-  belong to a feature (its spec, its decision) go on the feature branch so they reach `main` with it.
+- Pushing to `main` (this clarifies 0013, which left it open): Claude pushes to `main` only a commit that touches nothing
+  outside `docs/`, `CLAUDE.md` and the READMEs, and only when the owner asks. Anything else reaches `main` by pull
+  request from a feature branch, which the owner merges.
+- Docs that describe a feature (its spec, its decision) go on that feature branch so they reach `main` with it. Other
+  docs (backlog, notes, a decision not tied to a branch) go straight to `main` under the rule above.
 - Small fixes may skip the ceremony: still a branch and a pull request, but checked quickly on `staging`.
 
 ## Consequences
