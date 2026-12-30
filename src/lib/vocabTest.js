@@ -3,7 +3,7 @@
 // choose English to language, type language to English, type English to language. Getting every verb right passes a
 // stage and unlocks the next. Pure: the passes are kept by hooks/useTestPasses.js.
 
-import { inRange, shuffle } from './deck.js';
+import { inRange, shuffle } from './draw.js';
 import { LADDER } from './sitting.js';
 
 export const STAGES = LADDER.length;

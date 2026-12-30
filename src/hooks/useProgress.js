@@ -14,7 +14,7 @@ import language from '@language';
 import { useConfirm } from '../components/ConfirmDialog.jsx';
 import { api, API_URL } from '../lib/api.js';
 import { DEFAULT_SETTINGS } from '../lib/constants.js';
-import { bandsFromTier } from '../lib/deck.js';
+import { bandsFromTier } from '../lib/draw.js';
 import { MAX_IMPORT_REQUEST_POINTS, MAX_IMPORTED_POINTS, pointsFor } from '../lib/points.js';
 import { importQuestion, mayOffer } from '../lib/sync.js';
 

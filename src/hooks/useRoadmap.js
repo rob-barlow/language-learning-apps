@@ -3,7 +3,7 @@
 
 import { useMemo } from 'react';
 import language from '@language';
-import { inRange } from '../lib/deck.js';
+import { inRange } from '../lib/draw.js';
 import { utcToday } from '../lib/knowledge.js';
 import { buildBlocks, buildGroups, frontierIndex, scopeTo } from '../lib/roadmap.js';
 import { dueCount, planSitting, startRung } from '../lib/sitting.js';

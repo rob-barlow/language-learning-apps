@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import language from '@language';
-import { bandsOf, customRange, rangeProblem } from '../lib/deck.js';
+import { bandsOf, customRange, rangeProblem } from '../lib/draw.js';
 
 const MAX_RANK = language.tiers.at(-1);
 const PRESETS = [10, 25, 50]; // quick "1-N" ranges that fill in the custom boxes

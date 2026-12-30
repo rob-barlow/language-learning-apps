@@ -3,7 +3,7 @@
 
 import { FAMILIAR, KNOWN, FRONTIER_FAMILIAR_NEEDED } from './knowledgeSettings.js';
 import { knowledgeOf } from './knowledge.js';
-import { inRange } from './deck.js';
+import { inRange } from './draw.js';
 
 export const BLOCK_SIZE = 10;
 

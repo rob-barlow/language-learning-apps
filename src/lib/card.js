@@ -9,7 +9,7 @@
 // format 'choice' (meaning cards only, a setting): instead of typing, pick from `options` (strings, one of them right:
 //                 `answerIndex`). Cards typed as usual have no `format`.
 
-import { shuffle } from './deck.js';
+import { shuffle } from './draw.js';
 import { answerMeanings, verbLabel } from './text.js';
 
 const randomItem = items => items[Math.floor(Math.random() * items.length)];

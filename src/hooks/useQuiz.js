@@ -22,7 +22,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import language from '@language';
 import { makeCard } from '../lib/card.js';
-import { drawFromDeck, inPool } from '../lib/deck.js';
+import { drawFromDeck, inPool } from '../lib/draw.js';
 import { grade, isCorrect } from '../lib/grade.js';
 import { LADDER, afterAnswer, askingOrder, nextRung, requeueGap, stepsAfter } from '../lib/sitting.js';
 

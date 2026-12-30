@@ -17,6 +17,6 @@ export const DEFAULT_SETTINGS = {
   // hideKnown: leave out the verbs that are Known or better (lib/knowledge.js)
   // guided: meaning questions only: the app picks each verb's format and direction from how well it is known (lib/sitting.js)
   // custom: null, or { from, to }: an exact range of ranks to practise as well as the bands ("1-17")
-  // bands: which verb ranks to practise, each named by its last rank (see bandsOf in deck.js)
+  // bands: which verb ranks to practise, each named by its last rank (see bandsOf in draw.js)
   tenses: null, // conjugation mode: the tense keys to ask about; null means all of them
 };

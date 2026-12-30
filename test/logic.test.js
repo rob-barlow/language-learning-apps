@@ -6,7 +6,7 @@ import { norm, stripAccents, meanings, answerMeanings, verbLabel, verbForms, dro
 import fr from '../src/languages/fr/index.js';
 import es from '../src/languages/es/index.js';
 import { grade, expectedText, feedbackFor, isCorrect } from '../src/lib/grade.js';
-import { inPool, drawFromDeck, bandsOf, bandsFromTier, customRange, rangeProblem } from '../src/lib/deck.js';
+import { inPool, drawFromDeck, bandsOf, bandsFromTier, customRange, rangeProblem } from '../src/lib/draw.js';
 import { makeCard, describeCard } from '../src/lib/card.js';
 
 const ETRE = {
