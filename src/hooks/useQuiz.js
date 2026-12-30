@@ -102,35 +102,47 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
     }
   }
 
+  // Forget what the last run knew: the deck, each verb's step and the options it was last asked with.
+  function resetBookkeeping() {
+    deck.current = [];
+    rungs.current = new Map();
+    shown.current = new Map();
+  }
+
+  // The parts a sitting and a test have in common. The wrong options of a multiple choice card come from the ranks in
+  // play, so the settings are cut to ranks 1 up to the highest one asked.
+  function sittingBase(items, forSettings) {
+    const maxRank = Math.max(1, ...items.map(i => i.verb.rank));
+    return {
+      queue: items.map(i => ({ verb: i.verb, rung: i.rung, attempts: 0 })),
+      total: items.length,
+      finished: 0,
+      verbs: items.map(i => i.verb), // where multiple choice draws its wrong options
+      settings: { ...forSettings, mode: 'meaning', bands: [], custom: { from: 1, to: maxRank } },
+      last: null,
+    };
+  }
+
   // Throw the deck away and start again (settings changed, or a new page was opened).
   function startOver(forSettings) {
     sitting.current = null;
     setSittingState(null);
-    rungs.current = new Map();
-    deck.current = [];
-    shown.current = new Map();
+    resetBookkeeping();
     nextCard(forSettings);
   }
 
   // Starts a planned sitting (lib/sitting.js planSitting): exactly these verbs, each asked up the ladder, a wrong answer
   // coming round again a few cards later, until each is right at the top step. An empty plan ends at once.
   function startSitting(items, forSettings) {
-    const maxRank = Math.max(1, ...items.map(i => i.verb.rank));
+    const base = sittingBase(items, forSettings);
     sitting.current = {
+      ...base,
       // asked in a shuffled order; `order` below stays the planned one, which the progress bars follow
-      queue: askingOrder(items).map(i => ({ verb: i.verb, rung: i.rung, attempts: 0 })),
-      total: items.length,
-      finished: 0,
+      queue: askingOrder(base.queue),
       order: items.map(i => i.verb.verb),
-      verbs: items.map(i => i.verb), // the verbs of this sitting: where multiple choice draws its wrong options
       steps: new Map(items.map(i => [i.verb.verb, i.rung])), // each verb's progress, see stepsAfter
-      // the wrong options of a multiple choice card come from the ranks in play
-      settings: { ...forSettings, mode: 'meaning', bands: [], custom: { from: 1, to: maxRank } },
-      last: null,
     };
-    deck.current = [];
-    rungs.current = new Map();
-    shown.current = new Map();
+    resetBookkeeping();
     setSittingState(viewOf(sitting.current));
     nextCard();
   }
@@ -138,20 +150,8 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
   // Starts a test (lib/vocabTest.js testItems): each verb asked once at its own rung, a wrong answer is not asked again,
   // and the results are kept for the result screen.
   function startTest(items, forSettings) {
-    const maxRank = Math.max(1, ...items.map(i => i.verb.rank));
-    sitting.current = {
-      queue: items.map(i => ({ verb: i.verb, rung: i.rung, attempts: 0 })),
-      total: items.length,
-      finished: 0,
-      verbs: items.map(i => i.verb),
-      settings: { ...forSettings, mode: 'meaning', bands: [], custom: { from: 1, to: maxRank } },
-      last: null,
-      test: true,
-      results: [],
-    };
-    deck.current = [];
-    rungs.current = new Map();
-    shown.current = new Map();
+    sitting.current = { ...sittingBase(items, forSettings), test: true, results: [] };
+    resetBookkeeping();
     setSittingState({ done: 0, total: items.length, over: false, results: [] });
     nextCard();
   }

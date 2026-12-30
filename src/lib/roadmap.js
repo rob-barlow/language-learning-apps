@@ -3,6 +3,7 @@
 
 import { FAMILIAR, KNOWN, FRONTIER_FAMILIAR_NEEDED } from './knowledgeSettings.js';
 import { knowledgeOf } from './knowledge.js';
+import { inRange } from './deck.js';
 
 export const BLOCK_SIZE = 10;
 
@@ -85,7 +86,7 @@ export function groupsShown(groups, frontier) {
 export function scopeTo(verbs, blocks, within = null) {
   if (!within) return { verbs, blocks, frontier: frontierIndex(blocks) };
   const scoped = blocks.filter(b => b.from >= within.from && b.to <= within.to);
-  const inside = verbs.filter(v => v.rank >= within.from && v.rank <= within.to);
+  const inside = verbs.filter(v => inRange(v, within));
   return { verbs: inside, blocks: scoped, frontier: frontierIndex(scoped), size: inside.length, maxNew: inside.length, weakIn: 'all' };
 }
 
