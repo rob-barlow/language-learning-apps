@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verbKnowledge, knowledgeByVerb, knowledgeOf, dayNumber, utcToday, levelName } from '../src/lib/knowledge.js';
 import {
-  NEW, SEEN, LEARNING, FAMILIAR, KNOWN, MASTERED, LEVELS, LEVEL_SCORE, TIERS, DECAY_DAYS, DUE_GAP_DAYS,
-  MASTERED_GAP_DAYS,
+  NEW, SEEN, LEARNING, FAMILIAR, KNOWN, SECURE, MASTERED, LEVELS, LEVEL_SCORE, TIERS, DECAY_DAYS, DUE_GAP_DAYS,
+  MASTERED_GAP_DAYS, SECURE_COLD_DAYS, CLAIMED_DUE_GAP_DAYS,
 } from '../src/lib/knowledgeSettings.js';
 
 // Short helpers: a day is 'YYYY-MM-DD'; `d(n)` is January n of a year with no surprises, so gaps are easy to read.
@@ -14,21 +14,27 @@ const wrong = (tier, day) => ({ verb: 'go', tier, day, right: false, wrong: true
 const choice = day => right('choice', day);
 const toEn = day => right('typed-fr-en', day);
 const fromEn = day => right('typed-en-fr', day);
+// Cold successes (typed English -> language, nothing else asked that day) on 3 days: Secure. A 21-day gap and one more: Mastered.
+const secure = [fromEn(d(1)), fromEn(d(2)), fromEn(d(3))];
+const mastered = [...secure, fromEn(later(3, 21))];
 const levelOf = (rows, claim = null, today = d(31)) => verbKnowledge(rows, claim, today).level;
 
 test('the levels, their scores and the evidence tiers', () => {
-  assert.deepEqual(LEVELS, ['New', 'Seen', 'Learning', 'Familiar', 'Known', 'Mastered']);
-  assert.deepEqual(LEVEL_SCORE, [0, 10, 30, 60, 100, 100]);
+  assert.deepEqual(LEVELS, ['New', 'Seen', 'Learning', 'Familiar', 'Known', 'Secure', 'Mastered']);
+  assert.deepEqual(LEVEL_SCORE, [0, 10, 30, 60, 100, 100, 100]);
   assert.deepEqual(TIERS, ['choice', 'typed-fr-en', 'typed-en-fr']);
   assert.equal(levelName(KNOWN), 'Known');
 });
 
 test('the tuning numbers keep their relationships: a verb is due again before it decays', () => {
   assert.ok(DUE_GAP_DAYS[KNOWN] < DECAY_DAYS[KNOWN]);
+  assert.ok(DUE_GAP_DAYS[SECURE] < DECAY_DAYS[SECURE]);
   assert.ok(DUE_GAP_DAYS[MASTERED] < DECAY_DAYS[MASTERED]);
-  assert.ok(MASTERED_GAP_DAYS <= DECAY_DAYS[KNOWN], 'a Known verb can reach Mastered before it decays');
+  assert.ok(CLAIMED_DUE_GAP_DAYS < DECAY_DAYS[KNOWN], 'a claimed Known verb is due before it decays');
+  assert.ok(MASTERED_GAP_DAYS <= DECAY_DAYS[SECURE], 'a Secure verb can reach Mastered before it decays');
+  assert.equal(SECURE_COLD_DAYS, 3);
   // longer gaps for stronger levels
-  const gaps = [SEEN, LEARNING, FAMILIAR, KNOWN, MASTERED].map(l => DUE_GAP_DAYS[l]);
+  const gaps = [SEEN, LEARNING, FAMILIAR, KNOWN, SECURE, MASTERED].map(l => DUE_GAP_DAYS[l]);
   assert.deepEqual(gaps, [...gaps].sort((a, b) => a - b));
   assert.deepEqual(LEVEL_SCORE, [...LEVEL_SCORE].sort((a, b) => a - b));
 });
@@ -77,17 +83,44 @@ test('multiple choice does not add to the typed days Known needs', () => {
   assert.equal(levelOf([choice(d(1)), fromEn(d(2))]), FAMILIAR);
 });
 
-test('Mastered: Known, then typed right again 21 or more days after the last typed success', () => {
-  const known = [fromEn(d(1)), toEn(d(2))];
-  assert.equal(levelOf([...known, toEn(later(2, 20))], null, later(2, 20)), KNOWN, '20 days is not enough');
-  assert.equal(levelOf([...known, toEn(later(2, 21))], null, later(2, 21)), MASTERED);
-  assert.equal(levelOf([...known, choice(later(2, 40))], null, later(2, 40)), KNOWN, 'multiple choice cannot master');
+test('Secure: cold English -> language successes on 3 separate days, after Known', () => {
+  assert.equal(levelOf([fromEn(d(1)), fromEn(d(2))]), KNOWN, 'two cold days are Known');
+  assert.equal(levelOf(secure), SECURE);
+  assert.equal(levelOf([fromEn(d(1)), fromEn(d(2)), fromEn(d(2)), fromEn(d(2))]), KNOWN, 'repeats in a day are one day');
 });
 
-test('a typed miss lowers Known to Familiar and Mastered to Known; other levels do not fall', () => {
+test('a day is cold only if the verb was asked no other way that day: a language -> English or choice answer spoils it', () => {
+  const warm = day => [toEn(day), fromEn(day)];
+  assert.equal(levelOf([fromEn(d(1)), fromEn(d(2)), ...warm(d(3))]), KNOWN, 'primed by typed language -> English');
+  assert.equal(levelOf([fromEn(d(1)), fromEn(d(2)), choice(d(3)), fromEn(d(3))]), KNOWN, 'primed by multiple choice');
+  assert.equal(levelOf([fromEn(d(1)), fromEn(d(2)), wrong('choice', d(3)), fromEn(d(3))]), KNOWN, 'a wrong choice answer is still a sighting');
+  // A day that is not cold neither counts nor breaks the run: the cold days do not have to be neighbours.
+  assert.equal(levelOf([fromEn(d(1)), fromEn(d(2)), ...warm(d(3)), fromEn(d(4))]), SECURE);
+});
+
+test('a typed miss starts the cold run again', () => {
+  const rows = [fromEn(d(1)), fromEn(d(2)), wrong('typed-fr-en', d(3)), fromEn(d(4)), fromEn(d(5))];
+  assert.equal(levelOf(rows), KNOWN, 'two cold days since the miss');
+  assert.equal(levelOf([...rows, fromEn(d(6))]), SECURE, 'the third cold day since the miss');
+});
+
+test('only English -> language can be cold: language -> English alone never makes Secure', () => {
+  assert.equal(levelOf([fromEn(d(1)), toEn(d(2)), toEn(d(3)), toEn(d(4))]), KNOWN);
+});
+
+test('Mastered: Secure, then a cold success 21 or more days after the last typed success', () => {
+  assert.equal(levelOf([...secure, fromEn(later(3, 20))], null, later(3, 20)), SECURE, '20 days is not enough');
+  assert.equal(levelOf(mastered, null, later(3, 21)), MASTERED);
+  assert.equal(levelOf([...secure, toEn(later(3, 21))], null, later(3, 21)), SECURE, 'a language -> English answer is not cold');
+  assert.equal(levelOf([...secure, choice(later(3, 40))], null, later(3, 40)), SECURE, 'multiple choice cannot master');
+  assert.equal(levelOf([fromEn(d(1)), toEn(d(2)), fromEn(later(2, 21))], null, later(2, 21)), KNOWN, 'Known alone cannot jump to Mastered');
+});
+
+test('a typed miss lowers Known to Familiar, Secure to Known and Mastered to Secure; other levels do not fall', () => {
   assert.equal(levelOf([fromEn(d(1)), toEn(d(2)), wrong('typed-en-fr', d(3))]), FAMILIAR);
-  const mastered = [fromEn(d(1)), toEn(d(2)), toEn(later(2, 21))];
-  assert.equal(levelOf([...mastered, wrong('typed-fr-en', later(2, 22))], null, later(2, 22)), KNOWN);
+  assert.equal(levelOf([...mastered, wrong('typed-fr-en', later(3, 22))], null, later(3, 22)), SECURE);
+  assert.equal(levelOf([...secure, wrong('typed-fr-en', d(4))]), KNOWN, 'Secure falls to Known, and must earn its cold days again');
+  assert.equal(levelOf([...secure, wrong('typed-fr-en', d(4)), fromEn(d(5))]), KNOWN);
   assert.equal(levelOf([toEn(d(1)), wrong('typed-fr-en', d(2))]), FAMILIAR, 'Familiar stays');
   assert.equal(levelOf([choice(d(1)), wrong('typed-fr-en', d(2))]), LEARNING, 'Learning stays');
   assert.equal(levelOf([wrong('typed-fr-en', d(1))]), SEEN);
@@ -98,9 +131,8 @@ test('a wrong multiple-choice answer never lowers a level', () => {
 });
 
 test('a verb falls at most one level a day, however many misses', () => {
-  const mastered = [fromEn(d(1)), toEn(d(2)), toEn(later(2, 21))];
-  const rows = [...mastered, wrong('typed-fr-en', later(2, 22)), wrong('typed-en-fr', later(2, 22))];
-  assert.equal(levelOf(rows, null, later(2, 22)), KNOWN);
+  const rows = [...mastered, wrong('typed-fr-en', later(3, 22)), wrong('typed-en-fr', later(3, 22))];
+  assert.equal(levelOf(rows, null, later(3, 22)), SECURE);
 });
 
 test('a miss stands for its day: a success later the same day does not undo it', () => {
@@ -129,10 +161,10 @@ test('one typed success on a later day restores the lost step', () => {
   assert.equal(levelOf([...rows, choice(d(4))]), FAMILIAR, 'multiple choice does not restore it');
 });
 
-test('restoring Mastered also needs its 21-day gap', () => {
-  const rows = [fromEn(d(1)), toEn(d(2)), toEn(later(2, 21)), wrong('typed-fr-en', later(2, 22))];
-  assert.equal(levelOf([...rows, toEn(later(2, 23))], null, later(2, 23)), KNOWN, 'too soon after the last success');
-  assert.equal(levelOf([...rows, toEn(later(2, 21 + 21))], null, later(2, 42)), MASTERED);
+test('restoring Mastered also needs its 21-day gap and a cold answer', () => {
+  const rows = [...mastered, wrong('typed-fr-en', later(3, 22))];
+  assert.equal(levelOf([...rows, fromEn(later(3, 23))], null, later(3, 23)), SECURE, 'too soon after the last success');
+  assert.equal(levelOf([...rows, fromEn(later(3, 21 + 22))], null, later(3, 43)), MASTERED);
 });
 
 test('the order of rows in the input does not matter', () => {
@@ -147,7 +179,7 @@ test('a digest row with right and wrong together is a miss day', () => {
   assert.equal(levelOf([both, toEn(d(2))]), FAMILIAR);
 });
 
-test('decay is display-only and one step: Known unseen 30 days shows Familiar, Mastered unseen 90 shows Known', () => {
+test('decay is display-only and one step: Known unseen 30 days shows Familiar, Secure 60 shows Known, Mastered 90 shows Secure', () => {
   const known = [fromEn(d(1)), toEn(d(2))];
   let k = verbKnowledge(known, null, later(2, 29));
   assert.deepEqual([k.level, k.shown, k.decayed, k.score], [KNOWN, KNOWN, false, 100]);
@@ -156,10 +188,13 @@ test('decay is display-only and one step: Known unseen 30 days shows Familiar, M
   k = verbKnowledge(known, null, later(2, 500));
   assert.equal(k.shown, FAMILIAR, 'capped at one step');
 
-  const mastered = [...known, toEn(later(2, 21))];
-  assert.equal(verbKnowledge(mastered, null, later(2, 21 + 89)).shown, MASTERED);
-  k = verbKnowledge(mastered, null, later(2, 21 + 90));
+  assert.equal(verbKnowledge(secure, null, later(3, 59)).shown, SECURE);
+  k = verbKnowledge(secure, null, later(3, 60));
   assert.deepEqual([k.shown, k.decayed, k.score], [KNOWN, true, 100]);
+
+  assert.equal(verbKnowledge(mastered, null, later(3, 21 + 89)).shown, MASTERED);
+  k = verbKnowledge(mastered, null, later(3, 21 + 90));
+  assert.deepEqual([k.shown, k.decayed, k.score], [SECURE, true, 100]);
 });
 
 test('lower levels do not decay', () => {
@@ -190,8 +225,7 @@ test('a claim decays like any Known verb', () => {
 });
 
 test('a claim does not lower a verb that is already stronger, and keeps earned evidence', () => {
-  const mastered = [fromEn(d(1)), toEn(d(2)), toEn(later(2, 21))];
-  assert.equal(levelOf(mastered, { day: later(2, 25) }, later(2, 25)), MASTERED);
+  assert.equal(levelOf(mastered, { day: later(3, 25) }, later(3, 25)), MASTERED);
 });
 
 test('after a claim a typed success clears the marker and a typed miss drops it to Familiar', () => {

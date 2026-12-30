@@ -1,6 +1,6 @@
 # 0011: How well a player knows a verb, and how practice is guided
 
-Status: accepted. Supersedes [0005](0005-mastery-algorithm-parked.md). Scope: meaning questions only. Conjugation gets its
+Status: accepted. Supersedes [0005](0005-mastery-algorithm-parked.md). Partly changed by [0019](0019-secure-level-and-cold-answers.md) (a Secure level, cold answers, Mastered, due gaps and where a review starts). Scope: meaning questions only. Conjugation gets its
 own decision later. Every language follows the same rules, Hindi included; a rule only counts the question types a
 language actually has.
 
