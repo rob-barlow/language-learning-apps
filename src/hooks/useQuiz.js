@@ -86,7 +86,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       setCard({ ...make(item.verb, rungSettings(s.settings, item.rung), cardCount.current, s.verbs), rung: item.rung });
       return;
     }
-    const verb = drawFromDeck(deck.current, language.verbs, forSettings, isKnown, lastVerb.current, language.tiers);
+    const verb = drawFromDeck(deck.current, decksOf(language).verbs, forSettings, isKnown, lastVerb.current, language.tiers);
     setOutcome(null);
     setInput('');
     if (!verb) {

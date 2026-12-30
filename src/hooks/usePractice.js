@@ -26,7 +26,7 @@ export function usePractice({ route, knowledge, roadmap, tests, progress }) {
 
   const quiz = useQuiz({
     settings: effective,
-    isKnown: verb => knowledgeOf(knowledge.knowledge, verb).shown >= KNOWN,
+    isKnown: verb => knowledgeOf(knowledge.knowledge, verb.verb).shown >= KNOWN,
     onAnswer: recordAnswer,
     onReport: reportAnswer,
     active: route.page === 'practice',

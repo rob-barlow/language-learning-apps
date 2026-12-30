@@ -4,10 +4,12 @@ import {
   LADDER, TOP_RUNG, MAX_ATTEMPTS, startRung, nextRung, afterAnswer, planSitting, dueCount, STEPS, stepsAfter, askingOrder, requeueGap, REQUEUE_RANGE,
 } from '../src/lib/sitting.js';
 import { buildBlocks, frontierIndex } from '../src/lib/roadmap.js';
+import { decksOf } from '../src/decks/index.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
 import { NEW, SEEN, LEARNING, FAMILIAR, KNOWN, SECURE, MASTERED, DUE_GAP_DAYS, DECAY_DAYS, CLAIMED_DUE_GAP_DAYS } from '../src/lib/knowledgeSettings.js';
 
 const verbs = Array.from({ length: 100 }, (_, i) => ({ rank: i + 1, verb: `v${i + 1}`, english: `to v${i + 1}` }));
+const deck = decksOf({ verbs }).verbs; // the Verbs deck of a made-up language with these verbs
 const TODAY = '2026-12-14';
 const ago = n => new Date(Date.UTC(2026, 11, 14 - n)).toISOString().slice(0, 10);
 const row = (verb, tier, day, right = true) => ({ verb: `v${verb}`, tier, day: ago(day), right, wrong: !right });
@@ -15,8 +17,8 @@ const typedOnce = (verb, day) => row(verb, 'typed-fr-en', day); // Familiar
 const knownRows = (verb, day = 5) => [row(verb, 'typed-en-fr', day + 1), row(verb, 'typed-fr-en', day)]; // Known, last seen `day` ago
 const plan = (rows, claims = [], opts = {}) => {
   const knowledge = knowledgeByVerb(rows, claims, TODAY);
-  const blocks = buildBlocks(verbs, knowledge);
-  return planSitting({ verbs, knowledge, blocks, frontier: frontierIndex(blocks), today: TODAY, ...opts });
+  const blocks = buildBlocks(deck, knowledge);
+  return planSitting({ deck, verbs, knowledge, blocks, frontier: frontierIndex(blocks), today: TODAY, ...opts });
 };
 const names = p => p.map(i => i.verb.verb);
 
@@ -163,8 +165,8 @@ test('dueCount: seen verbs past their gap are due, new verbs and ones seen today
     ...knownRows(1, 30), // Known, last seen 30 days ago: due (gap 21)
     ...knownRows(2, 1), // Known, seen yesterday: not due
   ], [], TODAY);
-  assert.equal(dueCount(verbs.slice(0, 5), knowledge, TODAY), 1, 'v3 to v5 are New');
-  assert.equal(dueCount([], knowledge, TODAY), 0);
+  assert.equal(dueCount(deck, verbs.slice(0, 5), knowledge, TODAY), 1, 'v3 to v5 are New');
+  assert.equal(dueCount(deck, [], knowledge, TODAY), 0);
 });
 
 test('progress counts steps: a right answer adds one, a wrong one takes one off, never below 0', () => {
