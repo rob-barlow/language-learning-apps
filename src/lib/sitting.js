@@ -1,7 +1,7 @@
 // "Practise next" and guided questions (decision 0011, section 5): which verbs a sitting holds, and how each is asked.
 // Pure: the knowledge map in, a plan out.
 
-import { shuffle } from './deck.js';
+import { shuffle } from './draw.js';
 import { dayNumber, knowledgeOf } from './knowledge.js';
 import { CLAIMED_DUE_GAP_DAYS, DUE_GAP_DAYS, FAMILIAR, KNOWN, LEARNING, NEW, SITTING } from './knowledgeSettings.js';
 
@@ -46,7 +46,7 @@ export function afterAnswer(item, correct) {
 
 // The order a sitting asks its verbs in. planSitting sorts by rank on ties, so asked as planned the verbs would come in
 // runs like 141, 142, 143 and a player learns the sequence instead of the words. planSitting stays ordered (the path page
-// previews it and must not change on every render); the shuffle happens when a sitting starts. `random` as in deck.js.
+// previews it and must not change on every render); the shuffle happens when a sitting starts. `random` as in draw.js.
 export const askingOrder = (plan, random = Math.random) => shuffle([...plan], random);
 
 // A wrong answer comes round again after this many other cards: a random number in this range, so it cannot be counted

@@ -6,8 +6,9 @@ import { norm, stripAccents, meanings, answerMeanings, verbLabel, verbForms, dro
 import fr from '../src/languages/fr/index.js';
 import es from '../src/languages/es/index.js';
 import { grade, expectedText, feedbackFor, isCorrect } from '../src/lib/grade.js';
-import { inPool, drawFromDeck, bandsOf, bandsFromTier, customRange, rangeProblem } from '../src/lib/deck.js';
+import { inPool, drawFromDeck, bandsOf, bandsFromTier, customRange, rangeProblem } from '../src/lib/draw.js';
 import { makeCard, describeCard } from '../src/lib/card.js';
+import { decksOf } from '../src/decks/index.js';
 
 const ETRE = {
   rank: 1, verb: 'être', english: 'to be, to exist (somewhere)',
@@ -18,7 +19,7 @@ const ETRE = {
     futur_simple: ['je serai', '', '', '', '', ''],
   },
 };
-const meaningCard = (dir = 'fr-en') => makeCard(ETRE, { mode: 'meaning', dir }, 1, fr);
+const meaningCard = (dir = 'fr-en') => makeCard(ETRE, { mode: 'meaning', dir }, 1, decksOf(fr).verbs);
 
 test('text helpers', () => {
   assert.equal(stripAccents('été à la fête'), 'ete a la fete');
@@ -69,8 +70,8 @@ test('feedback labels; "skip" is shown in the "bad" colour', () => {
   assert.deepEqual(feedbackFor('ok'), { label: 'Correct!', tone: 'ok', tip: null });
   assert.deepEqual(feedbackFor('skip'), { label: 'The answer is', tone: 'bad', tip: null });
   assert.deepEqual(feedbackFor('bad'), { label: 'Not quite', tone: 'bad', tip: null });
-  assert.equal(expectedText(meaningCard('fr-en')), ETRE.english);
-  assert.equal(expectedText(meaningCard('en-fr')), 'être');
+  assert.equal(expectedText(meaningCard('fr-en'), fr), ETRE.english);
+  assert.equal(expectedText(meaningCard('en-fr'), fr), 'être');
 });
 
 test('a missing accent is shown as correct, in green, with a reminder about accents', () => {
@@ -163,7 +164,7 @@ test('drawFromDeck: skips verbs that left the selection, and handles an empty se
 
 test('cards: conjugation cards only ask about forms that exist', () => {
   for (let i = 0; i < 200; i++) {
-    const card = makeCard(ETRE, { mode: 'conj', dir: 'fr-en' }, i, fr);
+    const card = makeCard(ETRE, { mode: 'conj', dir: 'fr-en' }, i, decksOf(fr).verbs);
     assert.ok(card.expected, 'expected form must not be empty');
     assert.notEqual(card.tense, 'passe_compose'); // that tense is entirely empty
   }

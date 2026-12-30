@@ -3,6 +3,8 @@
 // The "deck" is a shuffled array of the verbs in the current selection. Every verb appears once
 // per pass; a wrong answer is slotted back in a few cards later (see useQuiz). When the deck runs
 // out it is rebuilt and reshuffled.
+//
+// (Not to be confused with a word deck: the Verbs, Phrases... that the app teaches, see src/decks/.)
 
 // The verbs are offered in bands of rank, cut at the language's `tiers`: [100, 300, 500, 1000] gives
 // 1-100, 101-300, 301-500 and 501-1000. A band is named by its last rank, which is what settings.bands holds.

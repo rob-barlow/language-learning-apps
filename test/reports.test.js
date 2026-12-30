@@ -5,27 +5,28 @@ import assert from 'node:assert/strict';
 import { reportBody, makeCard } from '../src/lib/card.js';
 import { extraKey } from '../src/lib/grade.js';
 import fr from '../src/languages/fr/index.js';
+import { decksOf } from '../src/decks/index.js';
 
 const aller = fr.verbs.find(v => v.verb === 'aller');
 
 test('a meaning report carries the direction and nothing about tense or person', () => {
   const card = { id: 1, v: aller, mode: 'meaning', dir: 'fr-en' };
-  assert.deepEqual(reportBody(card, 'travel'), { verb: 'aller', mode: 'meaning', dir: 'fr-en', typed: 'travel' });
+  assert.deepEqual(reportBody(card, 'travel', fr), { verb: 'aller', mode: 'meaning', dir: 'fr-en', typed: 'travel' });
 });
 
 test('a conjugation report carries the tense and person, but no direction', () => {
   const card = { id: 2, v: aller, mode: 'conj', dir: 'fr-en', tense: 'present', person: 3, expected: 'nous allons' };
-  assert.deepEqual(reportBody(card, 'nous irons'), { verb: 'aller', mode: 'conj', tense: 'present', person: 3, typed: 'nous irons' });
+  assert.deepEqual(reportBody(card, 'nous irons', fr), { verb: 'aller', mode: 'conj', tense: 'present', person: 3, typed: 'nous irons' });
 });
 
 test('a report names the same card as the extra-answers key', () => {
   const settings = { mode: 'conj', dir: 'fr-en', tenses: null };
   for (const settingsFor of [{ mode: 'meaning', dir: 'fr-en' }, { mode: 'meaning', dir: 'en-fr' }, settings]) {
-    const card = makeCard(aller, settingsFor, 1, fr);
-    const body = reportBody(card, 'x');
+    const card = makeCard(aller, settingsFor, 1, decksOf(fr).verbs);
+    const body = reportBody(card, 'x', fr);
     const rebuilt = body.mode === 'conj'
       ? `${body.verb}|conj|${body.tense}|${body.person}`
       : `${body.verb}|meaning|${body.dir}`;
-    assert.equal(rebuilt, extraKey(card));
+    assert.equal(rebuilt, extraKey(card, fr));
   }
 });

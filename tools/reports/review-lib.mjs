@@ -2,7 +2,7 @@
 // each against the language data, deciding what to accept, and writing the extra-answers file.
 // Design: docs/specs/answer-feedback.md, decision 0008.
 
-import { extraKey, grade, expectedText } from '../../src/lib/grade.js';
+import { extraKeyFor, grade, expectedText } from '../../src/lib/grade.js';
 
 // Rows of answer_reports (status 'new' or 'rejected') -> one group per card and typed answer that still has a `new`
 // report. `id` is the lowest id in the group: it is what you pass to `accept` and `reject`, and it stays the same when
@@ -10,8 +10,7 @@ import { extraKey, grade, expectedText } from '../../src/lib/grade.js';
 export function groupReports(rows) {
   const groups = new Map();
   for (const row of rows) {
-    const card = { mode: row.mode, dir: row.dir, tense: row.tense, person: row.person, v: { verb: row.verb } };
-    const key = extraKey(card);
+    const key = extraKeyFor(row.verb, row); // a report holds the item's key already
     const groupKey = `${row.lang}|${key}|${row.typed}`;
     if (!groups.has(groupKey)) {
       groups.set(groupKey, { lang: row.lang, key, verb: row.verb, mode: row.mode, dir: row.dir, tense: row.tense, person: row.person, typed: row.typed, ids: [], senders: new Set(), rejectedBefore: 0 });
@@ -46,7 +45,7 @@ export function inspect(group, language) {
     card = { mode: 'conj', v, tense: group.tense, person: group.person, expected };
   }
   const alreadyCounts = grade(group.typed, card, { ...language, extraAnswers: undefined }) !== 'bad';
-  return { expected: expectedText(card), alreadyCounts };
+  return { expected: expectedText(card, language), alreadyCounts };
 }
 
 // Decide what accepting or rejecting the groups with these ids (`wanted`) means. Nothing is applied here.

@@ -19,8 +19,8 @@ const conjCard = (v, tense, person) => ({ mode: 'conj', v, tense, person, expect
 const withExtras = extraAnswers => ({ ...fr, extraAnswers });
 
 test('keys name the verb, the mode and the direction, or the tense and person', () => {
-  assert.equal(extraKey(meaningCard(aller, 'fr-en')), 'aller|meaning|fr-en');
-  assert.equal(extraKey(conjCard(etre, 'present', 2)), 'être|conj|present|2');
+  assert.equal(extraKey(meaningCard(aller, 'fr-en'), fr), 'aller|meaning|fr-en');
+  assert.equal(extraKey(conjCard(etre, 'present', 2), fr), 'être|conj|present|2');
 });
 
 test('without extras nothing changes', () => {
@@ -61,7 +61,7 @@ test('extras never make a right answer wrong or change what is shown', () => {
   const lang = withExtras({ 'aller|meaning|fr-en': ['travel'] });
   const card = meaningCard(aller, 'fr-en');
   assert.equal(grade('go', card, lang), 'ok');
-  assert.equal(expectedText(card), aller.english);
+  assert.equal(expectedText(card, lang), aller.english);
 });
 
 for (const [code, language] of Object.entries(LANGUAGES)) {
@@ -82,7 +82,7 @@ for (const [code, language] of Object.entries(LANGUAGES)) {
         assert.ok(Number.isInteger(person) && v.conjugations[third]?.[person], `${key}: that person has no form`);
         card = conjCard(v, third, person);
       }
-      assert.equal(extraKey(card), key, `${key}: key is not in the canonical form`);
+      assert.equal(extraKey(card, language), key, `${key}: key is not in the canonical form`);
       assert.ok(Array.isArray(list) && list.length > 0, `${key}: needs a non-empty list`);
       for (const extra of list) {
         const where = `${key} -> "${extra}"`;

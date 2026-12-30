@@ -35,6 +35,44 @@ export default [
 - Progress, answer events and reports gain a `deck` field. Rows from before are read as `verbs`. Decision 0002
   (the event log) is the place to check this against, and the API repo needs a migration.
 
+## Deck shape (step 2)
+
+Today the shared code reads the verb's own fields (`v.verb`, `v.english`, `verbLabel`, `verbForms`, `answerMeanings`) and
+`language.verbs` directly, in about 18 files. The fields are renamed nowhere: `verbs.js` is generated and the API keys
+history by the infinitive. Instead the shared code asks a **deck** object, and the Verbs deck answers from the verb data.
+
+```js
+{
+  id: 'verbs',
+  items,                     // the entries, each with a numeric `rank` (1 = first); ranks are unique within the deck
+  keyOf(item),               // identity: the history key, the extra-answers key, the API's name for it ("aller")
+  promptOf(item),            // the language side as shown ("aller", "करना (karnā)", "se souvenir")
+  formsOf(item),             // what may be typed for the language side (promptOf and its variants, as verbForms now)
+  meaningsOf(item),          // the English answers that count (as answerMeanings now)
+  englishOf(item),           // the English as shown after answering
+  conjugate: fn | undefined, // verbs only: builds a conjugation card; a deck without it offers meaning cards only
+}
+```
+
+- `src/decks/verbs.js` builds this from `language` (reusing `verbLabel`, `verbForms`, `answerMeanings` from `lib/text.js`,
+  which stay as the Verbs deck's own helpers). `src/decks/index.js` lists a language's decks; step 2 has only `verbs`.
+- **What takes a deck instead of `language.verbs`:** `card.js` (options, cards, `describeCard`), `grade.js` (the answer
+  sets and `expectedText`), `useQuiz`, `usePractice`, `useRoadmap`, `roadmap.js`, `sitting.js`, `vocabTest.js`,
+  `deck.js`, the Progress page. The pure functions take the deck as an argument, as they take `language` now, so tests
+  can pass a small deck.
+- **Stays verbs only:** conjugation cards, tenses, `RegularVerbs`, the conjugation mode in Settings, and Versus (it
+  builds its cards from the Verbs deck directly, per the Versus section). `card.mode === 'conj'` is only ever made by
+  `deck.conjugate`.
+- **Not changed in step 2:** the history and knowledge keys stay the bare infinitive. How a second deck's keys are
+  told apart from verbs (a `deck` column, or a prefix) is decided in step 3, with the API migration.
+- **Name clash:** `lib/deck.js` is the shuffled question deck (what to ask next), not this. It is renamed `lib/draw.js`
+  in the first commit of step 2 so "deck" means one thing.
+
+**Checks.** A test builds the Verbs deck for each language and checks it against the raw verbs: same key, prompt, forms
+and meanings for every verb, ranks unique. Existing tests keep passing with the deck passed in; no behaviour changes.
+The commits go in dependency order (rename `lib/deck.js`; add the Verbs deck; then one commit per area switched over),
+so each can be reviewed and reverted on its own.
+
 ## UI
 - Home gets a deck picker. With only Verbs and Phrases it is two tabs; the block and group layout is reused per deck.
 - Phrases practice has a subtype filter (all, prepositional, conjunctive, verbal, ...).

@@ -48,7 +48,7 @@ export const api = {
       },
     }),
   // "I think what I typed should have counted": stored for the owner to review (see docs/specs/answer-feedback.md).
-  reportAnswer: (card, typed) => request('/reports', { method: 'POST', body: reportBody(card, typed) }),
+  reportAnswer: (card, typed) => request('/reports', { method: 'POST', body: reportBody(card, typed, language) }),
   // One-off: adds a signed-out player's points to the account (the server caps them). -> { imported, total }
   importPoints: points => request('/answers/import', { method: 'POST', body: { points } }),
   // -> the account's all-time points in this language

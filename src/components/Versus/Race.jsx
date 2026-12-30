@@ -65,7 +65,7 @@ export default function Race({ state, answer, setReady, now, onBack }) {
   // Sends the answer; `answer` says no if it is too soon after the last one, and then the typed text stays.
   function send(correct, typed = input.trim()) {
     if (!card || !answer(correct, typed)) return;
-    setLast({ prompt: questionText(card, language), answer: expectedText(card), correct }); // the question as shown, so "go = aller" when asked in English
+    setLast({ prompt: questionText(card, language), answer: expectedText(card, language), correct }); // the question as shown, so "go = aller" when asked in English
     setInput('');
   }
 

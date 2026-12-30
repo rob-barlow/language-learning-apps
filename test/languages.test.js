@@ -14,6 +14,7 @@ import fr from '../src/languages/fr/index.js';
 import it from '../src/languages/it/index.js';
 import es from '../src/languages/es/index.js';
 import hi from '../src/languages/hi/index.js';
+import { decksOf } from '../src/decks/index.js';
 
 // The languages with conjugation data. Hindi (meaning questions only) is tested in hindi.test.js.
 const LANGUAGES = { fr, it, es };
@@ -77,7 +78,7 @@ for (const [code, language] of Object.entries(LANGUAGES)) {
     for (const v of verbs) {
       // meaning questions, both directions
       for (const dir of ['fr-en', 'en-fr']) {
-        const card = makeCard(v, { mode: 'meaning', dir }, 1, language);
+        const card = makeCard(v, { mode: 'meaning', dir }, 1, decksOf(language).verbs);
         const answer = dir === 'fr-en' ? meanings(v.english)[0] : v.verb;
         assert.equal(grade(answer, card, language), 'ok', `${v.verb} ${dir}: "${answer}"`);
       }
@@ -85,7 +86,7 @@ for (const [code, language] of Object.entries(LANGUAGES)) {
       for (const { key } of language.tenses) {
         v.conjugations[key].forEach((form, person) => {
           if (!form) return;
-          const card = { ...makeCard(v, { mode: 'conj', dir: 'fr-en' }, 1, language), tense: key, person, expected: form };
+          const card = { ...makeCard(v, { mode: 'conj', dir: 'fr-en' }, 1, decksOf(language).verbs), tense: key, person, expected: form };
           assert.equal(grade(form, card, language), 'ok', `${v.verb} ${key}[${person}]: "${form}"`);
           const bare = form.replace(language.pronouns, '');
           // the whole pronoun comes off ("ils parlent" -> "parlent", not "s parlent"): what is taken ends at a space or apostrophe

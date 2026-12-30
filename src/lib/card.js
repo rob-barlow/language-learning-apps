@@ -1,6 +1,9 @@
-// A "card" is one question: a verb plus how it is being asked.
+// A "card" is one question: an item of a deck (a verb, for now) plus how it is being asked.
 //
-//   { id, v, mode, dir, tense, person, expected, format, options, answerIndex }
+//   { id, deck, v, mode, dir, tense, person, expected, format, options, answerIndex }
+//
+// deck: the id of the deck `v` belongs to (src/decks/); a card without one is a verbs card (see deckOf).
+// v:    the item itself, read only through its deck.
 //
 // mode 'meaning': translate the verb. dir 'fr-en' means "from the language into English" and
 //                 'en-fr' the other way (the codes are historical; they apply to every language).
@@ -9,10 +12,11 @@
 // format 'choice' (meaning cards only, a setting): instead of typing, pick from `options` (strings, one of them right:
 //                 `answerIndex`). Cards typed as usual have no `format`.
 
-import { shuffle } from './deck.js';
-import { answerMeanings, verbLabel } from './text.js';
+import { decksOf, deckOf } from '../decks/index.js';
+import { shuffle } from './draw.js';
 
-const randomItem = items => items[Math.floor(Math.random() * items.length)];
+// A whole number from 0 to n-1, for `deck.conjugate`.
+const randomIndex = n => Math.floor(Math.random() * n);
 
 // How many options a multiple choice card offers, the right one included.
 export const CHOICE_COUNT = 4;
@@ -42,14 +46,14 @@ export function seededRandom(seed) {
 //                  from the ranks of the selection, as before. A 1v1 race gives none: its options are dealt by seed.
 //   extra.avoid    the wrong options this verb was asked with last time: verbs not among them are drawn first, so the
 //                  options change from one asking to the next as far as the session allows.
-export function choiceOptions(verb, dir, language, settings, random = Math.random, extra = {}) {
-  const text = v => (dir === 'fr-en' ? v.english : verbLabel(v));
-  const mine = new Set(answerMeanings(verb));
-  const clash = v => v.verb === verb.verb || text(v) === text(verb) || answerMeanings(v).some(m => mine.has(m));
+export function choiceOptions(verb, dir, deck, settings, random = Math.random, extra = {}) {
+  const text = v => (dir === 'fr-en' ? deck.englishOf(v) : deck.promptOf(v));
+  const mine = new Set(deck.meaningsOf(verb));
+  const clash = v => deck.keyOf(v) === deck.keyOf(verb) || text(v) === text(verb) || deck.meaningsOf(v).some(m => mine.has(m));
 
   const top = Math.max(100, ...(settings.bands ?? []), settings.custom?.to ?? 0);
-  const near = language.verbs.filter(v => v.rank <= top && !clash(v));
-  const pool = near.length >= CHOICE_COUNT - 1 ? near : language.verbs.filter(v => !clash(v)); // a tiny selection: look further
+  const near = deck.items.filter(v => v.rank <= top && !clash(v));
+  const pool = near.length >= CHOICE_COUNT - 1 ? near : deck.items.filter(v => !clash(v)); // a tiny selection: look further
 
   const wrong = [];
   const take = candidates => {
@@ -69,23 +73,14 @@ export function choiceOptions(verb, dir, language, settings, random = Math.rando
   return { options: options.map(text), answerIndex: options.indexOf(verb) };
 }
 
-export function makeCard(verb, settings, id, language, extra = {}) {
-  const card = { id, v: verb, mode: settings.mode, dir: settings.dir };
-  if (settings.mode === 'meaning' && settings.format === 'choice') {
-    Object.assign(card, { format: 'choice' }, choiceOptions(verb, settings.dir, language, settings, Math.random, extra));
-  }
-  if (settings.mode === 'conj') {
-    // Some verbs have gaps (empty strings) for forms that don't exist; only ask about real ones.
-    // Only the tenses the user picked (settings.tenses; null = all).
-    const wanted = settings.tenses ?? language.tenses.map(t => t.key);
-    const tenses = language.tenses.map(t => t.key)
-      .filter(key => wanted.includes(key) && verb.conjugations[key].some(Boolean));
-    // This verb has none of the chosen tenses (e.g. a defective verb): fall back to any it has.
-    if (!tenses.length) tenses.push(...language.tenses.map(t => t.key).filter(key => verb.conjugations[key].some(Boolean)));
-    card.tense = randomItem(tenses);
-    const forms = verb.conjugations[card.tense];
-    card.person = randomItem(forms.map((form, i) => (form ? i : -1)).filter(i => i >= 0));
-    card.expected = forms[card.person];
+// A card for `verb` of `deck`, asked as `settings` say (mode, direction, format and, for conjugation, the tenses picked).
+// A deck with no `conjugate`, or a verb with no forms, gets a meaning card even in conjugation mode.
+export function makeCard(verb, settings, id, deck, extra = {}) {
+  const conj = settings.mode === 'conj' ? deck.conjugate?.(verb, { tenses: settings.tenses, pick: randomIndex }) : null;
+  const card = { id, deck: deck.id, v: verb, mode: conj ? 'conj' : settings.mode === 'conj' ? 'meaning' : settings.mode, dir: settings.dir };
+  if (conj) return Object.assign(card, conj);
+  if (card.mode === 'meaning' && settings.format === 'choice') {
+    Object.assign(card, { format: 'choice' }, choiceOptions(verb, settings.dir, deck, settings, Math.random, extra));
   }
   return card;
 }
@@ -94,16 +89,18 @@ export function makeCard(verb, settings, id, language, extra = {}) {
 // a rank into a card: a meaning question, by default language -> English (shown "aller", type "go"); dir 'en-fr'
 // asks the other way (shown "go", type "aller"). Same rank and dir, same card.
 // -> null if this language has no verb with that rank. `id` is only a key for React.
-const verbsByRank = new WeakMap(); // language -> Map(rank -> verb), built once
+// Versus is verbs only, so these two work on the Verbs deck whichever deck the page has open.
+const itemsByRank = new WeakMap(); // deck -> Map(rank -> item), built once
 
-function verbWithRank(rank, language) {
-  if (!verbsByRank.has(language)) verbsByRank.set(language, new Map(language.verbs.map(v => [v.rank, v])));
-  return verbsByRank.get(language).get(rank);
+function itemWithRank(rank, deck) {
+  if (!itemsByRank.has(deck)) itemsByRank.set(deck, new Map(deck.items.map(item => [item.rank, item])));
+  return itemsByRank.get(deck).get(rank);
 }
 
 export function cardFromRank(rank, language, id = rank, dir = 'fr-en') {
-  const verb = verbWithRank(rank, language);
-  return verb ? { id, v: verb, mode: 'meaning', dir } : null;
+  const deck = decksOf(language).verbs;
+  const verb = itemWithRank(rank, deck);
+  return verb ? { id, deck: deck.id, v: verb, mode: 'meaning', dir } : null;
 }
 
 // The card for one place in a 1v1 match, from the verb rank and the roll the server dealt with it, and the match's
@@ -114,47 +111,44 @@ export function cardFromRank(rank, language, id = rank, dir = 'fr-en') {
 // - 'choice' is a meaning question with four options to pick from; the roll seeds the choosing and the order of the
 //   options (seededRandom), so both players see the same options in the same order.
 // - Otherwise the roll picks, in turn: meaning or conjugation (odd = conjugation, in 'both'), then the tense, then
-//   the person, from only those the verb really has a form for.
+//   the person, from only those the verb really has a form for (`conjugate` takes numbers off the roll for that).
 export function cardFromDeal(rank, roll, language, id = rank, settings = {}) {
-  const { mode = 'meaning', dir = 'fr-en', tenses: picked } = settings;
-  const verb = verbWithRank(rank, language);
+  const { mode = 'meaning', dir = 'fr-en', tenses } = settings;
+  const deck = decksOf(language).verbs;
+  const verb = itemWithRank(rank, deck);
   if (!verb) return null;
-  const meaning = { id, v: verb, mode: 'meaning', dir };
+  const meaning = { id, deck: deck.id, v: verb, mode: 'meaning', dir };
   if (mode === 'choice' && Number.isInteger(roll)) {
-    return { ...meaning, format: 'choice', ...choiceOptions(verb, dir, language, settings, seededRandom(roll)) };
+    return { ...meaning, format: 'choice', ...choiceOptions(verb, dir, deck, settings, seededRandom(roll)) };
   }
   if (mode === 'meaning' || mode === 'choice' || !Number.isInteger(roll) || (mode === 'both' && roll % 2 === 0)) return meaning;
 
-  const has = key => verb.conjugations[key]?.some(Boolean);
-  const keys = language.tenses.map(t => t.key);
-  // The host's tenses (none given, or none we know: all of them); a verb without any of those falls back to its own.
-  let choices = keys.filter(key => (picked?.length ? picked.includes(key) : true) && has(key));
-  if (!choices.length) choices = keys.filter(has);
-  if (!choices.length) return meaning; // a verb with no forms at all
   let rest = mode === 'both' ? Math.floor(roll / 2) : roll;
-  const tense = choices[rest % choices.length];
-  rest = Math.floor(rest / choices.length);
-  const forms = verb.conjugations[tense];
-  const persons = forms.map((form, i) => (form ? i : -1)).filter(i => i >= 0);
-  const person = persons[rest % persons.length];
-  return { id, v: verb, mode: 'conj', dir, tense, person, expected: forms[person] };
+  const pick = n => {
+    const index = rest % n;
+    rest = Math.floor(rest / n);
+    return index;
+  };
+  const conj = deck.conjugate(verb, { tenses, pick });
+  return conj ? { ...meaning, mode: 'conj', ...conj } : meaning; // a verb with no forms at all has nothing to conjugate
 }
 
 // What to show for a card: a small label, the big prompt, and a line underneath.
 export function describeCard(card, language) {
   const { v } = card;
+  const deck = deckOf(card, language);
   if (card.mode === 'conj') {
     const tense = language.tenses.find(t => t.key === card.tense);
     return {
       tag: 'Conjugate · ' + tense.label,
-      prompt: verbLabel(v),
-      sub: v.english + ' — ' + language.persons[card.person],
+      prompt: deck.promptOf(v),
+      sub: deck.englishOf(v) + ' — ' + language.persons[card.person],
     };
   }
   if (card.dir === 'fr-en') {
-    return { tag: `${language.name} → English`, prompt: verbLabel(v), sub: '#' + v.rank };
+    return { tag: `${language.name} → English`, prompt: deck.promptOf(v), sub: '#' + v.rank };
   }
-  return { tag: `English → ${language.name}`, prompt: v.english, sub: 'Type the infinitive · #' + v.rank };
+  return { tag: `English → ${language.name}`, prompt: deck.englishOf(v), sub: 'Type the infinitive · #' + v.rank };
 }
 
 // The question as one short line, for lists and the "last answer" line: "aller" for a meaning card, "aller (présent, je)"
@@ -165,10 +159,11 @@ export function questionText(card, language) {
   return `${prompt} (${language.tenses.find(t => t.key === card.tense).label}, ${language.persons[card.person]})`;
 }
 
-// The fields that say which question a report is about (the API's POST /reports body, plus `typed`): the verb and
-// the mode, then the direction for a meaning card or the tense and person for a conjugation card. Together they are
+// The fields that say which question a report is about (the API's POST /reports body, plus `typed`): the item's key
+// and the mode, then the direction for a meaning card or the tense and person for a conjugation card. Together they are
 // the same card key as `extraKey` in grade.js, which is how a reviewed report becomes an extra accepted answer.
-export function reportBody(card, typed) {
+// (The API calls the item's key `verb`; it is the infinitive, as it always was.)
+export function reportBody(card, typed, language) {
   const which = card.mode === 'conj' ? { tense: card.tense, person: card.person } : { dir: card.dir };
-  return { verb: card.v.verb, mode: card.mode, ...which, typed };
+  return { verb: deckOf(card, language).keyOf(card.v), mode: card.mode, ...which, typed };
 }
