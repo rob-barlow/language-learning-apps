@@ -3,7 +3,7 @@
 
 import { shuffle } from './deck.js';
 import { dayNumber, knowledgeOf } from './knowledge.js';
-import { DUE_GAP_DAYS, FAMILIAR, KNOWN, LEARNING, NEW, SITTING } from './knowledgeSettings.js';
+import { CLAIMED_DUE_GAP_DAYS, DUE_GAP_DAYS, FAMILIAR, KNOWN, LEARNING, NEW, SITTING } from './knowledgeSettings.js';
 
 // The question ladder, easiest first. A verb is asked at one rung, moves up after a right answer and down after a wrong
 // one. It never blocks a level: it only shapes what is asked. ('fr-en' is the language into English, 'en-fr' the other
@@ -55,9 +55,12 @@ export const REQUEUE_RANGE = { min: 3, max: 6 };
 export const requeueGap = (random = Math.random) =>
   REQUEUE_RANGE.min + Math.floor(random() * (REQUEUE_RANGE.max - REQUEUE_RANGE.min + 1));
 
+// How long a verb at this level waits before it is due: a Known verb the player only claimed is not hurried.
+const dueGap = k => (k.claimed && k.shown === KNOWN ? CLAIMED_DUE_GAP_DAYS : DUE_GAP_DAYS[k.shown]);
+
 // Whether a verb is due for a review: seen before, and not seen for the gap its level calls for. `k` is knowledgeOf's
 // result and `now` a day number.
-const isDue = (k, now) => k.shown !== NEW && (k.lastSeen === null || now - dayNumber(k.lastSeen) >= DUE_GAP_DAYS[k.shown]);
+const isDue = (k, now) => k.shown !== NEW && (k.lastSeen === null || now - dayNumber(k.lastSeen) >= dueGap(k));
 
 // How many of `verbs` (verb rows, as in the language's list) are due for a review on `today`.
 export const dueCount = (verbs, knowledge, today) =>
@@ -76,7 +79,10 @@ export function planSitting({ verbs, knowledge, blocks, frontier, today, size = 
   const plan = [];
   const add = (entry, kind) => {
     picked.add(entry.verb.verb);
-    plan.push({ verb: entry.verb, rung: startRung(entry.k.shown), kind });
+    // A due review starts from the level earned, not the one shown: a Known verb that merely looks Familiar after a long
+    // gap is asked cold (English into the language), because a language -> English warm-up first would remind the
+    // player and spoil the check (decision 0019). A verb that really fell after a miss starts lower, as before.
+    plan.push({ verb: entry.verb, rung: startRung(kind === 'due' ? entry.k.level : entry.k.shown), kind });
   };
 
   const due = info

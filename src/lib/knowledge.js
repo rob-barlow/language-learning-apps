@@ -11,7 +11,8 @@
 // A verb with no rows and no claim is New.
 
 import {
-  NEW, SEEN, LEARNING, FAMILIAR, KNOWN, MASTERED, LEVELS, LEVEL_SCORE, TIERS, MASTERED_GAP_DAYS, DECAY_DAYS,
+  NEW, SEEN, LEARNING, FAMILIAR, KNOWN, SECURE, MASTERED, LEVELS, LEVEL_SCORE, TIERS, MASTERED_GAP_DAYS, SECURE_COLD_DAYS,
+  DECAY_DAYS,
 } from './knowledgeSettings.js';
 
 const DAY_MS = 86400000;
@@ -28,10 +29,12 @@ const dayString = n => new Date(n * DAY_MS).toISOString().slice(0, 10);
 export const utcToday = (now = new Date()) => now.toISOString().slice(0, 10);
 
 // What one verb's history says about each day, oldest first:
-//   { day, answered, choiceRight, typedRight, enRight, typedWrong, choiceWrong }.
-// enRight is typed-correct from English into the language (the strongest evidence). A wrong multiple-choice answer
-// only shows the verb was seen: it never lowers a level.
-const blankDay = n => ({ day: n, answered: false, choiceRight: false, typedRight: false, enRight: false, typedWrong: false, choiceWrong: false });
+//   { day, answered, choiceRight, typedRight, enRight, cold, typedWrong, choiceWrong }.
+// enRight is typed-correct from English into the language (the strongest evidence). cold is enRight on a day when
+// English into the language was the *only* way the verb was asked (decision 0019): the digest has no order within a
+// day, so a verb asked any other way that day, even afterwards, is not cold. A wrong multiple-choice answer only shows
+// the verb was seen: it never lowers a level, but it does mean the verb was seen that day.
+const blankDay = n => ({ day: n, answered: false, choiceRight: false, typedRight: false, enRight: false, cold: false, typedWrong: false, choiceWrong: false, tiers: new Set() });
 
 function groupByDay(rows) {
   const days = new Map();
@@ -40,6 +43,7 @@ function groupByDay(rows) {
     const n = dayNumber(row.day);
     const d = days.get(n) || blankDay(n);
     d.answered = true;
+    d.tiers.add(row.tier);
     const typed = row.tier !== 'choice';
     if (row.right) {
       if (typed) d.typedRight = true; else d.choiceRight = true;
@@ -48,12 +52,13 @@ function groupByDay(rows) {
     if (row.wrong) { if (typed) d.typedWrong = true; else d.choiceWrong = true; }
     days.set(n, d);
   }
+  for (const d of days.values()) d.cold = d.enRight && d.tiers.size === 1;
   return days;
 }
 
 // The knowledge of one verb. `claim` is { day } or null. Returns
 //   level      the earned level (a LEVELS index)
-//   shown      the level to display: one lower when a Known/Mastered verb has gone unseen too long ("needs a quick check")
+//   shown      the level to display: one lower when a Known, Secure or Mastered verb has gone unseen too long ("needs a quick check")
 //   decayed    whether shown is lower than level
 //   score      0-100 for progress bars, from the shown level
 //   claimed    true while the level rests on "I already know this" (until a typed answer is right after the claim)
@@ -73,6 +78,7 @@ export function verbKnowledge(rows = [], claim = null, today = utcToday()) {
   let choiceDays = 0;      // days with a multiple-choice success
   let typedDays = 0;       // days with a typed success
   let enDays = 0;          // days with a typed English -> language success
+  let coldDays = 0;        // cold English -> language successes in a row (a typed miss starts again)
   let lastTypedRight = null;
   let claimed = false;
   let lastSeen = null;
@@ -100,7 +106,9 @@ export function verbKnowledge(rows = [], claim = null, today = utcToday()) {
       typedDays += 1;
       if (d.enRight) enDays += 1;
       const gap = lastTypedRight === null ? null : d.day - lastTypedRight;
-      if (level >= KNOWN && !claimed && gap !== null && gap >= MASTERED_GAP_DAYS) level = MASTERED;
+      if (d.cold) coldDays += 1;
+      if (level >= SECURE && !claimed && d.cold && gap !== null && gap >= MASTERED_GAP_DAYS) level = MASTERED;
+      else if (level >= KNOWN && coldDays >= SECURE_COLD_DAYS) level = Math.max(level, SECURE);
       else if (typedDays >= 2 && enDays >= 1) level = Math.max(level, KNOWN);
       else level = Math.max(level, FAMILIAR);
       lastTypedRight = d.day;
@@ -108,6 +116,7 @@ export function verbKnowledge(rows = [], claim = null, today = utcToday()) {
     }
 
     // One step down, once a day, however many misses.
+    if (d.typedWrong) coldDays = 0;
     if (d.typedWrong && level >= KNOWN) level -= 1;
     if (level < KNOWN) claimed = false;
   }

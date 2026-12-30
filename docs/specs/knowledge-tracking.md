@@ -1,6 +1,7 @@
 # Knowledge tracking and guided learning
 
 Status: designed (decision [0011](../decisions/0011-knowledge-levels-and-guided-practice.md) settles the rules), nothing built.
+Update: decision [0019](../decisions/0019-secure-level-and-cold-answers.md) added a Secure level (seven levels) and changed Mastered and the due gaps.
 Owner's priority: this is the most important thing on the backlog. **Where this spec and 0011 differ, 0011 wins.**
 
 ## The idea (owner's words, tidied)
