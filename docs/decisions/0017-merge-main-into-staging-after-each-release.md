@@ -13,6 +13,8 @@ needed a reset, which is a force push that needs the owner's say-so each time.
   push, and Claude does it when the feature lands (or when the owner asks). The two branches then hold the same code.
 - Reset `staging` to `main` with `git push --force-with-lease` only to throw away something that was tried there and
   dropped, or when `staging` has gone confusing. A force push is still done only when the owner asks.
+- Docs-only commits pushed straight to `main` (see 0016) do not need a merge into `staging`. They change nothing on the
+  sites and reach `staging` with the next release merge.
 - Unchanged: the feature branch, never `staging`, merges into `main`.
 
 ## Consequences
