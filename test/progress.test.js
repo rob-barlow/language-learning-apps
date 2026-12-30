@@ -118,6 +118,6 @@ test('addMonths crosses years both ways', () => {
 test('level counts: everything with no history is New, and the counts add up to the verbs', () => {
   const verbs = [{ verb: 'a' }, { verb: 'b' }, { verb: 'c' }];
   const counts = levelCounts(verbs, new Map([['a', { shown: 4 }], ['b', { shown: 1 }]]));
-  assert.deepEqual(counts.map(c => c.count), [1, 1, 0, 0, 1, 0]);
+  assert.deepEqual(counts.map(c => c.count), [1, 1, 0, 0, 1, 0, 0]);
   assert.equal(counts[0].name, 'New');
 });

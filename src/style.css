@@ -230,8 +230,9 @@ table.sb-table{margin-top:8px}
 .c.l1{--c:color-mix(in srgb,var(--ok) 30%,var(--card))}
 .c.l2{--c:color-mix(in srgb,var(--ok) 46%,var(--card))}
 .c.l3{--c:color-mix(in srgb,var(--ok) 64%,var(--card))}
-.c.l4{--c:color-mix(in srgb,var(--ok) 84%,var(--card))}
-.c.l5{--c:var(--ok)}
+.c.l4{--c:color-mix(in srgb,var(--ok) 74%,var(--card))}
+.c.l5{--c:color-mix(in srgb,var(--ok) 88%,var(--card))}
+.c.l6{--c:var(--ok)}
 .c.decayed{background-image:repeating-linear-gradient(135deg,transparent 0 3px,var(--card) 3px 5px)}
 .block .row{display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer}
 .block+.block .row,.fold+.block .row,.group>.row+.block .row{border-top:1px solid var(--line)}
@@ -410,13 +411,14 @@ a.signin{text-decoration:none}
 .plegend span{display:flex;align-items:center;gap:4px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--accent)}
 .sw.soft{background:color-mix(in srgb,var(--accent) 40%,var(--card))}
-/* the levels, New (grey) to Mastered (darkest) */
+/* the levels, New (grey) to Mastered (darkest); Secure sits between Known and Mastered */
 .lv0,.c0{background:var(--line);fill:var(--line)}
 .lv1,.c1{background:color-mix(in srgb,var(--accent) 22%,var(--card));fill:color-mix(in srgb,var(--accent) 22%,var(--card))}
 .lv2,.c2{background:color-mix(in srgb,var(--accent) 40%,var(--card));fill:color-mix(in srgb,var(--accent) 40%,var(--card))}
 .lv3,.c3{background:color-mix(in srgb,var(--accent) 65%,var(--card));fill:color-mix(in srgb,var(--accent) 65%,var(--card))}
 .lv4,.c4{background:var(--accent);fill:var(--accent)}
-.lv5{background:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+.lv5{background:color-mix(in srgb,var(--accent) 85%,var(--ink))}
+.lv6{background:color-mix(in srgb,var(--accent) 70%,var(--ink))}
 .plevels{display:flex;gap:2px;height:22px}
 .plevels .lv{display:block;min-width:3px;border-radius:3px}
 .plevtable{width:100%;border-collapse:collapse;margin-top:10px;font-size:.85rem}

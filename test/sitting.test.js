@@ -5,7 +5,7 @@ import {
 } from '../src/lib/sitting.js';
 import { buildBlocks, frontierIndex } from '../src/lib/roadmap.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
-import { NEW, SEEN, LEARNING, FAMILIAR, KNOWN, MASTERED, DUE_GAP_DAYS, DECAY_DAYS } from '../src/lib/knowledgeSettings.js';
+import { NEW, SEEN, LEARNING, FAMILIAR, KNOWN, SECURE, MASTERED, DUE_GAP_DAYS, DECAY_DAYS, CLAIMED_DUE_GAP_DAYS } from '../src/lib/knowledgeSettings.js';
 
 const verbs = Array.from({ length: 100 }, (_, i) => ({ rank: i + 1, verb: `v${i + 1}`, english: `to v${i + 1}` }));
 const TODAY = '2026-12-14';
@@ -29,7 +29,7 @@ test('the ladder: choice, then typed into English, then typed into the language'
 });
 
 test('a verb starts on the rung that fits what the player knows', () => {
-  assert.deepEqual([NEW, SEEN, LEARNING, FAMILIAR, KNOWN, MASTERED].map(startRung), [0, 0, 1, 2, 3, 3]);
+  assert.deepEqual([NEW, SEEN, LEARNING, FAMILIAR, KNOWN, SECURE, MASTERED].map(startRung), [0, 0, 1, 2, 3, 3, 3]);
 });
 
 test('a right answer climbs a rung and a wrong one drops a rung, within the ladder', () => {
@@ -70,12 +70,24 @@ test('due verbs come first, oldest first, whatever their rank', () => {
   assert.notEqual(p.find(i => i.verb.verb === 'v7').kind, 'due', 'v7 was seen today: it can only come in as one of the weakest');
 });
 
-test('nothing is due before its gap, and a Known verb waits 21 days', () => {
-  assert.equal(DUE_GAP_DAYS[KNOWN], 21);
-  const early = names(plan(knownRows(2, 20), [], { maxNew: 0 }));
-  assert.ok(!early.includes('v2'));
-  const late = names(plan(knownRows(2, 21), [], { maxNew: 0 }));
-  assert.ok(late.includes('v2'));
+test('nothing is due before its gap: a Known verb waits 3 days (it needs cold answers on separate days to become Secure)', () => {
+  assert.equal(DUE_GAP_DAYS[KNOWN], 3);
+  assert.ok(!names(plan(knownRows(2, 2), [], { maxNew: 0 })).includes('v2'));
+  assert.ok(names(plan(knownRows(2, 3), [], { maxNew: 0 })).includes('v2'));
+});
+
+test('a Secure verb waits 21 days', () => {
+  assert.equal(DUE_GAP_DAYS[SECURE], 21);
+  // three cold days in a row, the last `day` days ago
+  const secureRows = day => [row(2, 'typed-en-fr', day + 2), row(2, 'typed-en-fr', day + 1), row(2, 'typed-en-fr', day)];
+  assert.ok(!names(plan(secureRows(20), [], { maxNew: 0 })).includes('v2'));
+  assert.ok(names(plan(secureRows(21), [], { maxNew: 0 })).includes('v2'));
+});
+
+test('a verb Known only by a claim is not due for 21 days, not 3', () => {
+  const claimedOn = n => [{ verb: 'v2', day: ago(n) }];
+  assert.ok(!names(plan([], claimedOn(5), { maxNew: 0 })).includes('v2'));
+  assert.ok(names(plan([], claimedOn(CLAIMED_DUE_GAP_DAYS), { maxNew: 0 })).includes('v2'));
 });
 
 test('a Known verb past its due gap starts on the typed rung', () => {
@@ -85,10 +97,16 @@ test('a Known verb past its due gap starts on the typed rung', () => {
   assert.deepEqual([item.kind, item.rung], ['due', TOP_RUNG]);
 });
 
-test('a Known verb unseen long enough to show as Familiar starts one rung lower', () => {
+test('a Known verb unseen long enough to show as Familiar is still asked cold, on the top rung', () => {
   const p = plan(knownRows(2, DECAY_DAYS[KNOWN] + 10), [], { maxNew: 0 });
   const item = p.find(i => i.verb.verb === 'v2');
-  assert.deepEqual([item.kind, item.rung], ['due', TOP_RUNG - 1]);
+  assert.deepEqual([item.kind, item.rung], ['due', TOP_RUNG]);
+});
+
+test('a verb that really fell to Familiar after a miss starts on the typed language -> English rung', () => {
+  const rows = [...knownRows(2, 10), row(2, 'typed-fr-en', 5, false)];
+  const item = plan(rows, [], { maxNew: 0 }).find(i => i.verb.verb === 'v2');
+  assert.deepEqual([item.kind, item.rung], ['due', 2]);
 });
 
 test('after due verbs come the weakest of the frontier block, then new verbs', () => {
