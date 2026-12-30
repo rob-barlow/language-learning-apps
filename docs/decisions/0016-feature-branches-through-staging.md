@@ -22,10 +22,10 @@ merge can't easily be taken back out.
   request from a feature branch, which the owner merges.
 - Docs that describe a feature (its spec, its decision) go on that feature branch so they reach `main` with it. Other
   docs (backlog, notes, a decision not tied to a branch) go straight to `main` under the rule above.
-- Docs-only pushes do not redeploy. Each Worker connected to this repo in Cloudflare has Build watch paths with this
-  exclude list: `node_modules/**,.git/,docs/**,*.md,**/*.md`. It is a dashboard setting, not in the repo, so it must be
-  set on every connected Worker (French production and staging, home production and staging, and Italian and Spanish
-  if connected). An exclude list, not an include list, so an unexpected new file type errs towards a redeploy.
+- Docs-only pushes (and changes under `.claude/`) do not redeploy. Each Worker connected to this repo in Cloudflare has
+  Build watch paths with this exclude list: `node_modules/**,.git/,docs/**,.claude/**,*.md,**/*.md`. It is a dashboard
+  setting, not in the repo, so it must be set on every connected Worker (French production and staging, home
+  production and staging, and Italian and Spanish if connected). An exclude list, not an include list, so an unexpected new file type errs towards a redeploy.
 - Small fixes may skip the ceremony: still a branch and a pull request, but checked quickly on `staging`.
 
 ## Consequences
