@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"Current git branch: $(git branch --show-current 2>/dev/null || echo unknown)\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
