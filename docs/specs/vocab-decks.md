@@ -1,6 +1,6 @@
 # Spec: vocab decks (phrases, nouns, adjectives)
 
-Status: **proposed**, nothing built. Decision: [0018](../decisions/0018-vocab-decks-beyond-verbs.md).
+Status: **proposed**. Step 1 (tidy) and step 2 (the deck shape, Verbs on it) are built; steps 3 onwards are not. Decision: [0018](../decisions/0018-vocab-decks-beyond-verbs.md).
 
 ## Goal
 Teach more than verbs: set phrases first, then nouns and adjectives, under a site name that no longer says "Verbs".

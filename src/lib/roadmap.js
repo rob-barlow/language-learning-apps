@@ -10,16 +10,16 @@ export const BLOCK_SIZE = 10;
 // How many blocks ahead of the frontier are shown (the block just behind it is always shown too).
 export const BLOCKS_AHEAD = 2;
 
-// The verbs in blocks of BLOCK_SIZE ranks, 1-10, 11-20 and so on, with how well each is known.
-// `knowledge` is the Map from knowledgeByVerb (a verb it lacks is New). Each block:
+// The deck's items in blocks of BLOCK_SIZE ranks, 1-10, 11-20 and so on, with how well each is known.
+// `knowledge` is the Map from knowledgeByVerb, keyed by the deck's keys (an item it lacks is New). Each block:
 //   { index, from, to, verbs: [{ verb, rank, level, shown, decayed, claimed }], percent }
 // `percent` is the average score of the block's verbs, which is what its progress bar shows.
-export function buildBlocks(verbs, knowledge) {
+export function buildBlocks(deck, knowledge) {
   const byBlock = new Map();
-  for (const verb of verbs) {
+  for (const verb of deck.items) {
     const index = Math.floor((verb.rank - 1) / BLOCK_SIZE);
     if (!byBlock.has(index)) byBlock.set(index, []);
-    const k = knowledgeOf(knowledge, verb.verb);
+    const k = knowledgeOf(knowledge, deck.keyOf(verb));
     byBlock.get(index).push({ verb, rank: verb.rank, level: k.level, shown: k.shown, decayed: k.decayed, claimed: k.claimed, score: k.score });
   }
   return [...byBlock.keys()].sort((a, b) => a - b).map((index, position) => {

@@ -138,7 +138,7 @@ test('inPool: ticked bands, and "hide Known"', () => {
   assert.equal(inPool(at(200), gap, none, TIERS), false);
   assert.equal(inPool(at(400), gap, none, TIERS), true);
   // Known verbs are left out only when asked, and only from the selection they are in anyway
-  const known = verb => verb === 'x';
+  const known = verb => verb.verb === 'x';
   assert.equal(inPool(at(150), { bands: [300] }, known, TIERS), true);
   assert.equal(inPool(at(150), { bands: [300], hideKnown: true }, known, TIERS), false);
   assert.equal(inPool(at(150), { bands: [300], hideKnown: true }, none, TIERS), true);
@@ -148,18 +148,20 @@ test('inPool: ticked bands, and "hide Known"', () => {
 test('drawFromDeck: one pass visits each verb once, then refills', () => {
   const verbs = [1, 2, 3, 4].map(n => ({ rank: n, verb: 'v' + n }));
   const settings = { bands: [100] };
-  const deck = [];
-  const first = [1, 2, 3, 4].map(() => drawFromDeck(deck, verbs, settings, () => false, null, TIERS).verb);
+  const queue = [];
+  const deck = decksOf({ verbs }).verbs;
+  const first = [1, 2, 3, 4].map(() => drawFromDeck(queue, deck, settings, () => false, null, TIERS).verb);
   assert.deepEqual([...first].sort(), ['v1', 'v2', 'v3', 'v4']);
-  assert.ok(drawFromDeck(deck, verbs, settings, () => false, 'v1', TIERS)); // refilled
+  assert.ok(drawFromDeck(queue, deck, settings, () => false, 'v1', TIERS)); // refilled
 });
 
 test('drawFromDeck: skips verbs that left the selection, and handles an empty selection', () => {
   const verbs = [{ rank: 1, verb: 'a' }, { rank: 2, verb: 'b' }];
-  const deck = [verbs[0], verbs[1]];
-  const picked = drawFromDeck(deck, verbs, { bands: [100], hideKnown: true }, verb => verb === 'a', null, TIERS);
+  const queue = [verbs[0], verbs[1]];
+  const deck = decksOf({ verbs }).verbs;
+  const picked = drawFromDeck(queue, deck, { bands: [100], hideKnown: true }, verb => verb.verb === 'a', null, TIERS);
   assert.equal(picked.verb, 'b');
-  assert.equal(drawFromDeck([], verbs, { bands: [] }, () => false, null, TIERS), undefined);
+  assert.equal(drawFromDeck([], deck, { bands: [] }, () => false, null, TIERS), undefined);
 });
 
 test('cards: conjugation cards only ask about forms that exist', () => {

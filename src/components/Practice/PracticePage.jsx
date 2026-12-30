@@ -29,17 +29,17 @@ const crumbTitle = route => {
 };
 
 export default function PracticePage({ route, practice, roadmap, knowledge, progress }) {
-  const { quiz, stage, beginTest, startSitting, changeSetting } = practice;
+  const { deck, quiz, stage, beginTest, startSitting, changeSetting } = practice;
   const { sitting } = quiz;
   const running = sitting && !sitting.over;
   const shownBlock = shownBlockOf(route, roadmap);
-  const cardLevel = quiz.card ? knowledgeOf(knowledge.knowledge, quiz.card.v.verb) : null;
+  const cardLevel = quiz.card ? knowledgeOf(knowledge.knowledge, deck.keyOf(quiz.card.v)) : null;
 
   // The streak and points, and the card under them
   const card = (
     <>
       <Stats streak={quiz.streak} points={progress.points} saveFailed={progress.saveFailed} />
-      <FlashCard quiz={quiz} level={cardLevel} onClaim={knowledge.claim} />
+      <FlashCard quiz={quiz} level={cardLevel} onClaim={card => knowledge.claim(deck.keyOf(card.v))} />
     </>
   );
 
@@ -89,6 +89,7 @@ export default function PracticePage({ route, practice, roadmap, knowledge, prog
       {route.test ? (
         sitting?.over ? (
           <TestDone
+            deck={deck}
             sitting={sitting}
             range={route.test}
             stage={stage}

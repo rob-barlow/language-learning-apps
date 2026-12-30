@@ -5,6 +5,8 @@
 // does. `toDigest` turns rows into the API's shape { verb, tier, day, right, wrong }. Days are UTC days, 'YYYY-MM-DD'.
 // Only meaning questions are tracked for now (conjugation gets its own decision).
 
+import { keyOfCard } from '../decks/index.js';
+
 // Kept small, because it lives in localStorage and is rewritten on every answer: about the latest 20 days of each
 // verb and tier, and never more than this many rows. (The API has its own, larger caps.)
 export const LOCAL_DAYS_PER_VERB_TIER = 20;
@@ -21,9 +23,9 @@ export function tierOf(card) {
 }
 
 // What happened, ready to add to the history; null when the card isn't tracked.
-export function answerEvent(card, correct, correction, day) {
+export function answerEvent(card, correct, correction, day, language) {
   const tier = tierOf(card);
-  return tier ? { verb: card.v.verb, tier, day, correct: Boolean(correct), correction: Boolean(correction) } : null;
+  return tier ? { verb: keyOfCard(card, language), tier, day, correct: Boolean(correct), correction: Boolean(correction) } : null;
 }
 
 // `rows` plus one answer, as a new array. A correction ("Count as correct") cancels one miss that day for the same

@@ -9,7 +9,7 @@ import { LADDER } from '../lib/sitting.js';
 import Choices from './Choices.jsx';
 import Feedback from './Feedback.jsx';
 
-// `level` is how well the card's verb is known (verbKnowledge's result) and `onClaim` takes a verb: the
+// `level` is how well the card's verb is known (verbKnowledge's result) and `onClaim` takes the card: the
 // "I already know this" button (decision 0011 section 4). A claim is final: the verb then simply shows as Known.
 export default function FlashCard({ quiz, level, onClaim }) {
   const { card, outcome, input, setInput, submit, choose, giveUp, nextCard, countAsCorrect } = quiz;
@@ -101,7 +101,7 @@ export default function FlashCard({ quiz, level, onClaim }) {
           {claimedOn === card.id ? (
             <span className="sub" id="claim" role="status">Now showing as Known</span>
           ) : outcome.correct && level && level.shown < KNOWN && ( // after a miss it would have no effect: a miss the same day outweighs a claim
-            <button type="button" className="ghost" id="claim" onClick={() => { setClaimedOn(card.id); onClaim(card.v.verb); }} title="Mark this verb as one you already know">
+            <button type="button" className="ghost" id="claim" onClick={() => { setClaimedOn(card.id); onClaim(card); }} title="Mark this verb as one you already know">
               I already know this
             </button>
           )}
