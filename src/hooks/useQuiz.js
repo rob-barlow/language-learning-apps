@@ -21,6 +21,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import language from '@language';
+import { decksOf } from '../decks/index.js';
 import { makeCard } from '../lib/card.js';
 import { drawFromDeck, inPool } from '../lib/draw.js';
 import { grade, isCorrect } from '../lib/grade.js';
@@ -44,7 +45,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
   // A card for `verb`. A multiple choice card's wrong options come from the verbs in play: a sitting's own, or in free
   // practice the verbs of the selection; and they differ from the verb's last asking where they can.
   const make = (verb, s, id, sessionVerbs) => {
-    const card = makeCard(verb, s, id, language, {
+    const card = makeCard(verb, s, id, decksOf(language).verbs, {
       session: sessionVerbs ?? (() => language.verbs.filter(v => inPool(v, { ...s, hideKnown: false }, () => false, language.tiers))),
       avoid: shown.current.get(verb.verb),
     });

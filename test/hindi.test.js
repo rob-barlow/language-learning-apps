@@ -7,13 +7,14 @@ import { grade, expectedText, isCorrect } from '../src/lib/grade.js';
 import { makeCard, describeCard, choiceOptions, CHOICE_COUNT } from '../src/lib/card.js';
 import { meanings, verbLabel, verbForms } from '../src/lib/text.js';
 import { VERSUS } from '../src/lib/versus.js';
+import { decksOf } from '../src/decks/index.js';
 
 // What languages-api accepts as a verb (see its src/config.js): letters and marks, so Devanagari is fine.
 const API_VERB_PATTERN = /^[\p{L}\p{M}'’ -]{1,64}$/u;
 const DEVANAGARI = /^[ऀ-ॿ]+$/;
 const ROMAN = /^[a-zāīūṛṭḍṁṅñśṣ]+$/; // lower-case Latin with the marks the romanisation uses
 
-const verbCard = (v, dir) => makeCard(v, { mode: 'meaning', dir }, 1, hi);
+const verbCard = (v, dir) => makeCard(v, { mode: 'meaning', dir }, 1, decksOf(hi).verbs);
 const find = name => hi.verbs.find(v => v.verb === name);
 
 test('hi: configuration is complete, and meaning only', () => {
@@ -121,11 +122,11 @@ test('hi: which verbs are the same once the marks are ignored', () => {
 
 test('hi: multiple choice options show the label', () => {
   const v = find('खाना');
-  const { options, answerIndex } = choiceOptions(v, 'en-fr', hi, { bands: [100] });
+  const { options, answerIndex } = choiceOptions(v, 'en-fr', decksOf(hi).verbs, { bands: [100] });
   assert.equal(options.length, CHOICE_COUNT);
   assert.equal(options[answerIndex], 'खाना (khānā)');
   assert.ok(options.every(o => /\(.+\)$/.test(o)));
-  const into = choiceOptions(v, 'fr-en', hi, { bands: [100] });
+  const into = choiceOptions(v, 'fr-en', decksOf(hi).verbs, { bands: [100] });
   assert.equal(into.options[into.answerIndex], 'to eat');
 });
 

@@ -9,18 +9,19 @@ import { answerMeanings, verbLabel } from '../src/lib/text.js';
 import fr from '../src/languages/fr/index.js';
 import it from '../src/languages/it/index.js';
 import es from '../src/languages/es/index.js';
+import { decksOf } from '../src/decks/index.js';
 
 const settings = (extra = {}) => ({ ...DEFAULT_SETTINGS, format: 'choice', ...extra });
 
 test('multiple choice is off by default, and a typed card has no options', () => {
   assert.equal(DEFAULT_SETTINGS.format, 'typed');
-  const card = makeCard(fr.verbs[0], DEFAULT_SETTINGS, 1, fr);
+  const card = makeCard(fr.verbs[0], DEFAULT_SETTINGS, 1, decksOf(fr).verbs);
   assert.equal(card.format, undefined);
   assert.equal(card.options, undefined);
 });
 
 test('multiple choice applies to meaning questions only', () => {
-  const conj = makeCard(fr.verbs[0], settings({ mode: 'conj' }), 1, fr);
+  const conj = makeCard(fr.verbs[0], settings({ mode: 'conj' }), 1, decksOf(fr).verbs);
   assert.equal(conj.mode, 'conj');
   assert.equal(conj.format, undefined);
 });
@@ -29,7 +30,7 @@ for (const [code, language] of Object.entries({ fr, it, es })) {
   for (const dir of ['fr-en', 'en-fr']) {
     test(`${code} ${dir}: every verb gets four different options, one right, none sharing its meaning`, () => {
       for (const verb of language.verbs) {
-        const card = makeCard(verb, settings({ dir, bands: [100] }), 1, language);
+        const card = makeCard(verb, settings({ dir, bands: [100] }), 1, decksOf(language).verbs);
         assert.equal(card.format, 'choice');
         assert.equal(card.options.length, CHOICE_COUNT);
         assert.equal(new Set(card.options).size, CHOICE_COUNT, `${verb.verb}: ${card.options}`);
@@ -53,7 +54,7 @@ test('the wrong options come from the ranks being practised, and the right one l
   const verb = fr.verbs[5];
   const places = new Set();
   for (let i = 0; i < 200; i++) {
-    const { options, answerIndex } = choiceOptions(verb, 'fr-en', fr, settings({ bands: [100] }));
+    const { options, answerIndex } = choiceOptions(verb, 'fr-en', decksOf(fr).verbs, settings({ bands: [100] }));
     places.add(answerIndex);
     for (const option of options) {
       const v = fr.verbs.find(x => x.english === option);
@@ -64,7 +65,7 @@ test('the wrong options come from the ranks being practised, and the right one l
 });
 
 test('a tiny selection still gets four options by looking further', () => {
-  const { options } = choiceOptions(fr.verbs[0], 'fr-en', fr, { bands: [] });
+  const { options } = choiceOptions(fr.verbs[0], 'fr-en', decksOf(fr).verbs, { bands: [] });
   assert.equal(options.length, CHOICE_COUNT);
 });
 
@@ -127,7 +128,7 @@ test('multiple choice is one of the 1v1 kinds of question, and says what is bein
 
 // A sitting's multiple choice cards draw the wrong options from the sitting's own verbs, and vary between askings.
 const wrongOf = (verb, dir, extra, random) => {
-  const { options, answerIndex } = choiceOptions(verb, dir, fr, settings({ bands: [100] }), random, extra);
+  const { options, answerIndex } = choiceOptions(verb, dir, decksOf(fr).verbs, settings({ bands: [100] }), random, extra);
   return options.filter((_, i) => i !== answerIndex);
 };
 const textOf = (v, dir) => (dir === 'fr-en' ? v.english : v.verb);
@@ -185,16 +186,16 @@ test('a session verb that shares a meaning with the answer is never offered', ()
 test('the session can be given as a function, worked out only for a multiple choice card', () => {
   let calls = 0;
   const session = () => { calls++; return fr.verbs.slice(70, 80); };
-  const typed = makeCard(fr.verbs[70], settings({ format: 'typed' }), 1, fr, { session });
+  const typed = makeCard(fr.verbs[70], settings({ format: 'typed' }), 1, decksOf(fr).verbs, { session });
   assert.equal(calls, 0);
   assert.equal(typed.format, undefined);
-  const card = makeCard(fr.verbs[70], settings({}), 1, fr, { session });
+  const card = makeCard(fr.verbs[70], settings({}), 1, decksOf(fr).verbs, { session });
   assert.equal(calls, 1);
   assert.equal(card.format, 'choice');
 });
 
 test('without a session the options are drawn as before (a 1v1 race, which deals them by seed)', () => {
-  const a = choiceOptions(fr.verbs[5], 'fr-en', fr, settings({ bands: [100] }), seededRandom(42));
-  const b = choiceOptions(fr.verbs[5], 'fr-en', fr, settings({ bands: [100] }), seededRandom(42));
+  const a = choiceOptions(fr.verbs[5], 'fr-en', decksOf(fr).verbs, settings({ bands: [100] }), seededRandom(42));
+  const b = choiceOptions(fr.verbs[5], 'fr-en', decksOf(fr).verbs, settings({ bands: [100] }), seededRandom(42));
   assert.deepEqual(a, b);
 });

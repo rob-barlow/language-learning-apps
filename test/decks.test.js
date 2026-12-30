@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decksOf, deckOf } from '../src/decks/index.js';
+import { makeCard } from '../src/lib/card.js';
 import { verbForms, verbLabel, answerMeanings } from '../src/lib/text.js';
 
 import fr from '../src/languages/fr/index.js';
@@ -71,4 +72,29 @@ test('a card says which deck it belongs to; one that says nothing is a verbs car
   assert.equal(deckOf({ v: {} }, fr), decksOf(fr).verbs);
   assert.equal(deckOf({ v: {}, deck: 'verbs' }, fr), decksOf(fr).verbs);
   assert.equal(deckOf({ v: {}, deck: 'phrases' }, fr), undefined); // no such deck yet
+});
+
+test('conjugate picks a tense, then a person, from forms the verb really has', () => {
+  const deck = decksOf(fr).verbs;
+  const verb = { conjugations: { present: ['a', '', 'c', '', '', ''], imparfait: ['', '', '', '', '', ''], passe_compose: ['', '', '', '', '', ''], futur_simple: ['', '', '', '', '', ''] } };
+  const first = () => 0;
+  assert.deepEqual(deck.conjugate(verb, { tenses: null, pick: first }), { tense: 'present', person: 0, expected: 'a' });
+  const last = n => n - 1;
+  assert.deepEqual(deck.conjugate(verb, { tenses: [], pick: last }), { tense: 'present', person: 2, expected: 'c' });
+  // tenses the player picked that the verb lacks: it falls back to one it has
+  assert.equal(deck.conjugate(verb, { tenses: ['imparfait'], pick: first }).tense, 'present');
+});
+
+test('a verb with no forms at all has nothing to conjugate, so its card is a meaning card', () => {
+  const deck = decksOf(fr).verbs;
+  const none = { rank: 1, verb: 'x', english: 'to x', conjugations: { present: [], imparfait: [], passe_compose: [], futur_simple: [] } };
+  assert.equal(deck.conjugate(none, { tenses: null, pick: () => 0 }), null);
+  assert.equal(makeCard(none, { mode: 'conj', dir: 'fr-en' }, 1, deck).mode, 'meaning');
+});
+
+test('a card is made for its deck, and a deck without conjugation never makes a conjugation card', () => {
+  const deck = decksOf(fr).verbs;
+  assert.equal(makeCard(fr.verbs[0], { mode: 'meaning', dir: 'fr-en' }, 1, deck).deck, 'verbs');
+  const { conjugate, ...plain } = deck; // a deck like Phrases
+  assert.equal(makeCard(fr.verbs[0], { mode: 'conj', dir: 'fr-en' }, 1, plain).mode, 'meaning');
 });
