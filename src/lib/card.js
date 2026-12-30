@@ -12,7 +12,7 @@
 // format 'choice' (meaning cards only, a setting): instead of typing, pick from `options` (strings, one of them right:
 //                 `answerIndex`). Cards typed as usual have no `format`.
 
-import { decksOf, deckOf } from '../decks/index.js';
+import { decksOf, deckOf, keyOfCard } from '../decks/index.js';
 import { shuffle } from './draw.js';
 
 // A whole number from 0 to n-1, for `deck.conjugate`.
@@ -165,5 +165,5 @@ export function questionText(card, language) {
 // (The API calls the item's key `verb`; it is the infinitive, as it always was.)
 export function reportBody(card, typed, language) {
   const which = card.mode === 'conj' ? { tense: card.tense, person: card.person } : { dir: card.dir };
-  return { verb: deckOf(card, language).keyOf(card.v), mode: card.mode, ...which, typed };
+  return { verb: keyOfCard(card, language), mode: card.mode, ...which, typed };
 }

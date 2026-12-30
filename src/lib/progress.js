@@ -115,9 +115,9 @@ export function addMonths(month, n) {
   return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
 }
 
-// How many of `verbs` are at each level now: [{ level, name, count }], weakest first. A verb with no history is New.
-export function levelCounts(verbs, knowledge) {
+// How many of the deck's items are at each level now: [{ level, name, count }], weakest first. A verb with no history is New.
+export function levelCounts(deck, knowledge) {
   const counts = LEVELS.map(() => 0);
-  for (const v of verbs) counts[knowledge.get(v.verb)?.shown ?? 0] += 1;
+  for (const v of deck.items) counts[knowledge.get(deck.keyOf(v))?.shown ?? 0] += 1;
   return LEVELS.map((name, level) => ({ level, name, count: counts[level] }));
 }

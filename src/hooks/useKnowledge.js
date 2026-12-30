@@ -57,7 +57,7 @@ export function useKnowledge(user) {
 
   // Records one answer. -> its sequence number, which `refresh` can use to say "everything up to this is on the server".
   function noteAnswer(card, correct, correction = false) {
-    const event = answerEvent(card, correct, correction, utcToday());
+    const event = answerEvent(card, correct, correction, utcToday(), language);
     if (!event) return seq.current;
     seq.current += 1;
     const n = seq.current;

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
+import { decksOf } from '../src/decks/index.js';
 import { addDays, levelTimeline, streaks, verbsPractisedThisWeek, monthCalendar, addMonths, levelCounts } from '../src/lib/progress.js';
 
 const row = (verb, day, tier = 'choice', right = true, wrong = false) => ({ verb, tier, day, right, wrong });
@@ -116,8 +117,8 @@ test('addMonths crosses years both ways', () => {
 });
 
 test('level counts: everything with no history is New, and the counts add up to the verbs', () => {
-  const verbs = [{ verb: 'a' }, { verb: 'b' }, { verb: 'c' }];
-  const counts = levelCounts(verbs, new Map([['a', { shown: 4 }], ['b', { shown: 1 }]]));
+  const deck = decksOf({ verbs: [{ rank: 1, verb: 'a' }, { rank: 2, verb: 'b' }, { rank: 3, verb: 'c' }] }).verbs;
+  const counts = levelCounts(deck, new Map([['a', { shown: 4 }], ['b', { shown: 1 }]]));
   assert.deepEqual(counts.map(c => c.count), [1, 1, 0, 0, 1, 0, 0]);
   assert.equal(counts[0].name, 'New');
 });

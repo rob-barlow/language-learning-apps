@@ -3,6 +3,7 @@
 // credentials; there are no tokens to manage here.
 
 import language from '@language';
+import { keyOfCard } from '../decks/index.js';
 import { reportBody } from './card.js';
 
 // Where the API lives. Empty means "no account sync": the app works from localStorage only.
@@ -39,7 +40,7 @@ export const api = {
     request('/answers', {
       method: 'POST',
       body: {
-        verb: card.v.verb,
+        verb: keyOfCard(card, language),
         mode: card.mode,
         ...(card.mode === 'meaning' ? { dir: card.dir } : { tense: card.tense }),
         ...(card.format === 'choice' && { format: 'choice' }),

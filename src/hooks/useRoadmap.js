@@ -1,16 +1,13 @@
-// The path as the pages need it: the blocks and groups of the roadmap, and the plans a sitting can be made from. Everything
+// The path of one word deck as the pages need it: the blocks and groups of the roadmap, and the plans a sitting can be made from. Everything
 // here is worked out from the level of each verb (`knowledge`, the Map from useKnowledge), so it follows the answers.
 
 import { useMemo } from 'react';
-import language from '@language';
-import { decksOf } from '../decks/index.js';
 import { inRange } from '../lib/draw.js';
 import { utcToday } from '../lib/knowledge.js';
 import { buildBlocks, buildGroups, frontierIndex, scopeTo } from '../lib/roadmap.js';
 import { dueCount, planSitting, startRung } from '../lib/sitting.js';
 
-export function useRoadmap(knowledge) {
-  const deck = decksOf(language).verbs;
+export function useRoadmap(deck, knowledge) {
   const blocks = useMemo(() => buildBlocks(deck, knowledge), [deck, knowledge]);
   const groups = useMemo(() => buildGroups(blocks), [blocks]);
   const frontier = frontierIndex(blocks);
