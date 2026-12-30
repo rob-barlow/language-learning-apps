@@ -33,6 +33,10 @@ export function rangeProblem(from, to, max) {
   return null;
 }
 
+// Is this verb's rank inside `range` ({ from, to }, both included)? The one place that says what a range of ranks means:
+// blocks, groups, custom selections and tests all use it.
+export const inRange = (verb, range) => verb.rank >= range.from && verb.rank <= range.to;
+
 // Does this verb belong in the current selection?
 //   settings.bands: the ticked bands (each a last rank). A verb is in if its rank falls in one of them.
 //   settings.custom: null, or { from, to }: a range of ranks that is in as well (see customRange). Together they make the selection..
@@ -40,8 +44,8 @@ export function rangeProblem(from, to, max) {
 export function inPool(verb, settings, isKnown, tiers) {
   const { custom } = settings;
   const inBand =
-    bandsOf(tiers).some(b => settings.bands.includes(b.to) && verb.rank >= b.from && verb.rank <= b.to) ||
-    (custom != null && verb.rank >= custom.from && verb.rank <= custom.to);
+    bandsOf(tiers).some(b => settings.bands.includes(b.to) && inRange(verb, b)) ||
+    (custom != null && inRange(verb, custom));
   return inBand && !(settings.hideKnown && isKnown(verb.verb));
 }
 
