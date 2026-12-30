@@ -26,6 +26,6 @@ test('a report names the same card as the extra-answers key', () => {
     const rebuilt = body.mode === 'conj'
       ? `${body.verb}|conj|${body.tense}|${body.person}`
       : `${body.verb}|meaning|${body.dir}`;
-    assert.equal(rebuilt, extraKey(card));
+    assert.equal(rebuilt, extraKey(card, fr));
   }
 });

@@ -69,8 +69,8 @@ test('feedback labels; "skip" is shown in the "bad" colour', () => {
   assert.deepEqual(feedbackFor('ok'), { label: 'Correct!', tone: 'ok', tip: null });
   assert.deepEqual(feedbackFor('skip'), { label: 'The answer is', tone: 'bad', tip: null });
   assert.deepEqual(feedbackFor('bad'), { label: 'Not quite', tone: 'bad', tip: null });
-  assert.equal(expectedText(meaningCard('fr-en')), ETRE.english);
-  assert.equal(expectedText(meaningCard('en-fr')), 'être');
+  assert.equal(expectedText(meaningCard('fr-en'), fr), ETRE.english);
+  assert.equal(expectedText(meaningCard('en-fr'), fr), 'être');
 });
 
 test('a missing accent is shown as correct, in green, with a reminder about accents', () => {

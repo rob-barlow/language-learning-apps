@@ -28,7 +28,7 @@ export default function Review({ state }) {
               <tr key={row.n}>
                 <td>
                   <span className="vs-review-q">{prompt}</span>
-                  <span className="vs-review-a">{expectedText(card)}</span>
+                  <span className="vs-review-a">{expectedText(card, language)}</span>
                 </td>
                 <td className={mark(row.you)}>
                   {symbol(row.you)}

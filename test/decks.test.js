@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decksOf } from '../src/decks/index.js';
+import { decksOf, deckOf } from '../src/decks/index.js';
 import { verbForms, verbLabel, answerMeanings } from '../src/lib/text.js';
 
 import fr from '../src/languages/fr/index.js';
@@ -65,4 +65,10 @@ test('a reflexive-only verb is shown with its label but keyed by its infinitive'
   assert.equal(deck.keyOf(souvenir), 'souvenir');
   assert.equal(deck.promptOf(souvenir), 'se souvenir');
   assert.ok(deck.formsOf(souvenir).includes('souvenir') && deck.formsOf(souvenir).includes('se souvenir'));
+});
+
+test('a card says which deck it belongs to; one that says nothing is a verbs card', () => {
+  assert.equal(deckOf({ v: {} }, fr), decksOf(fr).verbs);
+  assert.equal(deckOf({ v: {}, deck: 'verbs' }, fr), decksOf(fr).verbs);
+  assert.equal(deckOf({ v: {}, deck: 'phrases' }, fr), undefined); // no such deck yet
 });

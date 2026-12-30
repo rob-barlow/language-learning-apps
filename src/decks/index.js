@@ -9,3 +9,7 @@ export function decksOf(language) {
   if (!built.has(language)) built.set(language, { verbs: verbsDeck(language) });
   return built.get(language);
 }
+
+// The deck a card belongs to (`card.deck` is a deck id). A card with no `deck` is a Verbs card: every card made before
+// there were other decks, and the answer history, are verbs, so this is the one place that says so.
+export const deckOf = (card, language) => decksOf(language)[card.deck ?? 'verbs'];

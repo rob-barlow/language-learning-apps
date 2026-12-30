@@ -32,7 +32,7 @@ export default function Feedback({ card, grade }) {
   const { label, tone, tip } = feedbackFor(grade);
 
   // Only the answer: the question is already on the page, and a meaning with its own brackets would nest them.
-  const answerLine = expectedText(card);
+  const answerLine = expectedText(card, language);
 
   return (
     <div id="result" className={`result ${tone}`}>

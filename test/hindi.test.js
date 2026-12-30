@@ -56,7 +56,7 @@ test('hi: a verb is shown with its romanisation, other languages without', () =>
   assert.deepEqual(verbForms({ verb: 'aller' }), ['aller']);
   const out = describeCard(verbCard(find('करना'), 'fr-en'), hi);
   assert.equal(out.prompt, 'करना (karnā)');
-  assert.equal(expectedText(verbCard(find('करना'), 'en-fr')), 'करना (karnā)');
+  assert.equal(expectedText(verbCard(find('करना'), 'en-fr'), hi), 'करना (karnā)');
 });
 
 test('hi: English to Hindi accepts the Devanagari or the romanisation', () => {
