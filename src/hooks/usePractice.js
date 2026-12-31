@@ -30,7 +30,7 @@ export function usePractice({ deck, route, knowledge, roadmap, tests, progress }
     onAnswer: recordAnswer,
     onReport: reportAnswer,
     active: route.page === 'practice',
-    startRungOf: verb => startRung(knowledgeOf(knowledge.knowledge, verb).shown),
+    startRungOf: key => startRung(knowledgeOf(knowledge.knowledge, key).shown),
   });
 
   const plan = () => (route.range ? roadmap.blockPlan(route.range) : roadmap.planWithin(route.within));

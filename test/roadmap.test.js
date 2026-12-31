@@ -21,8 +21,8 @@ test('verbs fall into blocks of ten ranks, 1-10, 11-20 ...', () => {
   const blocks = blocksFor(100);
   assert.equal(blocks.length, 10);
   assert.deepEqual([blocks[0].from, blocks[0].to, blocks[1].from, blocks[9].to], [1, 10, 11, 100]);
-  assert.ok(blocks.every(b => b.verbs.length === BLOCK_SIZE));
-  assert.equal(blocksFor(25).at(-1).verbs.length, 5, 'a short last block');
+  assert.ok(blocks.every(b => b.items.length === BLOCK_SIZE));
+  assert.equal(blocksFor(25).at(-1).items.length, 5, 'a short last block');
 });
 
 test('a block with no history is 0%; its percent is the average score of its verbs', () => {
@@ -34,9 +34,9 @@ test('a block with no history is 0%; its percent is the average score of its ver
 
 test('every verb carries its level, and what is shown can be lower than what was earned', () => {
   const rows = known('v1');
-  const stale = buildBlocks(deckOf(verbs(10)), knowledgeByVerb(rows, [], '2027-01-30'))[0].verbs[0]; // unseen for 60 days
+  const stale = buildBlocks(deckOf(verbs(10)), knowledgeByVerb(rows, [], '2027-01-30'))[0].items[0]; // unseen for 60 days
   assert.deepEqual([stale.level, stale.shown, stale.decayed], [KNOWN, FAMILIAR, true]);
-  const claimed = buildBlocks(deckOf(verbs(10)), knowledgeByVerb([], [{ verb: 'v2', day: '2026-12-04' }], TODAY))[0].verbs[1];
+  const claimed = buildBlocks(deckOf(verbs(10)), knowledgeByVerb([], [{ verb: 'v2', day: '2026-12-04' }], TODAY))[0].items[1];
   assert.deepEqual([claimed.shown, claimed.claimed], [KNOWN, true]);
 });
 
@@ -141,10 +141,10 @@ test('a sitting limited to a group: only its verbs and blocks, and the frontier 
   // 250 verbs; the first 100 are Familiar, so the whole path's frontier is block 101-110 and the group 201-250 starts at its own first block
   const blocks = blocksFor(250, familiar(...Array.from({ length: 100 }, (_, i) => `v${i + 1}`)));
   const all = scopeTo(verbs(250), blocks);
-  assert.equal(all.verbs.length, 250);
+  assert.equal(all.items.length, 250);
   assert.equal(blocks[all.frontier].from, 101);
   const group = scopeTo(verbs(250), blocks, { from: 201, to: 300 }); // the short last group: 201-250
-  assert.deepEqual([group.verbs[0].rank, group.verbs.at(-1).rank, group.blocks.length], [201, 250, 5]);
+  assert.deepEqual([group.items[0].rank, group.items.at(-1).rank, group.blocks.length], [201, 250, 5]);
   assert.equal(group.blocks[group.frontier].from, 201);
   const first = scopeTo(verbs(250), blocks, { from: 1, to: 100 });
   assert.equal(first.blocks[first.frontier].from, 91, 'a finished group stays on its last block');
