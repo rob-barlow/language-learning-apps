@@ -46,8 +46,7 @@ export default function FlashCard({ quiz, level, onClaim }) {
       {/* A guided card says which step of the ladder it is: 1 is the easiest, multiple choice */}
       <div className="tag" id="tag">{text.tag}{card?.rung !== undefined && ` · step ${card.rung + 1} of ${LADDER.length}`}</div>
       <p className="prompt" id="prompt">{text.prompt}</p>
-      {/* language → English meaning cards have nothing to say here, and an empty line would leave a gap */}
-      {text.sub && <p className="sub" id="sub">{text.sub}</p>}
+      <p className="sub" id="sub">{text.sub}</p>
 
       {choice ? (
         // once answered: the right option shows green, and a wrong pick red. The number keys do nothing with a dialog open.
