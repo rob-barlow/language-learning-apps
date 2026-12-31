@@ -30,11 +30,11 @@ export default function App() {
     const code = codeFromSearch(window.location.search);
     return { open: code !== null, code };
   });
-  const knowledge = useKnowledge(auth.user);
+  const deck = decksOf(language).verbs; // the only deck for now; a picker will choose between them
+  const knowledge = useKnowledge(auth.user, deck);
   const progress = useProgress(auth.user, knowledge);
   const route = useRoute();
   const tests = useTestPasses();
-  const deck = decksOf(language).verbs; // the only deck for now; a picker will choose between them
   const roadmap = useRoadmap(deck, knowledge.knowledge);
   const practice = usePractice({ deck, route, knowledge, roadmap, tests, progress });
 

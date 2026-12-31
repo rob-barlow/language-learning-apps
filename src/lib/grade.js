@@ -1,16 +1,20 @@
 // Marking an answer.
 
-import { deckOf, keyOfCard } from '../decks/index.js';
+import { DEFAULT_DECK, deckIdOf, deckOf, keyOfCard } from '../decks/index.js';
 import { norm, dropPronoun, withinOneEdit } from './text.js';
 
 // The key under which a card's extra accepted answers are listed in a language's extra-answers.js:
 // "aller|meaning|fr-en" for a meaning card, "être|conj|present|2" (tense key, person index) for a conjugation card.
-// The first part is the item's key in its deck (the infinitive, for a verb).
-export const extraKey = (card, language) => extraKeyFor(keyOfCard(card, language), card);
+// The first part is the item's key in its deck (the infinitive, for a verb). Every deck but Verbs puts its id in front
+// ("phrases|a pesar de|meaning|fr-en"): the verbs' keys were written before there were decks and stay as they are, and
+// since a key never contains "|" a phrase can never be mistaken for a verb.
+export const extraKey = (card, language) => extraKeyFor(deckIdOf(card), keyOfCard(card, language), card);
 
-// The same key from an item's key and the rest of the card: all a stored report holds (see tools/reports).
-export const extraKeyFor = (itemKey, { mode, dir, tense, person }) =>
-  mode === 'conj' ? `${itemKey}|conj|${tense}|${person}` : `${itemKey}|meaning|${dir}`;
+// The same key from a deck id, an item's key and the rest of the card: all a stored report holds (see tools/reports).
+export function extraKeyFor(deckId, itemKey, { mode, dir, tense, person }) {
+  const key = mode === 'conj' ? `${itemKey}|conj|${tense}|${person}` : `${itemKey}|meaning|${dir}`;
+  return deckId === DEFAULT_DECK ? key : `${deckId}|${key}`;
+}
 
 // Returns 'ok' (exactly right), 'near' (right except for accents), 'typo' (a small spelling slip, meaning cards only: see
 // gradeTypo), 'bad', or null if nothing was typed. `language` supplies the accent and pronoun rules.

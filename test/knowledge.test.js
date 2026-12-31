@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verbKnowledge, knowledgeByVerb, knowledgeOf, dayNumber, utcToday, levelName } from '../src/lib/knowledge.js';
+import { verbKnowledge, knowledgeByItem, knowledgeOf, dayNumber, utcToday, levelName } from '../src/lib/knowledge.js';
 import {
   NEW, SEEN, LEARNING, FAMILIAR, KNOWN, SECURE, MASTERED, LEVELS, LEVEL_SCORE, TIERS, DECAY_DAYS, DUE_GAP_DAYS,
   MASTERED_GAP_DAYS, SECURE_COLD_DAYS, CLAIMED_DUE_GAP_DAYS,
@@ -9,8 +9,8 @@ import {
 // Short helpers: a day is 'YYYY-MM-DD'; `d(n)` is January n of a year with no surprises, so gaps are easy to read.
 const d = n => `2025-01-${String(n).padStart(2, '0')}`;
 const later = (n, days) => new Date(Date.parse(`${d(n)}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
-const right = (tier, day) => ({ verb: 'go', tier, day, right: true, wrong: false });
-const wrong = (tier, day) => ({ verb: 'go', tier, day, right: false, wrong: true });
+const right = (tier, day) => ({ item: 'go', tier, day, right: true, wrong: false });
+const wrong = (tier, day) => ({ item: 'go', tier, day, right: false, wrong: true });
 const choice = day => right('choice', day);
 const toEn = day => right('typed-fr-en', day);
 const fromEn = day => right('typed-en-fr', day);
@@ -174,7 +174,7 @@ test('the order of rows in the input does not matter', () => {
 });
 
 test('a digest row with right and wrong together is a miss day', () => {
-  const both = { verb: 'go', tier: 'typed-en-fr', day: d(1), right: true, wrong: true };
+  const both = { item: 'go', tier: 'typed-en-fr', day: d(1), right: true, wrong: true };
   assert.equal(levelOf([both]), SEEN);
   assert.equal(levelOf([both, toEn(d(2))]), FAMILIAR);
 });
@@ -251,13 +251,13 @@ test('answers from before a claim still count, and a claim made later wins over 
   assert.equal(k.level, KNOWN);
 });
 
-test('knowledgeByVerb groups a whole language; a verb with no history is New', () => {
+test('knowledgeByItem groups a whole language; a verb with no history is New', () => {
   const rows = [
-    { verb: 'go', tier: 'typed-en-fr', day: d(1), right: true, wrong: false },
-    { verb: 'go', tier: 'typed-fr-en', day: d(2), right: true, wrong: false },
-    { verb: 'eat', tier: 'choice', day: d(1), right: false, wrong: true },
+    { item: 'go', tier: 'typed-en-fr', day: d(1), right: true, wrong: false },
+    { item: 'go', tier: 'typed-fr-en', day: d(2), right: true, wrong: false },
+    { item: 'eat', tier: 'choice', day: d(1), right: false, wrong: true },
   ];
-  const map = knowledgeByVerb(rows, [{ verb: 'see', day: d(3) }], d(4));
+  const map = knowledgeByItem(rows, [{ item: 'see', day: d(3) }], d(4));
   assert.equal(map.get('go').level, KNOWN);
   assert.equal(map.get('eat').level, SEEN);
   assert.deepEqual([map.get('see').level, map.get('see').claimed], [KNOWN, true]);
@@ -265,7 +265,7 @@ test('knowledgeByVerb groups a whole language; a verb with no history is New', (
 });
 
 test('bad input is refused loudly', () => {
-  assert.throws(() => verbKnowledge([{ verb: 'go', tier: 'speech', day: d(1), right: true }], null, d(2)), /tier/);
+  assert.throws(() => verbKnowledge([{ item: 'go', tier: 'speech', day: d(1), right: true }], null, d(2)), /tier/);
   assert.throws(() => verbKnowledge([choice('1 Jan')], null, d(2)), /Bad day/);
   assert.throws(() => verbKnowledge([], null, 'today'), /Bad day/);
   assert.equal(dayNumber('1970-01-02'), 1);

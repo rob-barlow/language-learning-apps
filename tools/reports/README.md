@@ -28,7 +28,7 @@ Spanish
   #1  ir (meaning, Spanish → English)  typed: "travel"  2 players  expected: to go
   #3  ir (meaning, Spanish → English)  typed: "go"  1 player  already counts
 French
-  #4  zzz (meaning, French → English)  typed: "x"  1 player  NOT A REAL CARD: fr has no verb "zzz"
+  #4  zzz (meaning, French → English)  typed: "x"  1 player  NOT A REAL CARD: fr has no "zzz" in its verbs deck
 ```
 
 - The `#number` is what you pass to `accept` and `reject`. It is the group's lowest report id, so it stays the same when
@@ -37,7 +37,9 @@ French
 - **expected** is what the app currently wants, so you can judge whether the typed answer is a fair alternative.
 - **already counts** means the normal marking now accepts it (the data was fixed, or it is only an accent slip).
   Accepting it adds nothing to the file and just closes the reports.
-- **NOT A REAL CARD** means the verb, tense or person does not exist in the language data. It can only be rejected.
+- **NOT A REAL CARD** means the deck, item, tense or person does not exist in the language data. It can only be rejected.
+- A report about a deck other than Verbs shows the deck before the item (`phrases: a pesar de`), and its key in
+  `extra-answers.js` starts with the deck (`phrases|a pesar de|meaning|fr-en`). Verbs keep their plain keys.
 - "(rejected N times before)" appears under an answer you rejected earlier that someone has reported again.
 
 ## What the commands do
