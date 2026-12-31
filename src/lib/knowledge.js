@@ -1,14 +1,14 @@
-// How well a player knows a verb, worked out from their answer history (decision 0011, section 1).
+// How well a player knows an item (a verb, for now), worked out from their answer history (decision 0011, section 1).
 // Pure: history in, level out; nothing is stored, so changing a rule needs no migration.
 //
-// The input is a *digest*, not raw answers: one row per verb, tier and UTC day, saying whether the player got the
-// verb right and/or wrong with that tier that day. (The API builds it with "Count as correct" already applied, and
+// The input is a *digest*, not raw answers: one row per item, tier and UTC day, saying whether the player got the
+// item right and/or wrong with that tier that day. (The API builds it with "Count as correct" already applied, and
 // signed-out players keep the same shape in the browser.) A day is a UTC day, written 'YYYY-MM-DD'.
 //
-//   row:   { verb, tier, day, right, wrong }     tier is one of TIERS (knowledgeSettings.js)
-//   claim: { verb, day }                         "I already know this" (at most one per verb)
+//   row:   { item, tier, day, right, wrong }     tier is one of TIERS (knowledgeSettings.js)
+//   claim: { item, day }                         "I already know this" (at most one per item)
 //
-// A verb with no rows and no claim is New.
+// An item with no rows and no claim is New.
 
 import {
   NEW, SEEN, LEARNING, FAMILIAR, KNOWN, SECURE, MASTERED, LEVELS, LEVEL_SCORE, TIERS, MASTERED_GAP_DAYS, SECURE_COLD_DAYS,
@@ -134,16 +134,21 @@ export function verbKnowledge(rows = [], claim = null, today = utcToday()) {
   };
 }
 
-// Every verb at once: `rows` and `claims` for a whole language in, a Map of verb -> verbKnowledge out. A verb that
-// is not in the map is New (use knowledgeOf to get that without a special case).
-export function knowledgeByVerb(rows = [], claims = [], today = utcToday()) {
-  const byVerb = new Map();
-  const bucket = verb => byVerb.get(verb) || byVerb.set(verb, { rows: [], claim: null }).get(verb);
-  for (const row of rows) bucket(row.verb).rows.push(row);
-  for (const claim of claims) bucket(claim.verb).claim = claim;
-  return new Map([...byVerb].map(([verb, { rows: r, claim }]) => [verb, verbKnowledge(r, claim, today)]));
+// The rows and the claim of each item: a Map of item -> { rows, claim } (claim is null when there is none).
+export function groupByItem(rows, claims) {
+  const byItem = new Map();
+  const bucket = item => byItem.get(item) || byItem.set(item, { rows: [], claim: null }).get(item);
+  for (const row of rows) bucket(row.item).rows.push(row);
+  for (const claim of claims) bucket(claim.item).claim = claim;
+  return byItem;
 }
 
-export const knowledgeOf = (map, verb, today = utcToday()) => map.get(verb) || verbKnowledge([], null, today);
+// Every item at once: the `rows` and `claims` of one deck in, a Map of item -> verbKnowledge out. An item that is not
+// in the map is New (use knowledgeOf to get that without a special case).
+export function knowledgeByItem(rows = [], claims = [], today = utcToday()) {
+  return new Map([...groupByItem(rows, claims)].map(([item, { rows: r, claim }]) => [item, verbKnowledge(r, claim, today)]));
+}
+
+export const knowledgeOf = (map, item, today = utcToday()) => map.get(item) || verbKnowledge([], null, today);
 
 export const levelName = level => LEVELS[level];

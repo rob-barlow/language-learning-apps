@@ -5,18 +5,18 @@ import {
 } from '../src/lib/sitting.js';
 import { buildBlocks, frontierIndex } from '../src/lib/roadmap.js';
 import { decksOf } from '../src/decks/index.js';
-import { knowledgeByVerb } from '../src/lib/knowledge.js';
+import { knowledgeByItem } from '../src/lib/knowledge.js';
 import { NEW, SEEN, LEARNING, FAMILIAR, KNOWN, SECURE, MASTERED, DUE_GAP_DAYS, DECAY_DAYS, CLAIMED_DUE_GAP_DAYS } from '../src/lib/knowledgeSettings.js';
 
 const verbs = Array.from({ length: 100 }, (_, i) => ({ rank: i + 1, verb: `v${i + 1}`, english: `to v${i + 1}` }));
 const deck = decksOf({ verbs }).verbs; // the Verbs deck of a made-up language with these verbs
 const TODAY = '2026-12-14';
 const ago = n => new Date(Date.UTC(2026, 11, 14 - n)).toISOString().slice(0, 10);
-const row = (verb, tier, day, right = true) => ({ verb: `v${verb}`, tier, day: ago(day), right, wrong: !right });
+const row = (verb, tier, day, right = true) => ({ item: `v${verb}`, tier, day: ago(day), right, wrong: !right });
 const typedOnce = (verb, day) => row(verb, 'typed-fr-en', day); // Familiar
 const knownRows = (verb, day = 5) => [row(verb, 'typed-en-fr', day + 1), row(verb, 'typed-fr-en', day)]; // Known, last seen `day` ago
 const plan = (rows, claims = [], opts = {}) => {
-  const knowledge = knowledgeByVerb(rows, claims, TODAY);
+  const knowledge = knowledgeByItem(rows, claims, TODAY);
   const blocks = buildBlocks(deck, knowledge);
   return planSitting({ deck, items: verbs, knowledge, blocks, frontier: frontierIndex(blocks), today: TODAY, ...opts });
 };
@@ -87,7 +87,7 @@ test('a Secure verb waits 21 days', () => {
 });
 
 test('a verb Known only by a claim is not due for 21 days, not 3', () => {
-  const claimedOn = n => [{ verb: 'v2', day: ago(n) }];
+  const claimedOn = n => [{ item: 'v2', day: ago(n) }];
   assert.ok(!names(plan([], claimedOn(5), { maxNew: 0 })).includes('v2'));
   assert.ok(names(plan([], claimedOn(CLAIMED_DUE_GAP_DAYS), { maxNew: 0 })).includes('v2'));
 });
@@ -136,7 +136,7 @@ test('a sitting holds at most 15 verbs and at most 5 of them new', () => {
 });
 
 test('Known verbs that are not due, and claimed ones, are left alone', () => {
-  const p = names(plan([...knownRows(1, 1)], [{ verb: 'v2', day: ago(1) }], { maxNew: 0 }));
+  const p = names(plan([...knownRows(1, 1)], [{ item: 'v2', day: ago(1) }], { maxNew: 0 }));
   assert.deepEqual(p, []);
 });
 
@@ -161,7 +161,7 @@ test('a sitting for a whole group takes every unfinished verb, not just the fron
 });
 
 test('dueCount: seen verbs past their gap are due, new verbs and ones seen today are not', () => {
-  const knowledge = knowledgeByVerb([
+  const knowledge = knowledgeByItem([
     ...knownRows(1, 30), // Known, last seen 30 days ago: due (gap 21)
     ...knownRows(2, 1), // Known, seen yesterday: not due
   ], [], TODAY);

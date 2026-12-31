@@ -2,18 +2,20 @@
 // each against the language data, deciding what to accept, and writing the extra-answers file.
 // Design: docs/specs/answer-feedback.md, decision 0008.
 
+import { DEFAULT_DECK, decksOf } from '../../src/decks/index.js';
 import { extraKeyFor, grade, expectedText } from '../../src/lib/grade.js';
 
-// Rows of answer_reports (status 'new' or 'rejected') -> one group per card and typed answer that still has a `new`
-// report. `id` is the lowest id in the group: it is what you pass to `accept` and `reject`, and it stays the same when
+// Rows of answer_reports (status 'new' or 'rejected') -> one group per deck, card and typed answer that still has a `new`
+// report. (The column that holds the item's key is still called `verb`, whatever the deck; see the API's migration 0010.) `id` is the lowest id in the group: it is what you pass to `accept` and `reject`, and it stays the same when
 // more players report the same thing later. `players` counts different players among the new reports.
 export function groupReports(rows) {
   const groups = new Map();
   for (const row of rows) {
-    const key = extraKeyFor(row.verb, row); // a report holds the item's key already
+    const deck = row.deck ?? DEFAULT_DECK;
+    const key = extraKeyFor(deck, row.verb, row); // a report holds the item's key already
     const groupKey = `${row.lang}|${key}|${row.typed}`;
     if (!groups.has(groupKey)) {
-      groups.set(groupKey, { lang: row.lang, key, verb: row.verb, mode: row.mode, dir: row.dir, tense: row.tense, person: row.person, typed: row.typed, ids: [], senders: new Set(), rejectedBefore: 0 });
+      groups.set(groupKey, { lang: row.lang, key, deck, item: row.verb, mode: row.mode, dir: row.dir, tense: row.tense, person: row.person, typed: row.typed, ids: [], senders: new Set(), rejectedBefore: 0 });
     }
     const group = groups.get(groupKey);
     if (row.status === 'new') {
@@ -26,23 +28,26 @@ export function groupReports(rows) {
   return [...groups.values()]
     .filter(g => g.ids.length > 0)
     .map(({ senders, ...g }) => ({ ...g, id: Math.min(...g.ids), players: senders.size }))
-    .sort((a, b) => a.lang.localeCompare(b.lang) || b.players - a.players || a.id - b.id);
+    .sort((a, b) => a.lang.localeCompare(b.lang) || a.deck.localeCompare(b.deck) || b.players - a.players || a.id - b.id);
 }
 
 // What the language data says about a group: { problem } if the report cannot be a real card, otherwise
 // { expected, alreadyCounts } (alreadyCounts: the normal marking, without any extras, already accepts it).
 export function inspect(group, language) {
-  const v = language.verbs.find(x => x.verb === group.verb);
-  if (!v) return { problem: `${language.code} has no verb "${group.verb}"` };
+  const deck = decksOf(language)[group.deck];
+  if (!deck) return { problem: `${language.code} has no ${group.deck} deck` };
+  const v = deck.items.find(x => deck.keyOf(x) === group.item);
+  if (!v) return { problem: `${language.code} has no "${group.item}" in its ${deck.id} deck` };
   let card;
   if (group.mode === 'meaning') {
     if (!['fr-en', 'en-fr'].includes(group.dir)) return { problem: `bad direction "${group.dir}"` };
-    card = { mode: 'meaning', dir: group.dir, v };
+    card = { deck: deck.id, mode: 'meaning', dir: group.dir, v };
   } else {
+    if (!deck.conjugate) return { problem: `the ${deck.id} deck has no conjugation cards` };
     if (!language.tenses.some(t => t.key === group.tense)) return { problem: `${language.code} has no tense "${group.tense}"` };
     const expected = v.conjugations[group.tense]?.[group.person];
-    if (!expected) return { problem: `"${group.verb}" has no ${group.tense} form for person ${group.person}` };
-    card = { mode: 'conj', v, tense: group.tense, person: group.person, expected };
+    if (!expected) return { problem: `"${group.item}" has no ${group.tense} form for person ${group.person}` };
+    card = { deck: deck.id, mode: 'conj', v, tense: group.tense, person: group.person, expected };
   }
   const alreadyCounts = grade(group.typed, card, { ...language, extraAnswers: undefined }) !== 'bad';
   return { expected: expectedText(card, language), alreadyCounts };
@@ -110,7 +115,8 @@ export function formatList(groups, languages) {
     const found = languages[g.lang] ? inspect(g, languages[g.lang]) : { problem: `unknown language ${g.lang}` };
     const card = g.mode === 'meaning' ? `meaning, ${direction(g.dir, languages[g.lang]?.name ?? g.lang)}` : `${g.tense}, person ${g.person}`;
     const note = found.problem ? `NOT A REAL CARD: ${found.problem}` : found.alreadyCounts ? 'already counts' : `expected: ${found.expected}`;
-    out.push(`  #${g.id}  ${g.verb} (${card})  typed: "${g.typed}"  ${g.players} player${g.players === 1 ? '' : 's'}  ${note}`);
+    const name = g.deck === DEFAULT_DECK ? g.item : `${g.deck}: ${g.item}`;
+    out.push(`  #${g.id}  ${name} (${card})  typed: "${g.typed}"  ${g.players} player${g.players === 1 ? '' : 's'}  ${note}`);
     if (g.rejectedBefore) out.push(`       (rejected ${g.rejectedBefore} time${g.rejectedBefore === 1 ? '' : 's'} before)`);
   }
   out.push('', 'Accept: node review.mjs accept <#...> --remote     Reject: node review.mjs reject <#...> --remote');
