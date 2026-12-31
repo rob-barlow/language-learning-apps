@@ -40,7 +40,7 @@ export const api = {
     request('/answers', {
       method: 'POST',
       body: {
-        verb: keyOfCard(card, language),
+        item: keyOfCard(card, language),
         mode: card.mode,
         ...(card.mode === 'meaning' ? { dir: card.dir } : { tense: card.tense }),
         ...(card.format === 'choice' && { format: 'choice' }),
@@ -55,11 +55,11 @@ export const api = {
   // -> the account's all-time points in this language
   getScore: () => request('/score').then(data => data.total ?? 0),
 
-  // What the browser needs to work out how well each verb is known (decision 0011): the answer digest (one row per
-  // verb, tier and UTC day) and the "I already know this" claims. -> { digest: [{ verb, tier, day, right, wrong }], claims: [{ verb, day }] }
+  // What the browser needs to work out how well each item is known (decision 0011): the answer digest (one row per
+  // item, tier and UTC day) and the "I already know this" claims. -> { digest: [{ item, tier, day, right, wrong }], claims: [{ item, day }] }
   getHistory: () => request('/history'),
   // "I already know this" (dated today by the server). The API can also undo it (DELETE), which the app does not offer.
-  claimVerb: verb => request('/claims/' + encodeURIComponent(verb), { method: 'PUT' }),
+  claimItem: item => request('/claims/' + encodeURIComponent(item), { method: 'PUT' }),
   // One-off: adds a signed-out player's local history and claims to the account (409 if already done).
   importHistory: ({ rows, claims }) => request('/history/import', { method: 'POST', body: { rows, claims } }),
 

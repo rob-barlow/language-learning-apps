@@ -4,8 +4,8 @@
 //   Signed in:  the account's digest comes from the API. Answers given since it was fetched are kept in memory and
 //               laid on top, so levels move at once without asking the API again.
 //
-// Either way the levels come from one pure function (lib/knowledge.js). `knowledge` is a Map of verb -> its level,
-// score and so on; a verb that is not in it is New (use knowledgeOf). Nothing in the interface shows it yet.
+// Either way the levels come from one pure function (lib/knowledge.js). `knowledge` is a Map of item -> its level,
+// score and so on; an item that is not in it is New (use knowledgeOf). Nothing in the interface shows it yet.
 //
 // useProgress drives the rest: it calls `noteAnswer` with each answer, and at first sign-in offers the local history
 // to the account (`offer`, `upload`, `clearLocal`) and then calls `refresh`.
@@ -13,8 +13,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import language from '@language';
 import { api, API_URL } from '../lib/api.js';
-import { knowledgeByVerb, utcToday } from '../lib/knowledge.js';
-import { addAnswer, answerEvent, mergeDigests, rowsFromEvents, toDigest, trim, uploadPayload } from '../lib/localHistory.js';
+import { knowledgeByItem, utcToday } from '../lib/knowledge.js';
+import { addAnswer, answerEvent, mergeDigests, readSaved, rowsFromEvents, toDigest, trim, uploadPayload } from '../lib/localHistory.js';
 
 // Its own key: it is rewritten on every answer, unlike the settings.
 const KEY = `${language.storageKey}.history`;
@@ -22,8 +22,8 @@ const EMPTY = { rows: [], claims: [] };
 
 function loadLocal() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
-    if (saved && Array.isArray(saved.rows) && Array.isArray(saved.claims)) return saved;
+    const saved = readSaved(JSON.parse(localStorage.getItem(KEY)));
+    if (saved) return saved;
   } catch {
     // unavailable or junk: start empty
   }
@@ -33,7 +33,7 @@ function loadLocal() {
 // `user` is the signed-in user ({ sub, ... }) or null.
 export function useKnowledge(user) {
   const useAccount = Boolean(user && API_URL);
-  const [local, setLocal] = useState(loadLocal); // { rows (counts, see localHistory.js), claims: [{ verb, day }] }
+  const [local, setLocal] = useState(loadLocal); // { rows (counts, see localHistory.js), claims: [{ item, day }] }
   const [account, setAccount] = useState(null); // { digest, claims } from the API; null until loaded
   const [events, setEvents] = useState([]); // answers since the last refresh, signed in only: { seq, ...event }
   const seq = useRef(0);
@@ -76,12 +76,12 @@ export function useKnowledge(user) {
 
   // "I already know this". The server dates a claim, but the first date is kept when it is repeated, so a claim shown here
   // at once only stands in until the next refresh. (There is no undo in the app; the API still has one.)
-  function claim(verb) {
+  function claim(item) {
     const day = utcToday();
-    const add = claims => (claims.some(c => c.verb === verb) ? claims : [...claims, { verb, day }]);
+    const add = claims => (claims.some(c => c.item === item) ? claims : [...claims, { item, day }]);
     if (!useAccount) return setLocal(l => ({ ...l, claims: add(l.claims) }));
     setAccount(a => a && { ...a, claims: add(a.claims) });
-    api.claimVerb(verb).catch(() => refresh().catch(() => {}));
+    api.claimItem(item).catch(() => refresh().catch(() => {}));
   }
 
   // What this browser could add to an account at first sign-in: { rows, claims } in the API's shape (possibly empty).
@@ -105,7 +105,7 @@ export function useKnowledge(user) {
 
   const knowledge = useMemo(() => {
     if (useAccount && !account) return new Map();
-    return knowledgeByVerb(history.digest, history.claims, utcToday());
+    return knowledgeByItem(history.digest, history.claims, utcToday());
   }, [useAccount, account, history]);
 
   const claimed = useAccount ? account?.claims : local.claims;

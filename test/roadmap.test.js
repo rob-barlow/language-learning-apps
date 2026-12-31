@@ -5,17 +5,17 @@ import {
 } from '../src/lib/roadmap.js';
 import { parseHash, practiceHash, nextHash, testHash, groupHash } from '../src/lib/route.js';
 import { decksOf } from '../src/decks/index.js';
-import { knowledgeByVerb } from '../src/lib/knowledge.js';
+import { knowledgeByItem } from '../src/lib/knowledge.js';
 import { FAMILIAR, KNOWN } from '../src/lib/knowledgeSettings.js';
 
 const verbs = n => Array.from({ length: n }, (_, i) => ({ rank: i + 1, verb: `v${i + 1}`, english: `to v${i + 1}` }));
 // A digest in which each listed verb was typed right from English on two days: Known.
-const known = (...names) => names.flatMap(verb => ['2026-12-01', '2026-12-02'].map(day => ({ verb, tier: 'typed-en-fr', day, right: true, wrong: false })));
-const familiar = (...names) => names.map(verb => ({ verb, tier: 'typed-fr-en', day: '2026-12-02', right: true, wrong: false }));
+const known = (...names) => names.flatMap(verb => ['2026-12-01', '2026-12-02'].map(day => ({ item: verb, tier: 'typed-en-fr', day, right: true, wrong: false })));
+const familiar = (...names) => names.map(verb => ({ item: verb, tier: 'typed-fr-en', day: '2026-12-02', right: true, wrong: false }));
 const TODAY = '2026-12-05';
 // the Verbs deck of a made-up language with these verbs
 const deckOf = items => decksOf({ verbs: items }).verbs;
-const blocksFor = (n, rows = []) => buildBlocks(deckOf(verbs(n)), knowledgeByVerb(rows, [], TODAY));
+const blocksFor = (n, rows = []) => buildBlocks(deckOf(verbs(n)), knowledgeByItem(rows, [], TODAY));
 
 test('verbs fall into blocks of ten ranks, 1-10, 11-20 ...', () => {
   const blocks = blocksFor(100);
@@ -34,9 +34,9 @@ test('a block with no history is 0%; its percent is the average score of its ver
 
 test('every verb carries its level, and what is shown can be lower than what was earned', () => {
   const rows = known('v1');
-  const stale = buildBlocks(deckOf(verbs(10)), knowledgeByVerb(rows, [], '2027-01-30'))[0].items[0]; // unseen for 60 days
+  const stale = buildBlocks(deckOf(verbs(10)), knowledgeByItem(rows, [], '2027-01-30'))[0].items[0]; // unseen for 60 days
   assert.deepEqual([stale.level, stale.shown, stale.decayed], [KNOWN, FAMILIAR, true]);
-  const claimed = buildBlocks(deckOf(verbs(10)), knowledgeByVerb([], [{ verb: 'v2', day: '2026-12-04' }], TODAY))[0].items[1];
+  const claimed = buildBlocks(deckOf(verbs(10)), knowledgeByItem([], [{ item: 'v2', day: '2026-12-04' }], TODAY))[0].items[1];
   assert.deepEqual([claimed.shown, claimed.claimed], [KNOWN, true]);
 });
 
@@ -51,11 +51,11 @@ test('the frontier is the first block where fewer than 8 of 10 are Familiar or b
 
 test('the frontier skips back when verbs have gone stale, and rests on the last block when everything is done', () => {
   const all = Array.from({ length: 20 }, (_, i) => `v${i + 1}`);
-  assert.equal(frontierIndex(buildBlocks(deckOf(verbs(20)), knowledgeByVerb(known(...all), [], TODAY))), 1, 'all Known: the last block');
+  assert.equal(frontierIndex(buildBlocks(deckOf(verbs(20)), knowledgeByItem(known(...all), [], TODAY))), 1, 'all Known: the last block');
   // Known verbs unseen for 40 days show as Familiar, which still counts, so the frontier does not move back
-  assert.equal(frontierIndex(buildBlocks(deckOf(verbs(20)), knowledgeByVerb(known(...all), [], '2027-01-15'))), 1);
+  assert.equal(frontierIndex(buildBlocks(deckOf(verbs(20)), knowledgeByItem(known(...all), [], '2027-01-15'))), 1);
   // Familiar verbs do not decay at all
-  assert.equal(frontierIndex(buildBlocks(deckOf(verbs(20)), knowledgeByVerb(familiar(...all), [], '2027-06-01'))), 1);
+  assert.equal(frontierIndex(buildBlocks(deckOf(verbs(20)), knowledgeByItem(familiar(...all), [], '2027-06-01'))), 1);
 });
 
 test('a short last block needs only the verbs it has', () => {

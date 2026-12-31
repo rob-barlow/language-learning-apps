@@ -98,7 +98,7 @@ export function useProgress(user, knowledge) {
       const localPoints = offerable ? latest.current.points : 0;
       // The same goes for the answers and "already known" claims made here (see useKnowledge).
       const history = offerable ? knowledge.offer() : { rows: [], claims: [] };
-      const historyVerbs = new Set(history.rows.map(r => r.verb)).size;
+      const historyVerbs = new Set(history.rows.map(r => r.item)).size;
       const hasHistory = historyVerbs > 0 || history.claims.length > 0;
 
       if (localPoints > 0 || hasHistory) {

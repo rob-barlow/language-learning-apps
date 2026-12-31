@@ -5,7 +5,7 @@
 // verbs, not answers. A signed-out player's history is capped in the browser (lib/localHistory.js), so their older
 // weeks may be missing; signed in, the account's history is used.
 
-import { dayNumber, verbKnowledge } from './knowledge.js';
+import { dayNumber, groupByItem, verbKnowledge } from './knowledge.js';
 import { DECAY_DAYS, FAMILIAR, KNOWN, LEVELS } from './knowledgeSettings.js';
 
 const DAY_MS = 86400000;
@@ -25,15 +25,11 @@ export function levelTimeline(digest, claims, today, maxDays = 84) {
   const length = Math.max(15, Math.min(maxDays, dayNumber(today) - dayNumber(first) + 1));
   const start = dayNumber(today) - length + 1;
 
-  const byVerb = new Map();
-  const bucket = verb => byVerb.get(verb) || byVerb.set(verb, { rows: [], claim: null }).get(verb);
-  for (const row of digest) bucket(row.verb).rows.push(row);
-  for (const claim of claims) bucket(claim.verb).claim = claim;
 
   const known = new Array(length).fill(0);
   const familiar = new Array(length).fill(0);
   const gained = new Array(length).fill(0);
-  for (const { rows, claim } of byVerb.values()) {
+  for (const { rows, claim } of groupByItem(digest, claims).values()) {
     // the level this verb had on each day it changed, and since when it has not been seen
     const changeDays = [...new Set([...rows.map(r => r.day), ...(claim ? [claim.day] : [])])].sort();
     const states = changeDays.map(day => {
@@ -84,7 +80,7 @@ export function streaks(digest, today) {
 // How many different verbs were practised in the 7 days up to and including `today`.
 export function verbsPractisedThisWeek(digest, today) {
   const from = addDays(today, -6);
-  return new Set(digest.filter(r => r.day >= from && r.day <= today).map(r => r.verb)).size;
+  return new Set(digest.filter(r => r.day >= from && r.day <= today).map(r => r.item)).size;
 }
 
 // The calendar of one month ('YYYY-MM'): a row per week, Monday first, days outside the month left out. -> { weeks, max }
@@ -92,7 +88,7 @@ export function verbsPractisedThisWeek(digest, today) {
 // that day. `max` is the busiest day in the whole history, so the shading means the same in every month.
 export function monthCalendar(digest, month, today) {
   const perDay = new Map();
-  for (const r of digest) (perDay.get(r.day) || perDay.set(r.day, new Set()).get(r.day)).add(r.verb);
+  for (const r of digest) (perDay.get(r.day) || perDay.set(r.day, new Set()).get(r.day)).add(r.item);
   const max = Math.max(0, ...[...perDay.values()].map(set => set.size));
   const monday = n => n - ((new Date(n * DAY_MS).getUTCDay() + 6) % 7);
   const first = dayNumber(`${month}-01`);
