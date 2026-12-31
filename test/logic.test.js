@@ -213,3 +213,12 @@ test("fr: a verb with a label is reflexive: every form has its reflexive pronoun
     }
   }
 });
+
+test('inPool: a subtype keeps only the items of that subtype', () => {
+  const idiom = { rank: 5, sub: 'idiom' };
+  const adverb = { rank: 6, sub: 'adverbial' };
+  const none = () => false;
+  assert.deepEqual([idiom, adverb].map(item => inPool(item, { bands: [100], sub: 'idiom' }, none, TIERS)), [true, false]);
+  assert.deepEqual([idiom, adverb].map(item => inPool(item, { bands: [100], sub: null }, none, TIERS)), [true, true], 'no subtype: all');
+  assert.equal(inPool({ rank: 5 }, { bands: [100] }, none, TIERS), true, 'an older setting has no subtype at all');
+});

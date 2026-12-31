@@ -42,13 +42,14 @@ export const inRange = (item, range) => item.rank >= range.from && item.rank <= 
 // Does this verb belong in the current selection?
 //   settings.bands: the ticked bands (each a last rank). A verb is in if its rank falls in one of them.
 //   settings.custom: null, or { from, to }: a range of ranks that is in as well (see customRange). Together they make the selection..
+//   settings.sub: null (any), or a subtype: only items of that subtype (`item.sub`, as phrases have) are in
 //   settings.hideKnown: leave out the verbs `isKnown(verb)` says are Known or better (it is given the item itself)
 export function inPool(item, settings, isKnown, tiers) {
-  const { custom } = settings;
+  const { custom, sub } = settings;
   const inBand =
     bandsOf(tiers).some(b => settings.bands.includes(b.to) && inRange(item, b)) ||
     (custom != null && inRange(item, custom));
-  return inBand && !(settings.hideKnown && isKnown(item));
+  return inBand && (!sub || item.sub === sub) && !(settings.hideKnown && isKnown(item));
 }
 
 // Fisher-Yates, in place. `random` returns a number in [0, 1): Math.random, or a seeded one so a shuffle can be repeated.

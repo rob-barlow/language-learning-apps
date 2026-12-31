@@ -81,7 +81,7 @@ export default function Settings({ deck, settings, onChange }) {
         Mode
         <select {...field('mode')}>
           <option value="meaning">Meaning</option>
-          {allKeys.length > 0 && <option value="conj">Conjugation</option>}
+          {deck.conjugate && allKeys.length > 0 && <option value="conj">Conjugation</option>}
         </select>
       </label>
 
@@ -102,6 +102,17 @@ export default function Settings({ deck, settings, onChange }) {
           <option value="choice">Choosing</option>
         </select>
       </label>
+
+      {/* a deck whose items have subtypes (phrases) can be practised one subtype at a time */}
+      {deck.subtypes && (
+        <label className="f">
+          Type
+          <select id="sub" value={settings.sub ?? ''} onChange={e => onChange('sub', e.target.value || null)}>
+            <option value="">All {deck.names.many}</option>
+            {deck.subtypes.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+      )}
 
       <label className="guided">
         <input type="checkbox" checked={Boolean(settings.hideKnown)} onChange={e => onChange('hideKnown', e.target.checked)} />
