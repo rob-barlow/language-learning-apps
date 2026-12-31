@@ -9,6 +9,7 @@ import SittingDone from '../SittingDone.jsx';
 import Settings from '../Settings.jsx';
 import Stats from '../Stats.jsx';
 import TestDone from '../TestDone.jsx';
+import { DEFAULT_DECK, titleOf } from '../../decks/index.js';
 import { knowledgeOf } from '../../lib/knowledge.js';
 import { PATH_HASH } from '../../lib/route.js';
 import { STEPS } from '../../lib/sitting.js';
@@ -39,7 +40,7 @@ export default function PracticePage({ route, practice, roadmap, knowledge, prog
   const card = (
     <>
       <Stats streak={quiz.streak} points={progress.points} saveFailed={progress.saveFailed} />
-      <FlashCard quiz={quiz} level={cardLevel} onClaim={card => knowledge.claim(deck.keyOf(card.v))} />
+      <FlashCard deck={deck} quiz={quiz} level={cardLevel} onClaim={card => knowledge.claim(deck.keyOf(card.v))} />
     </>
   );
 
@@ -51,6 +52,7 @@ export default function PracticePage({ route, practice, roadmap, knowledge, prog
           <a href={PATH_HASH}>Learn</a>
           <span aria-hidden="true">›</span>
           <b>{crumbTitle(route)}</b>
+          {deck.id !== DEFAULT_DECK && <span>· {titleOf(deck)}</span>}
         </span>
         {route.test && running && (
           <span>Stage <b>{stage}</b> of {STAGES} · {stageText(stage, language.name)}</span>
@@ -58,7 +60,7 @@ export default function PracticePage({ route, practice, roadmap, knowledge, prog
         {route.next && running && (
           <span>
             {route.within && <>Vocab <b>{route.within.from}–{route.within.to}</b> · </>}
-            Practice session: <b>{sitting.done}</b> of {sitting.total} verbs done
+            Practice session: <b>{sitting.done}</b> of {sitting.total} {deck.names.many} done
           </span>
         )}
       </div>
@@ -101,6 +103,7 @@ export default function PracticePage({ route, practice, roadmap, knowledge, prog
       ) : route.next || route.range ? (
         !knowledge.ready ? <p className="sub">Loading your progress…</p> : sitting?.over ? (
           <SittingDone
+            deck={deck}
             sitting={sitting}
             block={route.range}
             onAnother={startSitting}
@@ -109,7 +112,7 @@ export default function PracticePage({ route, practice, roadmap, knowledge, prog
         ) : card
       ) : (
         <>
-          <Settings settings={progress.settings} onChange={changeSetting} />
+          <Settings deck={deck} settings={progress.settings} onChange={changeSetting} />
           {card}
           {/* the tables are for learning conjugation, so only in that mode */}
           {progress.settings.mode === 'conj' && <RegularVerbs />}

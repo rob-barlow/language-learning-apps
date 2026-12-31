@@ -2,18 +2,19 @@
 // (GroupPage.jsx, where the blocks of ten, the practice and the test are). Only the groups up to two hundreds ahead are
 // listed, the farthest greyed out (decision 0012; K14, K16, K23).
 
+import { countOf } from '../../decks/index.js';
 import { buildGroups, groupsShown, knownCount } from '../../lib/roadmap.js';
 
 const range = (from, to) => (from === to ? `${from}` : `${from}–${to}`);
 
-// What "Practise next" holds, from the planned sitting: reviews that are due, verbs to firm up, new verbs.
-function NextUp({ plan }) {
-  if (plan.length === 0) return <p className="sub">You are all caught up: nothing is due and no new verbs are left.</p>;
+// What "Practise next" holds, from the planned sitting: reviews that are due, items to firm up, new items.
+function NextUp({ deck, plan }) {
+  if (plan.length === 0) return <p className="sub">You are all caught up: nothing is due and no new {deck.names.many} are left.</p>;
   const count = kind => plan.filter(item => item.kind === kind).length;
   const parts = [[count('due'), 'to review'], [count('weak'), 'to firm up'], [count('new'), 'new']]
     .filter(([n]) => n > 0)
     .map(([n, what]) => `${n} ${what}`);
-  return <p className="sub">Next practice session: {plan.length} verb{plan.length === 1 ? '' : 's'}: {parts.join(', ')}.</p>;
+  return <p className="sub">Next practice session: {countOf(deck, plan.length)}: {parts.join(', ')}.</p>;
 }
 
 // One group of 100, a card with no buttons: its range, an overall bar and percentage, and how many verbs are known and
@@ -47,13 +48,13 @@ function GroupCard({ group, here, due, onOpen }) {
 
 // `blocks` and `frontier` come from lib/roadmap.js and `plan` from lib/sitting.js. `onPractiseNext` starts the planned
 // session, `onOpenGroup({ from, to })` opens a group's page and `dueIn(group)` says how many of its verbs are due.
-export default function Roadmap({ blocks, frontier, plan, onPractiseNext, onOpenGroup, dueIn = () => 0 }) {
+export default function Roadmap({ deck, blocks, frontier, plan, onPractiseNext, onOpenGroup, dueIn = () => 0 }) {
   if (!blocks[frontier]) return null;
   const listed = groupsShown(buildGroups(blocks), frontier);
   return (
     <section className="panel roadmap">
       <div className="head">
-        <NextUp plan={plan} />
+        <NextUp deck={deck} plan={plan} />
         {plan.length > 0 && <button type="button" onClick={onPractiseNext}>Practise next</button>}
       </div>
       {listed.map(group => (

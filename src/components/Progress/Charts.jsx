@@ -2,6 +2,7 @@
 // dark mode follow; the levels are one ordered scale, so one blue, darker for more.
 
 import { useMemo, useState } from 'react';
+import { countOf, titleOf } from '../../decks/index.js';
 import { addMonths, monthCalendar } from '../../lib/progress.js';
 
 const shortDay = day => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -24,7 +25,7 @@ const niceMax = v => {
 };
 
 // Verbs Familiar-or-better and Known-or-better at the end of each day. `points` = [{ day, known, familiar }].
-export function TimelineChart({ points }) {
+export function TimelineChart({ deck, points }) {
   const [tipOn, tipView] = useTip();
   const [hover, setHover] = useState(null);
   const W = 480, H = 230, l = 34, r = 110, t = 10, b = 26;
@@ -44,7 +45,7 @@ export function TimelineChart({ points }) {
   };
   return (
     <>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Verbs Familiar or better, and Known or better, day by day">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${titleOf(deck)} Familiar or better, and Known or better, day by day`}>
         {grid.map(g => (
           <g key={g}>
             <line x1={l} x2={W - r} y1={y(g)} y2={y(g)} className="pgrid" />
@@ -74,7 +75,7 @@ export function TimelineChart({ points }) {
 
 // Columns: verbs that reached Known on each day (the last 7 days, this week, are darker). `points` = [{ day, gained }],
 // the first point is left out, as it only stands for the verbs known before the chart begins.
-export function GainedChart({ points }) {
+export function GainedChart({ deck, points }) {
   const [tipOn, tipView] = useTip();
   const data = points.slice(1);
   const W = 480, H = 210, l = 30, t = 12, b = 26;
@@ -84,7 +85,7 @@ export function GainedChart({ points }) {
   const every = data.length > 30 ? 14 : data.length > 12 ? 7 : 1;
   return (
     <>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Verbs that reached Known, day by day">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${titleOf(deck)} that reached Known, day by day`}>
         {[0, max / 2, max].map(g => (
           <g key={g}>
             <line x1={l} x2={W - 8} y1={y(g)} y2={y(g)} className="pgrid" />
@@ -111,11 +112,11 @@ export function GainedChart({ points }) {
 }
 
 // One bar split by level, with the counts in a list beside it. `counts` = [{ level, name, count }].
-export function LevelBar({ counts }) {
+export function LevelBar({ deck, counts }) {
   const [tipOn, tipView] = useTip();
   return (
     <>
-      <div className="plevels" role="img" aria-label="Verbs by level">
+      <div className="plevels" role="img" aria-label={`${titleOf(deck)} by level`}>
         {counts.filter(c => c.count > 0).map(c => <i key={c.level} className={`lv lv${c.level}`} style={{ flex: c.count }} {...tipOn(`${c.name}: ${c.count}`)} />)}
       </div>
       <table className="plevtable">
@@ -128,7 +129,7 @@ export function LevelBar({ counts }) {
 
 // The practice calendar, one month at a time with arrows to move between months: a square per day, darker for more verbs
 // practised. A row per week, Monday to Sunday from left to right. Going back stops at the first month with any practice.
-export function Calendar({ digest, today }) {
+export function Calendar({ deck, digest, today }) {
   const [tipOn, tipView] = useTip();
   const thisMonth = today.slice(0, 7);
   const firstMonth = digest.length ? digest.reduce((a, r) => (r.day < a ? r.day : a), today).slice(0, 7) : thisMonth;
@@ -146,12 +147,12 @@ export function Calendar({ digest, today }) {
         <b aria-live="polite">{title}</b>
         <button type="button" className="ghost" aria-label="Next month" disabled={month >= thisMonth} onClick={() => setMonth(addMonths(month, 1))}>›</button>
       </div>
-      <svg viewBox={`-1 -1 ${W + 2} ${H + 2}`} className="pcal" role="img" aria-label={`Verbs practised each day in ${title}`}>
+      <svg viewBox={`-1 -1 ${W + 2} ${H + 2}`} className="pcal" role="img" aria-label={`${titleOf(deck)} practised each day in ${title}`}>
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <text key={i} x={i * (cell + gap) + cell / 2} y="12" textAnchor="middle">{d}</text>)}
         {weeks.map((week, w) => week.map((c, d) => c.inMonth && (
           <g key={c.day}>
             <rect x={d * (cell + gap)} y={t + w * (cell + gap)} width={cell} height={cell} rx="5" className={`pcell ${c.future ? 'future' : shade(c.count)}`}
-              {...(c.future ? {} : tipOn(`${shortDay(c.day)}: ${c.count} ${c.count === 1 ? 'verb' : 'verbs'} practised`))} />
+              {...(c.future ? {} : tipOn(`${shortDay(c.day)}: ${countOf(deck, c.count)} practised`))} />
             <text x={d * (cell + gap) + cell / 2} y={t + w * (cell + gap) + cell / 2 + 4} textAnchor="middle" className={!c.future && c.count > max * 0.5 ? 'pdaynum hi' : 'pdaynum'}>{Number(c.day.slice(8))}</text>
           </g>
         )))}

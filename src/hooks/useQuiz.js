@@ -46,7 +46,7 @@ export function useQuiz({ deck, settings, isKnown = () => false, onAnswer, onRep
   // practice the items of the selection; and they differ from the item's last asking where they can.
   const make = (item, s, id, sessionItems) => {
     const card = makeCard(item, s, id, deck, {
-      session: sessionItems ?? (() => deck.items.filter(i => inPool(i, { ...s, hideKnown: false }, () => false, language.tiers))),
+      session: sessionItems ?? (() => deck.items.filter(i => inPool(i, { ...s, hideKnown: false }, () => false, deck.tiers))),
       avoid: shown.current.get(keyOf(item)),
     });
     if (card.format === 'choice') shown.current.set(keyOf(item), card.options.filter((_, i) => i !== card.answerIndex));
@@ -86,7 +86,7 @@ export function useQuiz({ deck, settings, isKnown = () => false, onAnswer, onRep
       setCard({ ...make(entry.item, rungSettings(s.settings, entry.rung), cardCount.current, s.items), rung: entry.rung });
       return;
     }
-    const item = drawFromDeck(upNext.current, deck, forSettings, isKnown, lastKey.current, language.tiers);
+    const item = drawFromDeck(upNext.current, deck, forSettings, isKnown, lastKey.current);
     setOutcome(null);
     setInput('');
     if (!item) {

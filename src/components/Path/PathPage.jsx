@@ -4,7 +4,7 @@
 import Roadmap from './Roadmap.jsx';
 import { knownCount } from '../../lib/roadmap.js';
 
-export default function PathPage({ blocks, frontier, plan, points, onPractiseNext, onOpenGroup, dueIn }) {
+export default function PathPage({ deck, blocks, frontier, plan, points, onPractiseNext, onOpenGroup, dueIn }) {
   return (
     <>
       <div className="stats">
@@ -12,6 +12,7 @@ export default function PathPage({ blocks, frontier, plan, points, onPractiseNex
         <span>Vocab known <b>{knownCount(blocks)}</b></span>
       </div>
       <Roadmap
+        deck={deck}
         blocks={blocks}
         frontier={frontier}
         plan={plan}

@@ -9,9 +9,9 @@ import { LADDER } from '../lib/sitting.js';
 import Choices from './Choices.jsx';
 import Feedback from './Feedback.jsx';
 
-// `level` is how well the card's verb is known (verbKnowledge's result) and `onClaim` takes the card: the
-// "I already know this" button (decision 0011 section 4). A claim is final: the verb then simply shows as Known.
-export default function FlashCard({ quiz, level, onClaim }) {
+// `deck` is the word deck being asked. `level` is how well the card's item is known (verbKnowledge's result) and `onClaim` takes the card: the
+// "I already know this" button (decision 0011 section 4). A claim is final: the item then simply shows as Known.
+export default function FlashCard({ deck, quiz, level, onClaim }) {
   const { card, outcome, input, setInput, submit, choose, giveUp, nextCard, countAsCorrect } = quiz;
   const answered = outcome !== null;
   const choice = card?.format === 'choice';
@@ -39,7 +39,7 @@ export default function FlashCard({ quiz, level, onClaim }) {
 
   const text = card
     ? describeCard(card, language)
-    : { tag: '', prompt: 'Nothing here yet', sub: 'No verbs in this selection. Pick more verbs, or untick "Hide verbs I know".' };
+    : { tag: '', prompt: 'Nothing here yet', sub: `No ${deck.names.many} in this selection. Pick more ${deck.names.many}, or untick "Hide ${deck.names.many} I know".` };
 
   return (
     <div className="card qcard">
@@ -85,13 +85,13 @@ export default function FlashCard({ quiz, level, onClaim }) {
 
       {answered && <Feedback key={card.id} card={card} grade={outcome.grade} />}
 
-      {/* Visible feedback of improvement: where this verb stands, and that it just moved up (or down) a level */}
+      {/* Visible feedback of improvement: where this item stands, and that it just moved up (or down) a level */}
       {answered && level && before.current.shown !== null && (
         <p className="levelnote" id="levelnote">
           {before.current.shown !== level.shown ? (
-            <>This verb: {LEVELS[before.current.shown]} → <b className={level.shown > before.current.shown ? 'up' : undefined}>{LEVELS[level.shown]}</b></>
+            <>This {deck.names.one}: {LEVELS[before.current.shown]} → <b className={level.shown > before.current.shown ? 'up' : undefined}>{LEVELS[level.shown]}</b></>
           ) : (
-            <>This verb: <b>{LEVELS[level.shown]}</b></>
+            <>This {deck.names.one}: <b>{LEVELS[level.shown]}</b></>
           )}
         </p>
       )}
@@ -102,7 +102,7 @@ export default function FlashCard({ quiz, level, onClaim }) {
           {claimedOn === card.id ? (
             <span className="sub" id="claim" role="status">Now showing as Known</span>
           ) : outcome.correct && level && level.shown < KNOWN && ( // after a miss it would have no effect: a miss the same day outweighs a claim
-            <button type="button" className="ghost" id="claim" onClick={() => { setClaimedOn(card.id); onClaim(card); }} title="Mark this verb as one you already know">
+            <button type="button" className="ghost" id="claim" onClick={() => { setClaimedOn(card.id); onClaim(card); }} title={`Mark this ${deck.names.one} as one you already know`}>
               I already know this
             </button>
           )}

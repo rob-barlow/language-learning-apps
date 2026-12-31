@@ -1,6 +1,6 @@
 # Spec: vocab decks (phrases, nouns, adjectives)
 
-Status: **proposed**. Step 1 (tidy) and step 2 (the deck shape, Verbs on it) are built; steps 3 onwards are not. Decision: [0018](../decisions/0018-vocab-decks-beyond-verbs.md).
+Status: **in progress**. Steps 1 (tidy), 2 (the deck shape, Verbs on it) and 3 (the `deck` field through the API and the sites) are built; step 4 (Phrases, French first) is on branch `phrases-fr`; the rest are not. Decision: [0018](../decisions/0018-vocab-decks-beyond-verbs.md).
 
 ## Goal
 Teach more than verbs: set phrases first, then nouns and adjectives, under a site name that no longer says "Verbs".
@@ -27,6 +27,9 @@ export default [
   { rank: 3, text: 'echar de menos', en: 'to miss (someone)', sub: 'verbal', verb: 'echar' },
 ];
 ```
+
+French (the first list) is the same shape: `{ rank: 1, text: 'à cause de', en: 'because of', sub: 'prepositional' }`,
+`{ ..., text: 'avoir besoin de', en: 'to need', sub: 'verbal', verb: 'avoir' }`.
 
 - Phrases are hand-written (a short, curated list per language), not generated. A test checks the shape: unique text,
   valid `sub`, and that `verb` exists in `verbs.js`.
@@ -165,8 +168,10 @@ progress and the event log must default to `verbs` for match answers. After chan
 ## Build order
 1. Deck field through progress, the event log and the API (migration), defaulting to `verbs`. No visible change.
 2. Deck-neutral question and grading layer, with Verbs moved onto it. Check all three sites.
-3. Phrases: data format, test, Spanish list first, picker and subtype filter.
-4. Phrases for French and Italian.
+3. Phrases for **French** first: data format, test, the picker and subtype filter, and `phrases` added to the API's
+   `LANG_DECKS.fr` (merged and deployed before the sites). French goes first because staging deploys the French site only
+   (decision 0016), so it is the one the owner can check by hand before it reaches `main`.
+4. Phrases for Spanish and Italian: a data file each, `LANG_DECKS` in the API, and the same checks.
 5. Nouns, then Adjectives.
 6. Rename the site and update titles, READMEs and the Worker display strings. Do **not** rename the French Worker
    `name` in `wrangler.jsonc`.
