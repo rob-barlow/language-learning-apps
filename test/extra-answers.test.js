@@ -3,7 +3,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { grade, extraKey, expectedText } from '../src/lib/grade.js';
+import { DEFAULT_DECK, decksOf } from '../src/decks/index.js';
+import { grade, extraKey, extraKeyFor, expectedText } from '../src/lib/grade.js';
 import { norm } from '../src/lib/text.js';
 
 import fr from '../src/languages/fr/index.js';
@@ -21,6 +22,13 @@ const withExtras = extraAnswers => ({ ...fr, extraAnswers });
 test('keys name the verb, the mode and the direction, or the tense and person', () => {
   assert.equal(extraKey(meaningCard(aller, 'fr-en'), fr), 'aller|meaning|fr-en');
   assert.equal(extraKey(conjCard(etre, 'present', 2), fr), 'être|conj|present|2');
+});
+
+test('a key outside the Verbs deck starts with the deck, so it cannot be mistaken for a verb', () => {
+  assert.equal(extraKeyFor('verbs', 'aller', { mode: 'meaning', dir: 'fr-en' }), 'aller|meaning|fr-en');
+  assert.equal(extraKeyFor('phrases', 'a pesar de', { mode: 'meaning', dir: 'en-fr' }), 'phrases|a pesar de|meaning|en-fr');
+  assert.equal(extraKeyFor('phrases', 'echar de menos', { mode: 'conj', tense: 'presente', person: 0 }), 'phrases|echar de menos|conj|presente|0');
+  assert.equal(extraKey({ ...meaningCard(aller, 'fr-en'), deck: 'verbs' }, fr), 'aller|meaning|fr-en', 'a card that names the Verbs deck gets the plain key');
 });
 
 test('without extras nothing changes', () => {
@@ -68,19 +76,24 @@ for (const [code, language] of Object.entries(LANGUAGES)) {
   test(`${code}: extra-answers.js is valid, minimal and tidy`, () => {
     const seen = new Set();
     for (const [key, list] of Object.entries(language.extraAnswers)) {
-      const [verbName, mode, third, fourth] = key.split('|');
-      const v = language.verbs.find(x => x.verb === verbName);
-      assert.ok(v, `${key}: no such verb`);
+      // a key of a deck other than Verbs starts with the deck's id (see extraKeyFor)
+      const parts = key.split('|');
+      const deck = decksOf(language)[parts[0]] ?? decksOf(language)[DEFAULT_DECK];
+      if (deck.id === parts[0]) parts.shift();
+      const [itemKey, mode, third, fourth] = parts;
+      const v = deck.items.find(x => deck.keyOf(x) === itemKey);
+      assert.ok(v, `${key}: no such item in the ${deck.id} deck`);
       let card;
       if (mode === 'meaning') {
         assert.ok(['fr-en', 'en-fr'].includes(third) && fourth === undefined, `${key}: bad direction`);
-        card = meaningCard(v, third);
+        card = { ...meaningCard(v, third), deck: deck.id };
       } else {
+        assert.ok(deck.conjugate, `${key}: the ${deck.id} deck has no conjugation cards`);
         const person = Number(fourth);
         assert.equal(mode, 'conj', `${key}: mode must be meaning or conj`);
         assert.ok(language.tenses.some(t => t.key === third), `${key}: unknown tense`);
         assert.ok(Number.isInteger(person) && v.conjugations[third]?.[person], `${key}: that person has no form`);
-        card = conjCard(v, third, person);
+        card = { ...conjCard(v, third, person), deck: deck.id };
       }
       assert.equal(extraKey(card, language), key, `${key}: key is not in the canonical form`);
       assert.ok(Array.isArray(list) && list.length > 0, `${key}: needs a non-empty list`);
