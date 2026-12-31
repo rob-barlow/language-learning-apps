@@ -39,7 +39,7 @@ export default function PracticePage({ route, practice, roadmap, knowledge, prog
   const card = (
     <>
       <Stats streak={quiz.streak} points={progress.points} saveFailed={progress.saveFailed} />
-      <FlashCard quiz={quiz} level={cardLevel} onClaim={card => knowledge.claim(deck.keyOf(card.v))} />
+      <FlashCard deck={deck} quiz={quiz} level={cardLevel} onClaim={card => knowledge.claim(deck.keyOf(card.v))} />
     </>
   );
 
@@ -58,7 +58,7 @@ export default function PracticePage({ route, practice, roadmap, knowledge, prog
         {route.next && running && (
           <span>
             {route.within && <>Vocab <b>{route.within.from}–{route.within.to}</b> · </>}
-            Practice session: <b>{sitting.done}</b> of {sitting.total} verbs done
+            Practice session: <b>{sitting.done}</b> of {sitting.total} {deck.names.many} done
           </span>
         )}
       </div>
@@ -101,6 +101,7 @@ export default function PracticePage({ route, practice, roadmap, knowledge, prog
       ) : route.next || route.range ? (
         !knowledge.ready ? <p className="sub">Loading your progress…</p> : sitting?.over ? (
           <SittingDone
+            deck={deck}
             sitting={sitting}
             block={route.range}
             onAnother={startSitting}

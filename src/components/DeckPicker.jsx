@@ -1,6 +1,6 @@
 // The choice between the language's word decks (Verbs, Phrases...), as tabs. A language with one deck shows nothing.
 
-const title = deck => deck.names.many[0].toUpperCase() + deck.names.many.slice(1);
+import { titleOf } from '../decks/index.js';
 
 export default function DeckPicker({ decks, current, onChoose }) {
   if (decks.length < 2) return null;
@@ -15,7 +15,7 @@ export default function DeckPicker({ decks, current, onChoose }) {
           className={deck.id === current.id ? 'sb-tab on' : 'sb-tab'}
           onClick={() => onChoose(deck.id)}
         >
-          {title(deck)}
+          {titleOf(deck)}
         </button>
       ))}
     </div>

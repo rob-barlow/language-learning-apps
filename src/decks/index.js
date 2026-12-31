@@ -11,6 +11,10 @@ export function decksOf(language) {
   return built.get(language);
 }
 
+// What a deck calls its items, for wording: "Verbs", "1 verb", "12 verbs".
+export const titleOf = deck => deck.names.many[0].toUpperCase() + deck.names.many.slice(1);
+export const countOf = (deck, n) => `${n} ${n === 1 ? deck.names.one : deck.names.many}`;
+
 // A card with no `deck` is a Verbs card: every card made before there were other decks, and the saved answer history,
 // are verbs, so this is the one place that says so.
 export const DEFAULT_DECK = 'verbs';

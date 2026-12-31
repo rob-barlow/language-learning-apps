@@ -107,7 +107,7 @@ export function useProgress(user, knowledge, deck) {
       if (localPoints > 0 || hasHistory) {
         // No "no" by Esc or a click outside: "no" discards this device's progress, so it has to be a clear choice.
         const add = await confirm({
-          ...importQuestion(localPoints, MAX_IMPORTED_POINTS, { verbs: historyItems, claims: historyClaims }),
+          ...importQuestion(localPoints, MAX_IMPORTED_POINTS, { words: historyItems, claims: historyClaims }),
           confirmLabel: 'Add to my account',
           cancelLabel: 'Discard it',
           dismissible: false,

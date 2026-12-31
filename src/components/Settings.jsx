@@ -116,15 +116,15 @@ export default function Settings({ deck, settings, onChange }) {
 
       <label className="guided">
         <input type="checkbox" checked={Boolean(settings.hideKnown)} onChange={e => onChange('hideKnown', e.target.checked)} />
-        Hide verbs I know
+        Hide {deck.names.many} I know
         <span>(Known or better)</span>
       </label>
 
-      {/* Guided: each verb is asked the way that suits how well it is known (easier at first, harder as it sticks). */}
+      {/* Guided: each item is asked the way that suits how well it is known (easier at first, harder as it sticks). */}
       <label className="guided">
         <input type="checkbox" checked={guided} disabled={conj} onChange={e => onChange('guided', e.target.checked)} />
         Guided questions
-        <span>{conj ? '(meaning questions only)' : '(easier for new verbs, harder as you learn them)'}</span>
+        <span>{conj ? '(meaning questions only)' : `(easier for new ${deck.names.many}, harder as you learn them)`}</span>
       </label>
 
       {/* Which vocab, by how common it is: any mix of bands. At least one stays ticked. */}

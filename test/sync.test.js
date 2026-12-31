@@ -16,9 +16,9 @@ test('import question lists the points and the history, and mentions the cap onl
     note: "If you discard it, your account's progress is used instead.",
   });
   assert.deepEqual(importQuestion(200000, 150000).items, ['200,000 points (at most 150,000 can be added)']);
-  assert.deepEqual(importQuestion(0, 150000, { verbs: 1, claims: 2 }).items, [
-    'your answers for 1 verb',
-    '2 verbs you marked as already known',
+  assert.deepEqual(importQuestion(0, 150000, { words: 1, claims: 2 }).items, [
+    'your answers for 1 word',
+    '2 words you marked as already known',
   ]);
-  assert.deepEqual(importQuestion(10, 150000, { verbs: 40 }).items, ['10 points', 'your answers for 40 verbs']);
+  assert.deepEqual(importQuestion(10, 150000, { words: 40 }).items, ['10 points', 'your answers for 40 words']);
 });

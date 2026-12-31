@@ -65,6 +65,7 @@ export default function App() {
       {versus.open && <Versus auth={auth} code={versus.code} onCode={startMatch} onClose={closeVersus} />}
       {route.page === 'path' ? (
         <PathPage
+          deck={deck}
           blocks={roadmap.blocks}
           frontier={roadmap.frontier}
           plan={roadmap.nextPlan}
