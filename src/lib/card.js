@@ -146,9 +146,9 @@ export function describeCard(card, language) {
     };
   }
   if (card.dir === 'fr-en') {
-    return { tag: `${language.name} → English`, prompt: deck.promptOf(v), sub: '#' + v.rank };
+    return { tag: `${language.name} → English`, prompt: deck.promptOf(v), sub: '' };
   }
-  return { tag: `English → ${language.name}`, prompt: deck.englishOf(v), sub: `${deck.answerHint} · #${v.rank}` };
+  return { tag: `English → ${language.name}`, prompt: deck.englishOf(v), sub: deck.answerHint };
 }
 
 // The question as one short line, for lists and the "last answer" line: "aller" for a meaning card, "aller (présent, je)"
