@@ -37,7 +37,7 @@ function GroupCard({ group, here, due, onOpen }) {
     <button type="button" className="group" onClick={onOpen}>
       <span className="row"><span className="rng">{label}</span>{bar}<span className="pc">{group.percent}%</span><span className="chev" aria-hidden="true">›</span></span>
       <span className="meta">
-        {knownCount(group.blocks)} of {group.blocks.reduce((n, b) => n + b.verbs.length, 0)} known
+        {knownCount(group.blocks)} of {group.blocks.reduce((n, b) => n + b.items.length, 0)} known
         {due > 0 && ` · ${due} due`}
         {here && ' · you are here'}
       </span>
