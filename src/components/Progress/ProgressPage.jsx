@@ -3,7 +3,6 @@
 // The history only says which verbs were practised each day, so the figures are verbs, not answer counts (lib/progress.js).
 
 import { useMemo } from 'react';
-import language from '@language';
 import { levelCounts, levelTimeline, streaks, verbsPractisedThisWeek } from '../../lib/progress.js';
 import { utcToday } from '../../lib/knowledge.js';
 import { FAMILIAR, KNOWN } from '../../lib/knowledgeSettings.js';
