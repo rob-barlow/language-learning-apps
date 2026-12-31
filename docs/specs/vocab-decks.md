@@ -28,6 +28,9 @@ export default [
 ];
 ```
 
+French (the first list) is the same shape: `{ rank: 1, text: 'à cause de', en: 'because of', sub: 'prepositional' }`,
+`{ ..., text: 'avoir besoin de', en: 'to need', sub: 'verbal', verb: 'avoir' }`.
+
 - Phrases are hand-written (a short, curated list per language), not generated. A test checks the shape: unique text,
   valid `sub`, and that `verb` exists in `verbs.js`.
 - The language config (`src/languages/<code>/index.js`) lists which decks it offers, so a language can ship Phrases
@@ -165,8 +168,10 @@ progress and the event log must default to `verbs` for match answers. After chan
 ## Build order
 1. Deck field through progress, the event log and the API (migration), defaulting to `verbs`. No visible change.
 2. Deck-neutral question and grading layer, with Verbs moved onto it. Check all three sites.
-3. Phrases: data format, test, Spanish list first, picker and subtype filter.
-4. Phrases for French and Italian.
+3. Phrases for **French** first: data format, test, the picker and subtype filter, and `phrases` added to the API's
+   `LANG_DECKS.fr` (merged and deployed before the sites). French goes first because staging deploys the French site only
+   (decision 0016), so it is the one the owner can check by hand before it reaches `main`.
+4. Phrases for Spanish and Italian: a data file each, `LANG_DECKS` in the API, and the same checks.
 5. Nouns, then Adjectives.
 6. Rename the site and update titles, READMEs and the Worker display strings. Do **not** rename the French Worker
    `name` in `wrangler.jsonc`.
