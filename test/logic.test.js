@@ -173,9 +173,9 @@ test('cards: conjugation cards only ask about forms that exist', () => {
 });
 
 test('describeCard', () => {
-  assert.deepEqual(describeCard(meaningCard('fr-en'), fr), { tag: 'French → English', prompt: 'être', sub: '#1' });
+  assert.deepEqual(describeCard(meaningCard('fr-en'), fr), { tag: 'French → English', prompt: 'être', sub: '' });
   assert.deepEqual(describeCard(meaningCard('en-fr'), fr), {
-    tag: 'English → French', prompt: ETRE.english, sub: 'Type the infinitive · #1',
+    tag: 'English → French', prompt: ETRE.english, sub: 'Type the infinitive',
   });
   const conj = { ...meaningCard(), mode: 'conj', tense: 'present', person: 3 };
   assert.deepEqual(describeCard(conj, fr), {
