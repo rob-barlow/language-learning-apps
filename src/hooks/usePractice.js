@@ -57,7 +57,7 @@ export function usePractice({ deck, route, knowledge, roadmap, tests, progress }
     } else {
       quiz.startOver(effective);
     }
-  }, [route.key, knowledge.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [route.key, knowledge.ready, deck.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A passed stage is kept once, when the test ends with every verb right.
   const passRecorded = useRef(false);

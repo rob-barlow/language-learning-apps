@@ -10,6 +10,11 @@ export function verbsDeck(language) {
   return {
     id: 'verbs',
     items: language.verbs,
+    // the ranks are offered in bands cut at these (see bandsOf in lib/draw.js); the last is the highest rank
+    tiers: language.tiers,
+    // what the player is asked to call an item, for wording that counts them ("12 verbs done")
+    names: { one: 'verb', many: 'verbs' },
+    answerHint: 'Type the infinitive', // under a card that asks for the language's side
     // the infinitive: the key of the answer history and of the extra answers. A reflexive-only verb shows "se souvenir"
     // but is keyed "souvenir", which is why the key and the prompt are separate.
     keyOf: verb => verb.verb,

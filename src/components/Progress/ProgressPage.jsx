@@ -3,6 +3,7 @@
 // The history only says which verbs were practised each day, so the figures are verbs, not answer counts (lib/progress.js).
 
 import { useMemo } from 'react';
+import { titleOf } from '../../decks/index.js';
 import { levelCounts, levelTimeline, streaks, verbsPractisedThisWeek } from '../../lib/progress.js';
 import { utcToday } from '../../lib/knowledge.js';
 import { FAMILIAR, KNOWN } from '../../lib/knowledgeSettings.js';
@@ -51,32 +52,32 @@ export default function ProgressPage({ deck, history, knowledge, ready }) {
     <section className="progress">
       <h2>Progress</h2>
       <div className="ptiles">
-        <Tile value={data.known} label="Verbs known" note={plus(knownThisWeek)} />
+        <Tile value={data.known} label={`${titleOf(deck)} known`} note={plus(knownThisWeek)} />
         <Tile value={data.familiar} label="Familiar or better" note={plus(familiarThisWeek)} />
         <Tile value={data.streak.current === 1 ? '1 day' : `${data.streak.current} days`} label="Current streak" note={`best ${data.streak.best}`} />
-        <Tile value={data.practised} label="Verbs practised" note="in the last 7 days" />
+        <Tile value={data.practised} label={`${titleOf(deck)} practised`} note="in the last 7 days" />
       </div>
 
       {/* two by two on a wide screen, one under another on a narrow one */}
       <div className="pgrid2">
       <div className="pcard">
-        <h3>Verbs known over time</h3>
-        <p className="sub">Day by day, the last 12 weeks. A verb can slip back if it is not practised for a long time.</p>
-        <TimelineChart points={data.timeline} />
+        <h3>{titleOf(deck)} known over time</h3>
+        <p className="sub">Day by day, the last 12 weeks. An item can slip back if it is not practised for a long time.</p>
+        <TimelineChart deck={deck} points={data.timeline} />
       </div>
       <div className="pcard">
-        <h3>New known verbs each day</h3>
-        <p className="sub">Verbs that reached Known on each day. The last 7 days are darker.</p>
-        <GainedChart points={data.timeline} />
+        <h3>New known {deck.names.many} each day</h3>
+        <p className="sub">{titleOf(deck)} that reached Known on each day. The last 7 days are darker.</p>
+        <GainedChart deck={deck} points={data.timeline} />
       </div>
       <div className="pcard">
-        <h3>Where all {deck.items.length.toLocaleString('en-GB')} verbs are now</h3>
-        <LevelBar counts={data.counts} />
+        <h3>Where all {deck.items.length.toLocaleString('en-GB')} {deck.names.many} are now</h3>
+        <LevelBar deck={deck} counts={data.counts} />
       </div>
       <div className="pcard">
         <h3>Practice calendar</h3>
-        <p className="sub">A square for each day, darker when you practised more verbs.</p>
-        <Calendar digest={history.digest} today={today} />
+        <p className="sub">A square for each day, darker when you practised more {deck.names.many}.</p>
+        <Calendar deck={deck} digest={history.digest} today={today} />
       </div>
       </div>
     </section>

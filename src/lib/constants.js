@@ -12,11 +12,12 @@ export const LANGUAGES = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  mode: 'meaning', dir: 'fr-en', format: 'typed', bands: [100], custom: null, hideKnown: false, guided: false,
+  mode: 'meaning', dir: 'fr-en', format: 'typed', bands: [100], custom: null, sub: null, hideKnown: false, guided: false,
   // format: meaning questions only: 'typed', or 'choice' (pick the answer from a few options; it pays less)
   // hideKnown: leave out the verbs that are Known or better (lib/knowledge.js)
   // guided: meaning questions only: the app picks each verb's format and direction from how well it is known (lib/sitting.js)
   // custom: null, or { from, to }: an exact range of ranks to practise as well as the bands ("1-17")
+  // sub: null, or a subtype of the deck's items (phrases: 'idiom'...): only those are practised
   // bands: which verb ranks to practise, each named by its last rank (see bandsOf in draw.js)
   tenses: null, // conjugation mode: the tense keys to ask about; null means all of them
 };

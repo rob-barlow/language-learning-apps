@@ -10,17 +10,17 @@ export const mayOffer = (owner, sub) => owner == null || owner === sub;
 
 // The question asked once, on sign-in, when this browser holds progress the account doesn't have.
 // `points` is the points earned here while signed out (may be 0).
-// `history` is { verbs, claims }: how many verbs have answer history here, and how many were marked "already known".
+// `history` is { words, claims }: how many items (of any deck) have answer history here, and how many were marked "already known".
 // (Optional: a caller without any leaves them out.)
 // -> what the question dialog shows: { title, message, items, note } (see components/ConfirmDialog.jsx).
-export function importQuestion(points, maxPoints, { verbs = 0, claims = 0 } = {}) {
+export function importQuestion(points, maxPoints, { words = 0, claims = 0 } = {}) {
   const items = [];
   if (points > 0) {
     const cap = points > maxPoints ? ` (at most ${maxPoints.toLocaleString('en-GB')} can be added)` : '';
     items.push(`${points.toLocaleString('en-GB')} points${cap}`);
   }
-  if (verbs > 0) items.push(`your answers for ${verbs} verb${verbs === 1 ? '' : 's'}`);
-  if (claims > 0) items.push(`${claims} verb${claims === 1 ? '' : 's'} you marked as already known`);
+  if (words > 0) items.push(`your answers for ${words} word${words === 1 ? '' : 's'}`);
+  if (claims > 0) items.push(`${claims} word${claims === 1 ? '' : 's'} you marked as already known`);
   return {
     title: "Add this device's progress to your account?",
     message: "You have progress here that isn't in your account yet:",

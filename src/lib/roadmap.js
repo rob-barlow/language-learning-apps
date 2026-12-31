@@ -96,4 +96,4 @@ export const knownCount = blocks => blocks.reduce((n, b) => n + b.items.filter(m
 // the levels), always guided (the question ladder picks how each verb is asked), whatever the player's own Vocab, "hide
 // Known" and Guided choices are. Without a range, the settings as they are.
 export const practiceSettings = (settings, range) =>
-  range ? { ...settings, mode: 'meaning', bands: [], custom: { from: range.from, to: range.to }, hideKnown: false, guided: true } : settings;
+  range ? { ...settings, mode: 'meaning', bands: [], custom: { from: range.from, to: range.to }, sub: null, hideKnown: false, guided: true } : settings;

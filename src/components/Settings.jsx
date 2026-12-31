@@ -4,7 +4,6 @@ import { useState } from 'react';
 import language from '@language';
 import { bandsOf, customRange, rangeProblem } from '../lib/draw.js';
 
-const MAX_RANK = language.tiers.at(-1);
 const PRESETS = [10, 25, 50]; // quick "1-N" ranges that fill in the custom boxes
 
 // The "Custom" part of the Vocab box: tick it, then give an exact range of ranks, such as 1-17. The boxes keep what is
@@ -12,13 +11,13 @@ const PRESETS = [10, 25, 50]; // quick "1-N" ranges that fill in the custom boxe
 // moving from one box to the other: a new range starts a new card, and the card's answer box would take the focus away
 // mid-typing. A problem is only shown once you have finished (left the pair or pressed Enter), and goes away when you
 // start typing again, so "Fill in both boxes" never flashes while the first digit is still being typed.
-function CustomRange({ custom, onChange }) {
+function CustomRange({ custom, maxRank, onChange }) {
   const [from, setFrom] = useState(String(custom?.from ?? 1));
   const [to, setTo] = useState(String(custom?.to ?? 10));
   const [finished, setFinished] = useState(false);
   function commit(nextFrom = from, nextTo = to) {
     setFinished(true);
-    const range = customRange(nextFrom, nextTo, MAX_RANK);
+    const range = customRange(nextFrom, nextTo, maxRank);
     if (range && (range.from !== custom?.from || range.to !== custom?.to)) onChange(range);
   }
   function preset(n) {
@@ -26,14 +25,14 @@ function CustomRange({ custom, onChange }) {
     setTo(String(n));
     commit('1', String(n));
   }
-  const problem = finished ? rangeProblem(from, to, MAX_RANK) : null;
+  const problem = finished ? rangeProblem(from, to, maxRank) : null;
   // Digits only (a number box would also let "e", "+" and "-" through), and a number above the last rank is cut down to
   // it as it is typed (Hindi stops at 100), so neither is ever an error.
   const field = (label, value, set) => ({
-    type: 'text', inputMode: 'numeric', pattern: '[0-9]*', maxLength: String(MAX_RANK).length, value, 'aria-label': label,
+    type: 'text', inputMode: 'numeric', pattern: '[0-9]*', maxLength: String(maxRank).length, value, 'aria-label': label,
     onChange: e => {
       const digits = e.target.value.replace(/\D/g, '');
-      set(Number(digits) > MAX_RANK ? String(MAX_RANK) : digits);
+      set(Number(digits) > maxRank ? String(maxRank) : digits);
       setFinished(false);
     },
     onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } },
@@ -42,7 +41,7 @@ function CustomRange({ custom, onChange }) {
     <span className="custom-range" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) commit(); }}>
       from <input {...field('From rank', from, setFrom)} />
       to <input {...field('To rank', to, setTo)} />
-      {PRESETS.filter(n => n <= MAX_RANK).map(n => (
+      {PRESETS.filter(n => n <= maxRank).map(n => (
         <button type="button" className="ghost small" key={n} onClick={() => preset(n)}>{`1-${n}`}</button>
       ))}
       {problem && <span className="syncerror">{problem}</span>}
@@ -51,7 +50,8 @@ function CustomRange({ custom, onChange }) {
 }
 
 // The settings of free practice. A block or group of the path has none (it is always guided, see practiceSettings).
-export default function Settings({ settings, onChange }) {
+export default function Settings({ deck, settings, onChange }) {
+  const maxRank = deck.tiers.at(-1);
   const conj = settings.mode === 'conj';
   const guided = settings.guided && !conj; // guided questions are meaning questions: the app, not these boxes, picks how each is asked
   const field = key => ({ id: key, value: settings[key], onChange: e => onChange(key, e.target.value) });
@@ -67,7 +67,7 @@ export default function Settings({ settings, onChange }) {
   const custom = settings.custom ?? null;
   const onlyOne = settings.bands.length + (custom ? 1 : 0) === 1;
   function toggleCustom() {
-    onChange('custom', custom ? null : customRange(1, Math.min(10, MAX_RANK), MAX_RANK));
+    onChange('custom', custom ? null : customRange(1, Math.min(10, maxRank), maxRank));
   }
 
   function toggleBand(to) {
@@ -81,7 +81,7 @@ export default function Settings({ settings, onChange }) {
         Mode
         <select {...field('mode')}>
           <option value="meaning">Meaning</option>
-          {allKeys.length > 0 && <option value="conj">Conjugation</option>}
+          {deck.conjugate && allKeys.length > 0 && <option value="conj">Conjugation</option>}
         </select>
       </label>
 
@@ -103,23 +103,34 @@ export default function Settings({ settings, onChange }) {
         </select>
       </label>
 
+      {/* a deck whose items have subtypes (phrases) can be practised one subtype at a time */}
+      {deck.subtypes && (
+        <label className="f">
+          Type
+          <select id="sub" value={settings.sub ?? ''} onChange={e => onChange('sub', e.target.value || null)}>
+            <option value="">All {deck.names.many}</option>
+            {deck.subtypes.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+      )}
+
       <label className="guided">
         <input type="checkbox" checked={Boolean(settings.hideKnown)} onChange={e => onChange('hideKnown', e.target.checked)} />
-        Hide verbs I know
+        Hide {deck.names.many} I know
         <span>(Known or better)</span>
       </label>
 
-      {/* Guided: each verb is asked the way that suits how well it is known (easier at first, harder as it sticks). */}
+      {/* Guided: each item is asked the way that suits how well it is known (easier at first, harder as it sticks). */}
       <label className="guided">
         <input type="checkbox" checked={guided} disabled={conj} onChange={e => onChange('guided', e.target.checked)} />
         Guided questions
-        <span>{conj ? '(meaning questions only)' : '(easier for new verbs, harder as you learn them)'}</span>
+        <span>{conj ? '(meaning questions only)' : `(easier for new ${deck.names.many}, harder as you learn them)`}</span>
       </label>
 
       {/* Which vocab, by how common it is: any mix of bands. At least one stays ticked. */}
       <fieldset className="tenses">
         <legend>Vocab</legend>
-        {bandsOf(language.tiers).map(({ from, to }) => (
+        {bandsOf(deck.tiers).map(({ from, to }) => (
           <label key={to}>
             <input
               type="checkbox"
@@ -134,7 +145,7 @@ export default function Settings({ settings, onChange }) {
           <input type="checkbox" checked={custom != null} disabled={onlyOne && custom != null} onChange={toggleCustom} />
           Custom
         </label>
-        {custom && <CustomRange custom={custom} onChange={range => onChange('custom', range)} />}
+        {custom && <CustomRange custom={custom} maxRank={maxRank} onChange={range => onChange('custom', range)} />}
       </fieldset>
 
       {/* Conjugation only: which tenses to be asked about. At least one stays ticked. */}
