@@ -10,9 +10,13 @@ export function decksOf(language) {
   return built.get(language);
 }
 
-// The deck a card belongs to (`card.deck` is a deck id). A card with no `deck` is a Verbs card: every card made before
-// there were other decks, and the answer history, are verbs, so this is the one place that says so.
-export const deckOf = (card, language) => decksOf(language)[card.deck ?? 'verbs'];
+// A card with no `deck` is a Verbs card: every card made before there were other decks, and the saved answer history,
+// are verbs, so this is the one place that says so.
+export const DEFAULT_DECK = 'verbs';
+
+// The id of the deck a card belongs to (`card.deck`), and the deck itself.
+export const deckIdOf = card => card.deck ?? DEFAULT_DECK;
+export const deckOf = (card, language) => decksOf(language)[deckIdOf(card)];
 
 // The key of a card's item in its deck: what the answer history, the extra answers and the API call it ("aller").
 export const keyOfCard = (card, language) => deckOf(card, language).keyOf(card.v);

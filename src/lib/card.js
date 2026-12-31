@@ -12,7 +12,7 @@
 // format 'choice' (meaning cards only, a setting): instead of typing, pick from `options` (strings, one of them right:
 //                 `answerIndex`). Cards typed as usual have no `format`.
 
-import { decksOf, deckOf, keyOfCard } from '../decks/index.js';
+import { decksOf, deckIdOf, deckOf, keyOfCard } from '../decks/index.js';
 import { shuffle } from './draw.js';
 
 // A whole number from 0 to n-1, for `deck.conjugate`.
@@ -159,10 +159,10 @@ export function questionText(card, language) {
   return `${prompt} (${language.tenses.find(t => t.key === card.tense).label}, ${language.persons[card.person]})`;
 }
 
-// The fields that say which question a report is about (the API's POST /reports body, plus `typed`): the item's key
-// and the mode, then the direction for a meaning card or the tense and person for a conjugation card. Together they are
+// The fields that say which question a report is about (the API's POST /reports body, plus `typed`): the deck, the
+// item's key and the mode, then the direction for a meaning card or the tense and person for a conjugation card. Together they are
 // the same card key as `extraKey` in grade.js, which is how a reviewed report becomes an extra accepted answer.
 export function reportBody(card, typed, language) {
   const which = card.mode === 'conj' ? { tense: card.tense, person: card.person } : { dir: card.dir };
-  return { item: keyOfCard(card, language), mode: card.mode, ...which, typed };
+  return { deck: deckIdOf(card), item: keyOfCard(card, language), mode: card.mode, ...which, typed };
 }

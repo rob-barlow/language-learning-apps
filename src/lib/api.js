@@ -3,7 +3,7 @@
 // credentials; there are no tokens to manage here.
 
 import language from '@language';
-import { keyOfCard } from '../decks/index.js';
+import { deckIdOf, keyOfCard } from '../decks/index.js';
 import { reportBody } from './card.js';
 
 // Where the API lives. Empty means "no account sync": the app works from localStorage only.
@@ -40,6 +40,7 @@ export const api = {
     request('/answers', {
       method: 'POST',
       body: {
+        deck: deckIdOf(card),
         item: keyOfCard(card, language),
         mode: card.mode,
         ...(card.mode === 'meaning' ? { dir: card.dir } : { tense: card.tense }),
@@ -55,13 +56,14 @@ export const api = {
   // -> the account's all-time points in this language
   getScore: () => request('/score').then(data => data.total ?? 0),
 
-  // What the browser needs to work out how well each item is known (decision 0011): the answer digest (one row per
-  // item, tier and UTC day) and the "I already know this" claims. -> { digest: [{ item, tier, day, right, wrong }], claims: [{ item, day }] }
-  getHistory: () => request('/history'),
+  // What the browser needs to work out how well each item of a deck is known (decision 0011): the answer digest (one
+  // row per item, tier and UTC day) and the "I already know this" claims. -> { digest: [{ item, tier, day, right, wrong }], claims: [{ item, day }] }
+  getHistory: deck => request(`/history?deck=${deck}`),
   // "I already know this" (dated today by the server). The API can also undo it (DELETE), which the app does not offer.
-  claimItem: item => request('/claims/' + encodeURIComponent(item), { method: 'PUT' }),
-  // One-off: adds a signed-out player's local history and claims to the account (409 if already done).
-  importHistory: ({ rows, claims }) => request('/history/import', { method: 'POST', body: { rows, claims } }),
+  claimItem: (deck, item) => request(`/claims/${encodeURIComponent(item)}?deck=${deck}`, { method: 'PUT' }),
+  // One-off: adds a signed-out player's local history and claims for one deck to the account (409 if already done
+  // for that deck). `payload` is one of lib/localHistory.js's uploadPayloads.
+  importHistory: ({ deck, rows, claims }) => request('/history/import', { method: 'POST', body: { deck, rows, claims } }),
 
   // Starts a 1v1 race with the caller as host. `bands` is the verb bands to use, each named by its last rank (100, 300, 500, 1000);
   // `dir` is 'fr-en' (the language into English) or 'en-fr'; `seconds` the length; `mode` 'meaning', 'conj' or 'both' and

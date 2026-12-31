@@ -14,6 +14,7 @@ import language from '@language';
 import { useConfirm } from '../components/ConfirmDialog.jsx';
 import { api, API_URL } from '../lib/api.js';
 import { DEFAULT_SETTINGS } from '../lib/constants.js';
+import { deckIdOf } from '../decks/index.js';
 import { bandsFromTier } from '../lib/draw.js';
 import { MAX_IMPORT_REQUEST_POINTS, MAX_IMPORTED_POINTS, pointsFor } from '../lib/points.js';
 import { importQuestion, mayOffer } from '../lib/sync.js';
@@ -97,14 +98,15 @@ export function useProgress(user, knowledge) {
       const offerable = mayOffer(latest.current.owner, user.sub);
       const localPoints = offerable ? latest.current.points : 0;
       // The same goes for the answers and "already known" claims made here (see useKnowledge).
-      const history = offerable ? knowledge.offer() : { rows: [], claims: [] };
-      const historyVerbs = new Set(history.rows.map(r => r.item)).size;
-      const hasHistory = historyVerbs > 0 || history.claims.length > 0;
+      const history = offerable ? knowledge.offer() : []; // one payload per deck
+      const historyItems = history.reduce((n, p) => n + new Set(p.rows.map(r => r.item)).size, 0);
+      const historyClaims = history.reduce((n, p) => n + p.claims.length, 0);
+      const hasHistory = history.length > 0;
 
       if (localPoints > 0 || hasHistory) {
         // No "no" by Esc or a click outside: "no" discards this device's progress, so it has to be a clear choice.
         const add = await confirm({
-          ...importQuestion(localPoints, MAX_IMPORTED_POINTS, { verbs: historyVerbs, claims: history.claims.length }),
+          ...importQuestion(localPoints, MAX_IMPORTED_POINTS, { verbs: historyItems, claims: historyClaims }),
           confirmLabel: 'Add to my account',
           cancelLabel: 'Discard it',
           dismissible: false,
@@ -159,7 +161,7 @@ export function useProgress(user, knowledge) {
       const { total } = await api.recordAnswer(card, correct, correction);
       setAccountPoints(total);
       // The server cancels the wrong answer a correction corrects; the browser can't be sure of that count, so ask.
-      if (correction) await knowledge.refresh(noted);
+      if (correction) await knowledge.refresh(noted, deckIdOf(card));
     });
   }
 
