@@ -148,7 +148,7 @@ export function describeCard(card, language) {
   if (card.dir === 'fr-en') {
     return { tag: `${language.name} → English`, prompt: deck.promptOf(v), sub: '#' + v.rank };
   }
-  return { tag: `English → ${language.name}`, prompt: deck.englishOf(v), sub: 'Type the infinitive · #' + v.rank };
+  return { tag: `English → ${language.name}`, prompt: deck.englishOf(v), sub: `${deck.answerHint} · #${v.rank}` };
 }
 
 // The question as one short line, for lists and the "last answer" line: "aller" for a meaning card, "aller (présent, je)"

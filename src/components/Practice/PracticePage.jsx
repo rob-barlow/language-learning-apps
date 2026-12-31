@@ -109,7 +109,7 @@ export default function PracticePage({ route, practice, roadmap, knowledge, prog
         ) : card
       ) : (
         <>
-          <Settings settings={progress.settings} onChange={changeSetting} />
+          <Settings deck={deck} settings={progress.settings} onChange={changeSetting} />
           {card}
           {/* the tables are for learning conjugation, so only in that mode */}
           {progress.settings.mode === 'conj' && <RegularVerbs />}

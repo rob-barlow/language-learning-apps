@@ -149,19 +149,19 @@ test('drawFromDeck: one pass visits each verb once, then refills', () => {
   const verbs = [1, 2, 3, 4].map(n => ({ rank: n, verb: 'v' + n }));
   const settings = { bands: [100] };
   const queue = [];
-  const deck = decksOf({ verbs }).verbs;
-  const first = [1, 2, 3, 4].map(() => drawFromDeck(queue, deck, settings, () => false, null, TIERS).verb);
+  const deck = decksOf({ verbs, tiers: TIERS }).verbs;
+  const first = [1, 2, 3, 4].map(() => drawFromDeck(queue, deck, settings, () => false, null).verb);
   assert.deepEqual([...first].sort(), ['v1', 'v2', 'v3', 'v4']);
-  assert.ok(drawFromDeck(queue, deck, settings, () => false, 'v1', TIERS)); // refilled
+  assert.ok(drawFromDeck(queue, deck, settings, () => false, 'v1')); // refilled
 });
 
 test('drawFromDeck: skips verbs that left the selection, and handles an empty selection', () => {
   const verbs = [{ rank: 1, verb: 'a' }, { rank: 2, verb: 'b' }];
   const queue = [verbs[0], verbs[1]];
-  const deck = decksOf({ verbs }).verbs;
-  const picked = drawFromDeck(queue, deck, { bands: [100], hideKnown: true }, verb => verb.verb === 'a', null, TIERS);
+  const deck = decksOf({ verbs, tiers: TIERS }).verbs;
+  const picked = drawFromDeck(queue, deck, { bands: [100], hideKnown: true }, verb => verb.verb === 'a', null);
   assert.equal(picked.verb, 'b');
-  assert.equal(drawFromDeck([], deck, { bands: [] }, () => false, null, TIERS), undefined);
+  assert.equal(drawFromDeck([], deck, { bands: [] }, () => false, null), undefined);
 });
 
 test('cards: conjugation cards only ask about forms that exist', () => {
