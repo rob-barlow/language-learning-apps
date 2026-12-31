@@ -1,6 +1,6 @@
 # Spec: vocab decks (phrases, nouns, adjectives)
 
-Status: **proposed**. Step 1 (tidy) and step 2 (the deck shape, Verbs on it) are built; steps 3 onwards are not. Decision: [0018](../decisions/0018-vocab-decks-beyond-verbs.md).
+Status: **in progress**. Steps 1 (tidy), 2 (the deck shape, Verbs on it) and 3 (the `deck` field through the API and the sites) are built; step 4 (Phrases, French first) is on branch `phrases-fr`; the rest are not. Decision: [0018](../decisions/0018-vocab-decks-beyond-verbs.md).
 
 ## Goal
 Teach more than verbs: set phrases first, then nouns and adjectives, under a site name that no longer says "Verbs".

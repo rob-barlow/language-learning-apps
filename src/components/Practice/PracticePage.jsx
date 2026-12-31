@@ -9,6 +9,7 @@ import SittingDone from '../SittingDone.jsx';
 import Settings from '../Settings.jsx';
 import Stats from '../Stats.jsx';
 import TestDone from '../TestDone.jsx';
+import { DEFAULT_DECK, titleOf } from '../../decks/index.js';
 import { knowledgeOf } from '../../lib/knowledge.js';
 import { PATH_HASH } from '../../lib/route.js';
 import { STEPS } from '../../lib/sitting.js';
@@ -51,6 +52,7 @@ export default function PracticePage({ route, practice, roadmap, knowledge, prog
           <a href={PATH_HASH}>Learn</a>
           <span aria-hidden="true">›</span>
           <b>{crumbTitle(route)}</b>
+          {deck.id !== DEFAULT_DECK && <span>· {titleOf(deck)}</span>}
         </span>
         {route.test && running && (
           <span>Stage <b>{stage}</b> of {STAGES} · {stageText(stage, language.name)}</span>
