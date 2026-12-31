@@ -12,20 +12,20 @@ export const BLOCKS_AHEAD = 2;
 
 // The deck's items in blocks of BLOCK_SIZE ranks, 1-10, 11-20 and so on, with how well each is known.
 // `knowledge` is the Map from knowledgeByVerb, keyed by the deck's keys (an item it lacks is New). Each block:
-//   { index, from, to, verbs: [{ verb, rank, level, shown, decayed, claimed }], percent }
-// `percent` is the average score of the block's verbs, which is what its progress bar shows.
+//   { index, from, to, items: [{ item, rank, level, shown, decayed, claimed }], percent }
+// `percent` is the average score of the block's items, which is what its progress bar shows.
 export function buildBlocks(deck, knowledge) {
   const byBlock = new Map();
-  for (const verb of deck.items) {
-    const index = Math.floor((verb.rank - 1) / BLOCK_SIZE);
+  for (const item of deck.items) {
+    const index = Math.floor((item.rank - 1) / BLOCK_SIZE);
     if (!byBlock.has(index)) byBlock.set(index, []);
-    const k = knowledgeOf(knowledge, deck.keyOf(verb));
-    byBlock.get(index).push({ verb, rank: verb.rank, level: k.level, shown: k.shown, decayed: k.decayed, claimed: k.claimed, score: k.score });
+    const k = knowledgeOf(knowledge, deck.keyOf(item));
+    byBlock.get(index).push({ item, rank: item.rank, level: k.level, shown: k.shown, decayed: k.decayed, claimed: k.claimed, score: k.score });
   }
   return [...byBlock.keys()].sort((a, b) => a - b).map((index, position) => {
     const members = byBlock.get(index).sort((a, b) => a.rank - b.rank);
     const percent = Math.round(members.reduce((sum, m) => sum + m.score, 0) / members.length);
-    return { index: position, from: members[0].rank, to: members.at(-1).rank, verbs: members.map(({ score, ...m }) => m), percent };
+    return { index: position, from: members[0].rank, to: members.at(-1).rank, items: members.map(({ score, ...m }) => m), percent };
   });
 }
 
@@ -33,7 +33,7 @@ export function buildBlocks(deck, knowledge) {
 // has gone unseen too long counts one level lower). A short last block needs 8 or all of its verbs, whichever is fewer.
 // When every block is done, the last one.
 export function frontierIndex(blocks) {
-  const at = blocks.findIndex(b => b.verbs.filter(v => v.shown >= FAMILIAR).length < Math.min(FRONTIER_FAMILIAR_NEEDED, b.verbs.length));
+  const at = blocks.findIndex(b => b.items.filter(m => m.shown >= FAMILIAR).length < Math.min(FRONTIER_FAMILIAR_NEEDED, b.items.length));
   return at === -1 ? blocks.length - 1 : at;
 }
 
@@ -46,8 +46,8 @@ export function windowBlocks(blocks, frontier) {
 // The average score of every verb in these blocks, as a block's own percent is: each block counts by its verbs, so a short
 // last block counts for less.
 export function overallPercent(blocks) {
-  const verbs = blocks.reduce((n, b) => n + b.verbs.length, 0);
-  return Math.round(blocks.reduce((sum, b) => sum + b.percent * b.verbs.length, 0) / verbs);
+  const count = blocks.reduce((n, b) => n + b.items.length, 0);
+  return Math.round(blocks.reduce((sum, b) => sum + b.percent * b.items.length, 0) / count);
 }
 
 // "View all" lists the blocks in groups of GROUP_SIZE ranks (1-100, 101-200, ...), each a dropdown with an overall percentage,
@@ -65,8 +65,8 @@ export function buildGroups(blocks) {
   }
   return [...byGroup.keys()].sort((x, y) => x - y).map((key, position) => {
     const members = byGroup.get(key);
-    const verbs = members.reduce((n, b) => n + b.verbs.length, 0);
-    const percent = Math.round(members.reduce((sum, b) => sum + b.percent * b.verbs.length, 0) / verbs);
+    const count = members.reduce((n, b) => n + b.items.length, 0);
+    const percent = Math.round(members.reduce((sum, b) => sum + b.percent * b.items.length, 0) / count);
     return { index: position, from: members[0].from, to: members.at(-1).to, percent, blocks: members };
   });
 }
@@ -83,17 +83,17 @@ export function groupsShown(groups, frontier) {
 // whole path, in the usual sitting size. With it, a group of 100 from "View all": only the verbs of those ranks, and the
 // sitting is as big as the group, with every unfinished verb of it in and no cap on new ones ("or just complete all the
 // verbs they need to learn"; the player leaves when they like).
-export function scopeTo(verbs, blocks, within = null) {
-  if (!within) return { verbs, blocks, frontier: frontierIndex(blocks) };
+export function scopeTo(items, blocks, within = null) {
+  if (!within) return { items, blocks, frontier: frontierIndex(blocks) };
   const scoped = blocks.filter(b => b.from >= within.from && b.to <= within.to);
-  const inside = verbs.filter(v => inRange(v, within));
-  return { verbs: inside, blocks: scoped, frontier: frontierIndex(scoped), size: inside.length, maxNew: inside.length, weakIn: 'all' };
+  const inside = items.filter(item => inRange(item, within));
+  return { items: inside, blocks: scoped, frontier: frontierIndex(scoped), size: inside.length, maxNew: inside.length, weakIn: 'all' };
 }
 
-export const knownCount = blocks => blocks.reduce((n, b) => n + b.verbs.filter(v => v.shown >= KNOWN).length, 0);
+export const knownCount = blocks => blocks.reduce((n, b) => n + b.items.filter(m => m.shown >= KNOWN).length, 0);
 
 // The settings that make the quiz ask exactly the verbs of a range of ranks, in meaning mode (the only thing that builds
 // the levels), always guided (the question ladder picks how each verb is asked), whatever the player's own Vocab, "hide
 // Known" and Guided choices are. Without a range, the settings as they are.
 export const practiceSettings = (settings, range) =>
-  range ? { ...settings, mode: 'meaning', bands: [], custom: { from: range.from, to: range.to }, hideKnown: false, guided: true } : settings;
+  range ? { ...settings, mode: 'meaning', bands: [], custom: { from: range.from, to: range.to }, sub: null, hideKnown: false, guided: true } : settings;

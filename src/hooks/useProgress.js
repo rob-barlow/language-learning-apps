@@ -14,6 +14,8 @@ import language from '@language';
 import { useConfirm } from '../components/ConfirmDialog.jsx';
 import { api, API_URL } from '../lib/api.js';
 import { DEFAULT_SETTINGS } from '../lib/constants.js';
+import { settingsFor, storeSettings } from '../lib/deckSettings.js';
+import { deckIdOf } from '../decks/index.js';
 import { bandsFromTier } from '../lib/draw.js';
 import { MAX_IMPORT_REQUEST_POINTS, MAX_IMPORTED_POINTS, pointsFor } from '../lib/points.js';
 import { importQuestion, mayOffer } from '../lib/sync.js';
@@ -46,7 +48,7 @@ function load() {
 
 // `user` is the signed-in user ({ sub, ... }) or null. `knowledge` is the result of useKnowledge: every answer is also
 // noted there, and the browser's answer history is offered to the account in the same first-sign-in question.
-export function useProgress(user, knowledge) {
+export function useProgress(user, knowledge, deck) {
   const confirm = useConfirm();
   const [progress, setProgress] = useState(load);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -97,14 +99,15 @@ export function useProgress(user, knowledge) {
       const offerable = mayOffer(latest.current.owner, user.sub);
       const localPoints = offerable ? latest.current.points : 0;
       // The same goes for the answers and "already known" claims made here (see useKnowledge).
-      const history = offerable ? knowledge.offer() : { rows: [], claims: [] };
-      const historyVerbs = new Set(history.rows.map(r => r.verb)).size;
-      const hasHistory = historyVerbs > 0 || history.claims.length > 0;
+      const history = offerable ? knowledge.offer() : []; // one payload per deck
+      const historyItems = history.reduce((n, p) => n + new Set(p.rows.map(r => r.item)).size, 0);
+      const historyClaims = history.reduce((n, p) => n + p.claims.length, 0);
+      const hasHistory = history.length > 0;
 
       if (localPoints > 0 || hasHistory) {
         // No "no" by Esc or a click outside: "no" discards this device's progress, so it has to be a clear choice.
         const add = await confirm({
-          ...importQuestion(localPoints, MAX_IMPORTED_POINTS, { verbs: historyVerbs, claims: history.claims.length }),
+          ...importQuestion(localPoints, MAX_IMPORTED_POINTS, { words: historyItems, claims: historyClaims }),
           confirmLabel: 'Add to my account',
           cancelLabel: 'Discard it',
           dismissible: false,
@@ -143,7 +146,8 @@ export function useProgress(user, knowledge) {
     };
   }, [user?.sub, useAccount]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const setSettings = settings => setProgress(p => ({ ...p, settings }));
+  // The settings are the deck's own (see lib/deckSettings.js): the pages get and give the flat settings of the deck on screen.
+  const setSettings = flat => setProgress(p => ({ ...p, settings: storeSettings(p.settings, flat, deck) }));
 
   // An answer was given (or marked correct afterwards). `card` is the question (see lib/card.js).
   // Signed in: the server alone decides the points (it caps how often one card pays each day), so the total
@@ -159,7 +163,7 @@ export function useProgress(user, knowledge) {
       const { total } = await api.recordAnswer(card, correct, correction);
       setAccountPoints(total);
       // The server cancels the wrong answer a correction corrects; the browser can't be sure of that count, so ask.
-      if (correction) await knowledge.refresh(noted);
+      if (correction) await knowledge.refresh(noted, deckIdOf(card));
     });
   }
 
@@ -173,7 +177,7 @@ export function useProgress(user, knowledge) {
   }
 
   return {
-    settings: progress.settings,
+    settings: settingsFor(progress.settings, deck),
     points: useAccount ? accountPoints : progress.points, // null while the account's total is loading
     recordAnswer,
     reportAnswer,

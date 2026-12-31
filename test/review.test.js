@@ -53,9 +53,9 @@ test('inspect finds the expected answer, and flags answers that already count or
   assert.equal(inspect(go, fr).alreadyCounts, true);
   const [near] = groupReports([meaning(1, 'a', 'allér', { dir: 'en-fr' })]);
   assert.equal(inspect(near, fr).alreadyCounts, true); // an accent slip is already accepted ("near")
-  assert.match(inspect(groupReports([meaning(1, 'a', 'x', { verb: 'zzz' })])[0], fr).problem, /no verb/);
+  assert.match(inspect(groupReports([meaning(1, 'a', 'x', { verb: 'zzz' })])[0], fr).problem, /no "zzz" in its verbs deck/);
   assert.match(inspect(groupReports([conj(1, 'a', 'x', { tense: 'nope' })])[0], fr).problem, /no tense/);
-  assert.match(inspect(groupReports([conj(1, 'a', 'x', { person: 5, verb: 'falloir' })])[0], fr).problem ?? '', /no present form|no verb/);
+  assert.match(inspect(groupReports([conj(1, 'a', 'x', { person: 5, verb: 'falloir' })])[0], fr).problem ?? '', /no present form|no "falloir"/);
 });
 
 test('accepting plans an addition and marks every report in the group', () => {
@@ -116,6 +116,17 @@ test('the list shows who, what, how many and what was expected', () => {
   assert.match(text, /French/);
   assert.match(text, /#4 {2}aller \(meaning, French → English\) {2}typed: "travel" {2}2 players {2}expected: /);
   assert.equal(formatList([], languages), 'No new reports.');
+});
+
+test('a report names its deck: its key starts with the deck (verbs keep theirs), and a deck the language lacks is not a real card', () => {
+  const [phrase] = groupReports([meaning(1, 'a', 'x', { deck: 'phrases', verb: 'a pesar de', lang: 'es' })]);
+  assert.deepEqual([phrase.deck, phrase.item, phrase.key], ['phrases', 'a pesar de', 'phrases|a pesar de|meaning|fr-en']);
+  assert.match(inspect(phrase, es).problem, /es has no phrases deck/);
+  assert.match(formatList([phrase], languages), /#1 {2}phrases: a pesar de \(meaning, Spanish → English\)/);
+  assert.equal(groupReports([meaning(1, 'a', 'x', { deck: 'verbs' })])[0].key, 'aller|meaning|fr-en', 'a verbs report has the plain key');
+  assert.equal(groupReports([meaning(1, 'a', 'x')])[0].deck, 'verbs', 'a row with no deck is a verbs report');
+  const apart = groupReports([meaning(1, 'a', 'x', { deck: 'phrases' }), meaning(2, 'a', 'x')]);
+  assert.deepEqual(apart.map(g => g.deck), ['phrases', 'verbs'], 'the same text in two decks is two groups, listed by deck');
 });
 
 function aller() {

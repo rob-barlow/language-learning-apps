@@ -30,6 +30,7 @@ function TenseTip({ card }) {
 
 export default function Feedback({ card, grade }) {
   const { v } = card;
+  const deck = deckOf(card, language);
   const { label, tone, tip } = feedbackFor(grade);
 
   // Only the answer: the question is already on the page, and a meaning with its own brackets would nest them.
@@ -53,8 +54,8 @@ export default function Feedback({ card, grade }) {
         <div className="en">{v.example_en}</div>
       </div>
 
-      {/* a language without conjugation data (Hindi, for now) has nothing to list */}
-      {language.tenses.length > 0 && <details className="conj">
+      {/* only verbs conjugate, and a language without conjugation data (Hindi, for now) has nothing to list */}
+      {deck.conjugate && language.tenses.length > 0 && <details className="conj">
         <summary>Conjugations</summary>
         <table>
           <tbody>

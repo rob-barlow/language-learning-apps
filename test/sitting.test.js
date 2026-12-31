@@ -5,22 +5,22 @@ import {
 } from '../src/lib/sitting.js';
 import { buildBlocks, frontierIndex } from '../src/lib/roadmap.js';
 import { decksOf } from '../src/decks/index.js';
-import { knowledgeByVerb } from '../src/lib/knowledge.js';
+import { knowledgeByItem } from '../src/lib/knowledge.js';
 import { NEW, SEEN, LEARNING, FAMILIAR, KNOWN, SECURE, MASTERED, DUE_GAP_DAYS, DECAY_DAYS, CLAIMED_DUE_GAP_DAYS } from '../src/lib/knowledgeSettings.js';
 
 const verbs = Array.from({ length: 100 }, (_, i) => ({ rank: i + 1, verb: `v${i + 1}`, english: `to v${i + 1}` }));
 const deck = decksOf({ verbs }).verbs; // the Verbs deck of a made-up language with these verbs
 const TODAY = '2026-12-14';
 const ago = n => new Date(Date.UTC(2026, 11, 14 - n)).toISOString().slice(0, 10);
-const row = (verb, tier, day, right = true) => ({ verb: `v${verb}`, tier, day: ago(day), right, wrong: !right });
+const row = (verb, tier, day, right = true) => ({ item: `v${verb}`, tier, day: ago(day), right, wrong: !right });
 const typedOnce = (verb, day) => row(verb, 'typed-fr-en', day); // Familiar
 const knownRows = (verb, day = 5) => [row(verb, 'typed-en-fr', day + 1), row(verb, 'typed-fr-en', day)]; // Known, last seen `day` ago
 const plan = (rows, claims = [], opts = {}) => {
-  const knowledge = knowledgeByVerb(rows, claims, TODAY);
+  const knowledge = knowledgeByItem(rows, claims, TODAY);
   const blocks = buildBlocks(deck, knowledge);
-  return planSitting({ deck, verbs, knowledge, blocks, frontier: frontierIndex(blocks), today: TODAY, ...opts });
+  return planSitting({ deck, items: verbs, knowledge, blocks, frontier: frontierIndex(blocks), today: TODAY, ...opts });
 };
-const names = p => p.map(i => i.verb.verb);
+const names = p => p.map(i => i.item.verb);
 
 test('the ladder: choice, then typed into English, then typed into the language', () => {
   assert.deepEqual(LADDER, [
@@ -42,18 +42,18 @@ test('a right answer climbs a rung and a wrong one drops a rung, within the ladd
 });
 
 test('afterAnswer: a verb comes round again one rung up or down, and is finished at the top', () => {
-  assert.deepEqual(afterAnswer({ verb: 'a', rung: 0 }, true), { next: { verb: 'a', rung: 1, attempts: 1 }, finished: false });
-  assert.deepEqual(afterAnswer({ verb: 'a', rung: 2, attempts: 3 }, false), { next: { verb: 'a', rung: 1, attempts: 4 }, finished: false });
-  assert.deepEqual(afterAnswer({ verb: 'a', rung: TOP_RUNG }, true), { next: null, finished: true });
-  assert.equal(afterAnswer({ verb: 'a', rung: TOP_RUNG }, false).next.rung, TOP_RUNG - 1, 'a miss at the top drops a rung');
+  assert.deepEqual(afterAnswer({ item: 'a', rung: 0 }, true), { next: { item: 'a', rung: 1, attempts: 1 }, finished: false });
+  assert.deepEqual(afterAnswer({ item: 'a', rung: 2, attempts: 3 }, false), { next: { item: 'a', rung: 1, attempts: 4 }, finished: false });
+  assert.deepEqual(afterAnswer({ item: 'a', rung: TOP_RUNG }, true), { next: null, finished: true });
+  assert.equal(afterAnswer({ item: 'a', rung: TOP_RUNG }, false).next.rung, TOP_RUNG - 1, 'a miss at the top drops a rung');
 });
 
 test('a verb that will not stick leaves the sitting after MAX_ATTEMPTS questions', () => {
-  let item = { verb: 'a', rung: 0 };
+  let entry = { item: 'a', rung: 0 };
   let asked = 0;
-  while (item) {
+  while (entry) {
     asked += 1;
-    item = afterAnswer(item, false).next;
+    entry = afterAnswer(entry, false).next;
   }
   assert.equal(asked, MAX_ATTEMPTS);
 });
@@ -69,7 +69,7 @@ test('due verbs come first, oldest first, whatever their rank', () => {
   const p = plan([typedOnce(50, 30), typedOnce(3, 5), typedOnce(7, 0)], [], { maxNew: 0 });
   assert.deepEqual(names(p).slice(0, 2), ['v50', 'v3']);
   assert.equal(p[0].kind, 'due');
-  assert.notEqual(p.find(i => i.verb.verb === 'v7').kind, 'due', 'v7 was seen today: it can only come in as one of the weakest');
+  assert.notEqual(p.find(i => i.item.verb === 'v7').kind, 'due', 'v7 was seen today: it can only come in as one of the weakest');
 });
 
 test('nothing is due before its gap: a Known verb waits 3 days (it needs cold answers on separate days to become Secure)', () => {
@@ -87,7 +87,7 @@ test('a Secure verb waits 21 days', () => {
 });
 
 test('a verb Known only by a claim is not due for 21 days, not 3', () => {
-  const claimedOn = n => [{ verb: 'v2', day: ago(n) }];
+  const claimedOn = n => [{ item: 'v2', day: ago(n) }];
   assert.ok(!names(plan([], claimedOn(5), { maxNew: 0 })).includes('v2'));
   assert.ok(names(plan([], claimedOn(CLAIMED_DUE_GAP_DAYS), { maxNew: 0 })).includes('v2'));
 });
@@ -95,19 +95,19 @@ test('a verb Known only by a claim is not due for 21 days, not 3', () => {
 test('a Known verb past its due gap starts on the typed rung', () => {
   assert.ok(DECAY_DAYS[KNOWN] > DUE_GAP_DAYS[KNOWN]);
   const p = plan(knownRows(2, DUE_GAP_DAYS[KNOWN] + 2), [], { maxNew: 0 });
-  const item = p.find(i => i.verb.verb === 'v2');
+  const item = p.find(i => i.item.verb === 'v2');
   assert.deepEqual([item.kind, item.rung], ['due', TOP_RUNG]);
 });
 
 test('a Known verb unseen long enough to show as Familiar is still asked cold, on the top rung', () => {
   const p = plan(knownRows(2, DECAY_DAYS[KNOWN] + 10), [], { maxNew: 0 });
-  const item = p.find(i => i.verb.verb === 'v2');
+  const item = p.find(i => i.item.verb === 'v2');
   assert.deepEqual([item.kind, item.rung], ['due', TOP_RUNG]);
 });
 
 test('a verb that really fell to Familiar after a miss starts on the typed language -> English rung', () => {
   const rows = [...knownRows(2, 10), row(2, 'typed-fr-en', 5, false)];
-  const item = plan(rows, [], { maxNew: 0 }).find(i => i.verb.verb === 'v2');
+  const item = plan(rows, [], { maxNew: 0 }).find(i => i.item.verb === 'v2');
   assert.deepEqual([item.kind, item.rung], ['due', 2]);
 });
 
@@ -119,7 +119,7 @@ test('after due verbs come the weakest of the frontier block, then new verbs', (
     row(6, 'choice', 0), // Learning, seen today
   ];
   const p = plan(rows);
-  assert.deepEqual(p.map(i => [i.verb.verb, i.kind]), [
+  assert.deepEqual(p.map(i => [i.item.verb, i.kind]), [
     ['v5', 'due'], ['v6', 'weak'], ['v1', 'weak'], ['v2', 'weak'], ['v3', 'weak'], ['v4', 'weak'],
     ['v7', 'new'], ['v8', 'new'], ['v9', 'new'], ['v10', 'new'], ['v11', 'new'],
   ]);
@@ -136,7 +136,7 @@ test('a sitting holds at most 15 verbs and at most 5 of them new', () => {
 });
 
 test('Known verbs that are not due, and claimed ones, are left alone', () => {
-  const p = names(plan([...knownRows(1, 1)], [{ verb: 'v2', day: ago(1) }], { maxNew: 0 }));
+  const p = names(plan([...knownRows(1, 1)], [{ item: 'v2', day: ago(1) }], { maxNew: 0 }));
   assert.deepEqual(p, []);
 });
 
@@ -155,13 +155,13 @@ test('a sitting for a whole group takes every unfinished verb, not just the fron
   const rows = [typedOnce(50, 0)]; // Familiar and seen today: not due, and far from the frontier block (1-10)
   assert.ok(!names(plan(rows)).includes('v50'), 'the usual sitting leaves it for later');
   const all = plan(rows, [], { size: 100, maxNew: 100, weakIn: 'all' });
-  assert.equal(all.find(i => i.verb.verb === 'v50').kind, 'weak');
+  assert.equal(all.find(i => i.item.verb === 'v50').kind, 'weak');
   assert.equal(all.length, 100, 'one entry per verb of the group, new ones included');
   assert.equal(all.filter(i => i.kind === 'new').length, 99);
 });
 
 test('dueCount: seen verbs past their gap are due, new verbs and ones seen today are not', () => {
-  const knowledge = knowledgeByVerb([
+  const knowledge = knowledgeByItem([
     ...knownRows(1, 30), // Known, last seen 30 days ago: due (gap 21)
     ...knownRows(2, 1), // Known, seen yesterday: not due
   ], [], TODAY);
@@ -197,7 +197,7 @@ test('askingOrder gives different orders for different randomness', () => {
 test('the shuffle still covers every due verb', () => {
   const rows = [1, 2, 3].flatMap(n => knownRows(n, 30)); // Known and long unseen: due
   const planned = plan(rows);
-  const due = planned.filter(i => i.kind === 'due').map(i => i.verb.verb);
+  const due = planned.filter(i => i.kind === 'due').map(i => i.item.verb);
   assert.equal(due.length, 3);
   const asked = names(askingOrder(planned, seeded(7)));
   for (const v of due) assert.ok(asked.includes(v));

@@ -23,10 +23,10 @@ export function withPass(passes, range, stage) {
   return (passes[key] ?? 0) >= stage ? passes : { ...passes, [key]: stage };
 }
 
-// The test's questions: every verb of the range once, in a random order, all at the stage's rung.
+// The test's questions: every item of the range once, in a random order, all at the stage's rung.
 // `random` is injectable so a test can fix the order.
-export function testItems(verbs, range, stage, random = Math.random) {
-  const items = verbs.filter(v => inRange(v, range)).map(verb => ({ verb, rung: rungOfStage(stage) }));
+export function testItems(deckItems, range, stage, random = Math.random) {
+  const items = deckItems.filter(item => inRange(item, range)).map(item => ({ item, rung: rungOfStage(stage) }));
   return shuffle(items, random);
 }
 

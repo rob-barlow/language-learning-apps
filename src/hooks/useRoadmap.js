@@ -17,11 +17,11 @@ export function useRoadmap(deck, knowledge) {
 
   // A block of the path is a sitting too: exactly its verbs, each starting at the ladder step its level suggests, and the
   // session ends when every one is right at the top step (step 4, typed English into the language).
-  const blockPlan = range => (blocks.find(b => b.from === range.from && b.to === range.to)?.verbs ?? [])
-    .map(m => ({ verb: m.verb, rung: startRung(m.shown), kind: 'block' }));
+  const blockPlan = range => (blocks.find(b => b.from === range.from && b.to === range.to)?.items ?? [])
+    .map(m => ({ item: m.item, rung: startRung(m.shown), kind: 'block' }));
 
   // How many verbs of a group of 100 ({ from, to }) are due for a review.
-  const dueOf = group => dueCount(deck, deck.items.filter(v => inRange(v, group)), knowledge, utcToday());
+  const dueOf = group => dueCount(deck, deck.items.filter(item => inRange(item, group)), knowledge, utcToday());
 
   // What "Practise next" would hold, shown on the path page. Always the whole path's plan, not the page's own, so the memo
   // is not redone when a block or group page is left.

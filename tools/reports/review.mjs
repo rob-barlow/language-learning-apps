@@ -47,7 +47,7 @@ function sql(statement) {
 const languages = {};
 for (const code of LANGS) languages[code] = (await import(pathToFileURL(path.join(REPO, `src/languages/${code}/index.js`)).href)).default;
 
-const rows = sql("SELECT id, user_sub, lang, verb, mode, dir, tense, person, typed, status FROM answer_reports WHERE status IN ('new', 'rejected') ORDER BY id");
+const rows = sql("SELECT id, user_sub, lang, deck, verb, mode, dir, tense, person, typed, status FROM answer_reports WHERE status IN ('new', 'rejected') ORDER BY id");
 const groups = groupReports(rows);
 
 if (command === 'list') {

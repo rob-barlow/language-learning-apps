@@ -9,7 +9,7 @@
 //              reported: true once "Count as correct" has sent a report for it
 //   streak   { now, best } in a row correct, and the best of this visit (not saved)
 //   sitting  null, or { done, total, over, results, steps } while a planned sitting or a test is running (see
-//            startSitting, startTest); `results` is [{ verb, correct }] for a test, in the order asked, and `steps`
+//            startSitting, startTest); `results` is [{ item, correct }] for a test, in the order asked, and `steps`
 //            for a sitting is each verb's progress, 0 to 4, in the order planned (see stepsAfter in lib/sitting.js)
 //
 // Guided questions (settings.guided, or any sitting): how each verb is asked follows the question ladder in
@@ -35,21 +35,21 @@ const rungSettings = (base, rung) => ({ ...base, mode: 'meaning', dir: LADDER[ru
 export function useQuiz({ deck, settings, isKnown = () => false, onAnswer, onReport, active = true, startRungOf = () => 0 }) {
   const { keyOf } = deck;
   const upNext = useRef([]); // the items still to come this pass; mutable on purpose: it is bookkeeping, not shown on screen
-  const lastVerb = useRef(null);
+  const lastKey = useRef(null); // the key of the item asked last
   const cardCount = useRef(0);
   const sitting = useRef(null); // a planned sitting: { queue, total, finished, settings, last }
   const current = useRef(null); // the sitting's item being asked
-  const rungs = useRef(new Map()); // guided deck: each verb's step on the ladder
-  const shown = useRef(new Map()); // verb -> the wrong options its last multiple choice card had (see choiceOptions)
+  const rungs = useRef(new Map()); // guided deck: each item's step on the ladder
+  const shown = useRef(new Map()); // item key -> the wrong options its last multiple choice card had (see choiceOptions)
 
-  // A card for `verb`. A multiple choice card's wrong options come from the verbs in play: a sitting's own, or in free
-  // practice the verbs of the selection; and they differ from the verb's last asking where they can.
-  const make = (verb, s, id, sessionVerbs) => {
-    const card = makeCard(verb, s, id, deck, {
-      session: sessionVerbs ?? (() => deck.items.filter(v => inPool(v, { ...s, hideKnown: false }, () => false, language.tiers))),
-      avoid: shown.current.get(keyOf(verb)),
+  // A card for `item`. A multiple choice card's wrong options come from the items in play: a sitting's own, or in free
+  // practice the items of the selection; and they differ from the item's last asking where they can.
+  const make = (item, s, id, sessionItems) => {
+    const card = makeCard(item, s, id, deck, {
+      session: sessionItems ?? (() => deck.items.filter(i => inPool(i, { ...s, hideKnown: false }, () => false, deck.tiers))),
+      avoid: shown.current.get(keyOf(item)),
     });
-    if (card.format === 'choice') shown.current.set(keyOf(verb), card.options.filter((_, i) => i !== card.answerIndex));
+    if (card.format === 'choice') shown.current.set(keyOf(item), card.options.filter((_, i) => i !== card.answerIndex));
     return card;
   };
 
@@ -72,38 +72,38 @@ export function useQuiz({ deck, settings, isKnown = () => false, onAnswer, onRep
     if (s) {
       setOutcome(null);
       setInput('');
-      // Not the same verb twice in a row, when there is anything else to ask
-      if (s.queue.length > 1 && keyOf(s.queue[0].verb) === lastVerb.current) [s.queue[0], s.queue[1]] = [s.queue[1], s.queue[0]];
-      const item = s.queue.shift() ?? null;
-      current.current = item;
-      if (!item) {
+      // Not the same item twice in a row, when there is anything else to ask
+      if (s.queue.length > 1 && keyOf(s.queue[0].item) === lastKey.current) [s.queue[0], s.queue[1]] = [s.queue[1], s.queue[0]];
+      const entry = s.queue.shift() ?? null;
+      current.current = entry;
+      if (!entry) {
         setCard(null);
         setSittingState({ ...viewOf(s, true), results: s.results });
         return;
       }
-      lastVerb.current = keyOf(item.verb);
+      lastKey.current = keyOf(entry.item);
       cardCount.current += 1;
-      setCard({ ...make(item.verb, rungSettings(s.settings, item.rung), cardCount.current, s.verbs), rung: item.rung });
+      setCard({ ...make(entry.item, rungSettings(s.settings, entry.rung), cardCount.current, s.items), rung: entry.rung });
       return;
     }
-    const verb = drawFromDeck(upNext.current, deck, forSettings, isKnown, lastVerb.current, language.tiers);
+    const item = drawFromDeck(upNext.current, deck, forSettings, isKnown, lastKey.current);
     setOutcome(null);
     setInput('');
-    if (!verb) {
+    if (!item) {
       setCard(null);
       return;
     }
-    lastVerb.current = keyOf(verb);
+    lastKey.current = keyOf(item);
     cardCount.current += 1;
     if (forSettings.guided) {
-      const rung = rungs.current.get(keyOf(verb)) ?? startRungOf(keyOf(verb));
-      setCard({ ...make(verb, rungSettings(forSettings, rung), cardCount.current), rung });
+      const rung = rungs.current.get(keyOf(item)) ?? startRungOf(keyOf(item));
+      setCard({ ...make(item, rungSettings(forSettings, rung), cardCount.current), rung });
     } else {
-      setCard(make(verb, forSettings, cardCount.current));
+      setCard(make(item, forSettings, cardCount.current));
     }
   }
 
-  // Forget what the last run knew: the deck, each verb's step and the options it was last asked with.
+  // Forget what the last run knew: the deck, each item's step and the options it was last asked with.
   function resetBookkeeping() {
     upNext.current = [];
     rungs.current = new Map();
@@ -113,12 +113,12 @@ export function useQuiz({ deck, settings, isKnown = () => false, onAnswer, onRep
   // The parts a sitting and a test have in common. The wrong options of a multiple choice card come from the ranks in
   // play, so the settings are cut to ranks 1 up to the highest one asked.
   function sittingBase(items, forSettings) {
-    const maxRank = Math.max(1, ...items.map(i => i.verb.rank));
+    const maxRank = Math.max(1, ...items.map(i => i.item.rank));
     return {
-      queue: items.map(i => ({ verb: i.verb, rung: i.rung, attempts: 0 })),
+      queue: items.map(i => ({ item: i.item, rung: i.rung, attempts: 0 })),
       total: items.length,
       finished: 0,
-      verbs: items.map(i => i.verb), // where multiple choice draws its wrong options
+      items: items.map(i => i.item), // where multiple choice draws its wrong options
       settings: { ...forSettings, mode: 'meaning', bands: [], custom: { from: 1, to: maxRank } },
       last: null,
     };
@@ -132,7 +132,7 @@ export function useQuiz({ deck, settings, isKnown = () => false, onAnswer, onRep
     nextCard(forSettings);
   }
 
-  // Starts a planned sitting (lib/sitting.js planSitting): exactly these verbs, each asked up the ladder, a wrong answer
+  // Starts a planned sitting (lib/sitting.js planSitting): exactly these items, each asked up the ladder, a wrong answer
   // coming round again a few cards later, until each is right at the top step. An empty plan ends at once.
   function startSitting(items, forSettings) {
     const base = sittingBase(items, forSettings);
@@ -140,15 +140,15 @@ export function useQuiz({ deck, settings, isKnown = () => false, onAnswer, onRep
       ...base,
       // asked in a shuffled order; `order` below stays the planned one, which the progress bars follow
       queue: askingOrder(base.queue),
-      order: items.map(i => keyOf(i.verb)),
-      steps: new Map(items.map(i => [keyOf(i.verb), i.rung])), // each verb's progress, see stepsAfter
+      order: items.map(i => keyOf(i.item)),
+      steps: new Map(items.map(i => [keyOf(i.item), i.rung])), // each item's progress, see stepsAfter
     };
     resetBookkeeping();
     setSittingState(viewOf(sitting.current));
     nextCard();
   }
 
-  // Starts a test (lib/vocabTest.js testItems): each verb asked once at its own rung, a wrong answer is not asked again,
+  // Starts a test (lib/vocabTest.js testItems): each item asked once at its own rung, a wrong answer is not asked again,
   // and the results are kept for the result screen.
   function startTest(items, forSettings) {
     sitting.current = { ...sittingBase(items, forSettings), test: true, results: [] };
@@ -176,13 +176,13 @@ export function useQuiz({ deck, settings, isKnown = () => false, onAnswer, onRep
 
     const s = sitting.current;
     if (s?.test) {
-      s.results.push({ verb: card.v, correct });
+      s.results.push({ item: card.v, correct });
       s.finished += 1;
       setSittingState({ done: s.finished, total: s.total, over: false, results: [...s.results] });
     } else if (s) {
-      // the verb comes round again a rung up or down, or is finished
+      // the item comes round again a rung up or down, or is finished
       const result = afterAnswer(current.current, correct);
-      s.last = { item: current.current, ...result };
+      s.last = { entry: current.current, ...result };
       if (result.next) s.queue.splice(Math.min(s.queue.length, requeueGap()), 0, result.next);
       if (result.finished) s.finished += 1;
       s.steps.set(key, stepsAfter(current.current.rung, correct));
@@ -232,18 +232,18 @@ export function useQuiz({ deck, settings, isKnown = () => false, onAnswer, onRep
       s.results[s.results.length - 1].correct = true;
       setSittingState({ done: s.finished, total: s.total, over: false, results: [...s.results] });
     } else if (s?.last) {
-      // the wrong answer sent the verb back a rung; as a right one it climbs instead
-      const { item, next, finished } = s.last;
+      // the wrong answer sent the item back a rung; as a right one it climbs instead
+      const { entry, next, finished } = s.last;
       if (next) {
         const at = s.queue.indexOf(next);
         if (at >= 0) s.queue.splice(at, 1);
       }
       if (finished) s.finished -= 1;
-      const result = afterAnswer(item, true);
-      s.last = { item, ...result };
+      const result = afterAnswer(entry, true);
+      s.last = { entry, ...result };
       if (result.next) s.queue.splice(Math.min(s.queue.length, requeueGap()), 0, result.next);
       if (result.finished) s.finished += 1;
-      s.steps.set(key, stepsAfter(item.rung, true));
+      s.steps.set(key, stepsAfter(entry.rung, true));
       setSittingState(viewOf(s));
     } else if (card.rung !== undefined) {
       rungs.current.set(key, nextRung(card.rung, true));

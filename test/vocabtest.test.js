@@ -25,13 +25,13 @@ test('a pass is kept per range and never goes down', () => {
 test('the test asks each verb of the range once, all at the stage\'s rung', () => {
   const items = testItems(verbs, { from: 11, to: 20 }, 3);
   assert.equal(items.length, 10);
-  assert.deepEqual(items.map(i => i.verb.rank).sort((a, b) => a - b), [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+  assert.deepEqual(items.map(i => i.item.rank).sort((a, b) => a - b), [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
   assert.ok(items.every(i => i.rung === 2));
 });
 
 test('the order is shuffled, and a fixed random gives a fixed order', () => {
-  const a = testItems(verbs, { from: 1, to: 10 }, 1, () => 0).map(i => i.verb.rank);
-  const b = testItems(verbs, { from: 1, to: 10 }, 1, () => 0).map(i => i.verb.rank);
+  const a = testItems(verbs, { from: 1, to: 10 }, 1, () => 0).map(i => i.item.rank);
+  const b = testItems(verbs, { from: 1, to: 10 }, 1, () => 0).map(i => i.item.rank);
   assert.deepEqual(a, b);
   assert.notDeepEqual(a, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 });

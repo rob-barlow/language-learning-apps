@@ -9,6 +9,7 @@ fr/
   index.js   the language's configuration (tenses, rules, labels). Read this first.
   meta.js    its name and page title (separate so the build can read it without loading the verbs)
   verbs.js   the verb data
+  phrases.js the Phrases deck (optional; French has it): hand-written, `{ rank, text, en, sub, verb?, example, example_en }`
 ```
 
 To add a language: copy a folder, change the config, provide `verbs.js`, then add its code to
@@ -27,7 +28,8 @@ To add a language: copy a folder, change the config, provide `verbs.js`, then ad
 | `pronouns` | RegExp matching an optional leading subject pronoun, so "je suis" and "suis" both count |
 | `strip` | removes accents for "nearly" matches (Spanish keeps `ñ`, which is a different letter) |
 | `participle` | `{ label, auxiliary }`: heading of the participle row; whether to show the auxiliary verb |
-| `extraAnswers` | extra answers that count as correct but are never shown, from `extra-answers.js` (written by the review script; keys are in that file's header) |
+| `phrases` | optional: the language's phrases from `phrases.js`. Having it gives the language a Phrases deck (`src/decks/phrases.js`) and a deck picker; add the deck to `LANG_DECKS` in the API's `src/config.js` and the list in `test/decks.test.js` |
+| `extraAnswers` | extra answers that count as correct but are never shown, from `extra-answers.js` (written by the review script; keys are in that file's header; a key outside Verbs starts with the deck id, `phrases|à cause de|meaning|fr-en`) |
 | `regularVerbs` | `[{ ending, model, note? }]`: the regular verb types for the "Conjugation tables" (`-er`, `-ir`, `-re` in French), each with a regular verb from the data as its model. The tables are built from the model's real forms, and a test checks each model is regular |
 | `tiers` | where the verb bands are cut: `[100, 300, 500, 1000]` gives the tick-boxes 1-100, 101-300, 301-500, 501-1000 (the last must not exceed the verbs available; the 1v1 pools use the same numbers) |
 | `credit` | attribution line for the frequency data |

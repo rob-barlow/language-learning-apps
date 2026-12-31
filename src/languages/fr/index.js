@@ -3,6 +3,7 @@
 import { stripAccents } from '../../lib/text.js';
 import meta from './meta.js';
 import extraAnswers from './extra-answers.js';
+import phrases from './phrases.js';
 import verbs from './verbs.js';
 
 export default {
@@ -32,6 +33,8 @@ export default {
 
   tiers: [100, 300, 500, 1000],
   credit: 'Frequency ranks: Lexique 3.83 (CC BY-SA).',
+
+  phrases, // the Phrases deck (src/decks/phrases.js)
 
   // The data file predates the multi-language layout and calls the example sentence `example_fr`.
   verbs: verbs.map(({ example_fr, ...rest }) => ({ ...rest, example: example_fr })),

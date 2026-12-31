@@ -2,11 +2,11 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { knowledgeByVerb } from '../src/lib/knowledge.js';
+import { knowledgeByItem } from '../src/lib/knowledge.js';
 import { decksOf } from '../src/decks/index.js';
 import { addDays, levelTimeline, streaks, verbsPractisedThisWeek, monthCalendar, addMonths, levelCounts } from '../src/lib/progress.js';
 
-const row = (verb, day, tier = 'choice', right = true, wrong = false) => ({ verb, tier, day, right, wrong });
+const row = (verb, day, tier = 'choice', right = true, wrong = false) => ({ item: verb, tier, day, right, wrong });
 const TODAY = '2026-12-16'; // a Wednesday
 
 test('addDays moves across month ends', () => {
@@ -47,7 +47,7 @@ test('level timeline: a verb counts as Known from the day it got there, once', (
 });
 
 test('level timeline: a claim counts as Known from its day', () => {
-  const points = levelTimeline([row('a', '2026-12-01')], [{ verb: 'z', day: '2026-12-08' }], TODAY);
+  const points = levelTimeline([row('a', '2026-12-01')], [{ item: 'z', day: '2026-12-08' }], TODAY);
   assert.equal(points.at(-1).known, 1);
   assert.equal(points.find(p => p.day === '2026-12-07').known, 0);
   assert.equal(points.find(p => p.day === '2026-12-08').known, 1);
@@ -80,10 +80,10 @@ test('level timeline gives the same levels as working each day out from scratch'
     }
   }
   digest.forEach(r => { if (!r.right && !r.wrong) r.right = true; });
-  const claims = [{ verb: 'v3', day: addDays(TODAY, -60) }, { verb: 'v9', day: addDays(TODAY, -5) }];
+  const claims = [{ item: 'v3', day: addDays(TODAY, -60) }, { item: 'v9', day: addDays(TODAY, -5) }];
   const points = levelTimeline(digest, claims, TODAY, 150);
   for (const p of points) {
-    const map = knowledgeByVerb(digest.filter(r => r.day <= p.day), claims.filter(c => c.day <= p.day), p.day);
+    const map = knowledgeByItem(digest.filter(r => r.day <= p.day), claims.filter(c => c.day <= p.day), p.day);
     const shown = [...map.values()].map(k => k.shown);
     assert.equal(p.known, shown.filter(s => s >= 4).length, `known on ${p.day}`);
     assert.equal(p.familiar, shown.filter(s => s >= 3).length, `familiar on ${p.day}`);

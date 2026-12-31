@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import language from '@language';
+import DeckPicker from './components/DeckPicker.jsx';
 import GamesPage from './components/GamesPage.jsx';
 import Header from './components/Header.jsx';
 import GroupPage from './components/Path/GroupPage.jsx';
@@ -11,7 +12,7 @@ import PracticePage from './components/Practice/PracticePage.jsx';
 import ProgressPage from './components/Progress/ProgressPage.jsx';
 import Scoreboard from './components/Scoreboard.jsx';
 import Versus from './components/Versus/Versus.jsx';
-import { decksOf } from './decks/index.js';
+import { useDeck } from './hooks/useDeck.js';
 import { useKnowledge } from './hooks/useKnowledge.js';
 import { usePractice } from './hooks/usePractice.js';
 import { useProgress } from './hooks/useProgress.js';
@@ -30,11 +31,11 @@ export default function App() {
     const code = codeFromSearch(window.location.search);
     return { open: code !== null, code };
   });
-  const knowledge = useKnowledge(auth.user);
-  const progress = useProgress(auth.user, knowledge);
+  const { deck, decks, choose: chooseDeck } = useDeck();
+  const knowledge = useKnowledge(auth.user, deck);
+  const progress = useProgress(auth.user, knowledge, deck);
   const route = useRoute();
-  const tests = useTestPasses();
-  const deck = decksOf(language).verbs; // the only deck for now; a picker will choose between them
+  const tests = useTestPasses(deck);
   const roadmap = useRoadmap(deck, knowledge.knowledge);
   const practice = usePractice({ deck, route, knowledge, roadmap, tests, progress });
 
@@ -59,9 +60,12 @@ export default function App() {
       {/* the top bar spans the window, so it sits outside the page column */}
       <Header auth={auth} page={route.page} />
       <main className={route.page === 'progress' ? 'wide' : undefined}>
+      {/* the pages that follow the chosen deck; practice is reached from them */}
+      {(route.page === 'path' || route.page === 'progress') && <DeckPicker decks={decks} current={deck} onChoose={chooseDeck} />}
       {versus.open && <Versus auth={auth} code={versus.code} onCode={startMatch} onClose={closeVersus} />}
       {route.page === 'path' ? (
         <PathPage
+          deck={deck}
           blocks={roadmap.blocks}
           frontier={roadmap.frontier}
           plan={roadmap.nextPlan}

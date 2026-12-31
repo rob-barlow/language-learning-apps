@@ -27,9 +27,9 @@ export default function TestDone({ deck, sitting, range, stage, onAgain, onNextS
       {passed && stage === STAGES && <p className="sub">All four stages are passed.</p>}
       {missed.length > 0 && (
         <>
-          <p className="sub">Every verb has to be right to pass the stage. Missed:</p>
+          <p className="sub">Every {deck.names.one} has to be right to pass the stage. Missed:</p>
           <ul className="missed">
-            {missed.map(({ verb }) => <li key={deck.keyOf(verb)}><b>{deck.promptOf(verb)}</b><span>{deck.englishOf(verb)}</span></li>)}
+            {missed.map(({ item }) => <li key={deck.keyOf(item)}><b>{deck.promptOf(item)}</b><span>{deck.englishOf(item)}</span></li>)}
           </ul>
         </>
       )}
