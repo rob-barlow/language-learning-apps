@@ -37,5 +37,5 @@ export const CLAIMED_DUE_GAP_DAYS = 21;
 // The frontier is the first block of 10 where fewer than this many verbs are Familiar or better (K6).
 export const FRONTIER_FAMILIAR_NEEDED = 8;
 
-// A sitting of "Practise next" (K8): about this many verbs, at most this many of them new.
-export const SITTING = { verbs: 15, newVerbs: 5 };
+// A sitting of "Practise next" (K8): about this many items, at most this many of them new.
+export const SITTING = { items: 15, newItems: 5 };

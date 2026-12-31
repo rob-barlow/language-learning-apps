@@ -20,7 +20,7 @@ export default function GroupPage({ group, here, due, passes, canPractise, onPra
       </>
     );
   }
-  const total = group.blocks.reduce((n, b) => n + b.verbs.length, 0);
+  const total = group.blocks.reduce((n, b) => n + b.items.length, 0);
   const known = knownCount(group.blocks);
   const passed = passes[rangeKey(group)] ?? 0;
   const stage = stageToTake(passed);
