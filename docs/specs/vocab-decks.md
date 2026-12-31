@@ -73,9 +73,10 @@ and meanings for every verb, ranks unique. Existing tests keep passing with the 
 The commits go in dependency order (rename `lib/deck.js`; add the Verbs deck; then one commit per area switched over),
 so each can be reviewed and reverted on its own.
 
-## The deck field (step 3, draft)
+## The deck field (step 3)
 
-Progress, the answer log, claims, uploaded history and reports gain a `deck`. This is the design; nothing is built.
+Progress, the answer log, claims, uploaded history and reports gain a `deck`. Built: the API (languages-api PR #1,
+migration 0010) and the sites (this section's "The sites", plus the notes after it).
 
 **Recommendation: a `deck` column, not a key prefix.** A prefix (`phrases:a pesar de`) needs no schema change, but every
 query then filters with `LIKE`, each deck's key rules cannot be checked separately, and indexes cannot help. A column
@@ -132,6 +133,15 @@ on the wire for good, this is the part to cut: everything else is unchanged.
   untouched and a phrase can never collide with a verb. `extraKeyFor` and the format test change together, and the
   review tool (`tools/reports`) groups by deck.
 - Versus keeps sending verbs answers with no deck, i.e. `verbs`.
+
+### As built on the sites
+- `useKnowledge(user, deck)` holds one deck at a time. Signed in, each deck's digest is fetched the first time it is
+  shown and kept; this session's answers are laid on top per deck. `knowledgeByVerb` became `knowledgeByItem`: it takes
+  one deck's rows, so it needs no deck of its own.
+- Local rows and claims are `{ deck, item, ... }`; `readSaved` reads an older save (`verb`, no deck) as Verbs.
+- The first-sign-in upload is one payload per deck (`uploadPayloads`), and a 409 for one deck does not stop the rest.
+- The sign-in question ("your answers for N verbs") still says "verb". Reword it when the first other deck ships.
+- Extra-answers keys outside Verbs start with the deck id; the review tool lists, looks up and accepts by deck.
 
 ### Order of work
 1. Sites repo, `item-rename` (PR #9): done, a rename only.
