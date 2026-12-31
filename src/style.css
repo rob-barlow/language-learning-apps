@@ -31,6 +31,8 @@ select{font:inherit;font-size:.85rem;padding:6px 4px;width:100%;border:1px solid
 .tag{font-size:.75rem;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
 .prompt{font:600 2.4rem/1.15 var(--font-d);margin:0 0 4px;word-break:break-word}
 .sub{color:var(--mute);margin:0 0 12px;min-height:1.5em}
+/* a card with nothing to say here (language → English) keeps a small gap, not a full empty line */
+.sub:empty{min-height:.5em}
 .hint{font-style:italic;color:var(--mute);margin:0 0 18px}
 form{display:flex;gap:8px}
 input[type=text]{flex:1;min-width:0;font:inherit;font-size:1.15rem;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
