@@ -43,7 +43,7 @@ Verb data for Italian and Spanish is generated: see `tools/verb-data/README.md`.
   which branch you are on. If the work belongs on another branch (for example a docs change meant for `main` while on a
   feature branch), switch with the owner's say-so, or stop and ask; never commit in place.
 - Branch flow (decision 0016): each feature is a branch off `main`. To try it, merge the feature branch into `staging`
-  (the push deploys `test.fr.robdev.uk`, French only); the owner checks it by hand. Then the feature branch, never
+  (the push deploys `test.fr.robdev.uk` and `test.es.robdev.uk`, French and Spanish; decision 0020); the owner checks it by hand. Then the feature branch, never
   `staging`, merges into `main` by pull request. Claude pushes to `main` only a commit that touches nothing outside
   `docs/`, `CLAUDE.md` and the READMEs, and only when the owner asks; anything else goes by pull request. Docs that
   describe a feature go on its branch. Afterwards merge `main` into `staging` and push normally (decision 0017); force-push a

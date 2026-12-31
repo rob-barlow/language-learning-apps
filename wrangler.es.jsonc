@@ -14,5 +14,15 @@
 		"directory": "./dist-es"
 	},
 	// Served at https://es.robdev.uk (the domain must be on Cloudflare DNS).
-	"routes": [{ "pattern": "es.robdev.uk", "custom_domain": true }]
+	"routes": [{ "pattern": "es.robdev.uk", "custom_domain": true }],
+	"env": {
+		// The Spanish test site (decision 0020), deployed from the `staging` branch with:
+		//   npx wrangler deploy -c wrangler.es.jsonc --env staging
+		// Wrangler names it "spanish-learning-app-staging", a separate Worker, so production is untouched. Like the French
+		// one (wrangler.jsonc) it is the production build, so it uses the production API and database, and it lives under
+		// es.robdev.uk because that host, and so its subdomains, is already in ALLOWED_HOSTS of the API and the auth service.
+		"staging": {
+			"routes": [{ "pattern": "test.es.robdev.uk", "custom_domain": true }]
+		}
+	}
 }
