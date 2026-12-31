@@ -1,7 +1,7 @@
 // "Practise next" and guided questions (decision 0011, section 5): which verbs a sitting holds, and how each is asked.
 // Pure: the knowledge map in, a plan out.
 
-import { shuffle } from './deck.js';
+import { shuffle } from './draw.js';
 import { dayNumber, knowledgeOf } from './knowledge.js';
 import { CLAIMED_DUE_GAP_DAYS, DUE_GAP_DAYS, FAMILIAR, KNOWN, LEARNING, NEW, SITTING } from './knowledgeSettings.js';
 
@@ -46,7 +46,7 @@ export function afterAnswer(item, correct) {
 
 // The order a sitting asks its verbs in. planSitting sorts by rank on ties, so asked as planned the verbs would come in
 // runs like 141, 142, 143 and a player learns the sequence instead of the words. planSitting stays ordered (the path page
-// previews it and must not change on every render); the shuffle happens when a sitting starts. `random` as in deck.js.
+// previews it and must not change on every render); the shuffle happens when a sitting starts. `random` as in draw.js.
 export const askingOrder = (plan, random = Math.random) => shuffle([...plan], random);
 
 // A wrong answer comes round again after this many other cards: a random number in this range, so it cannot be counted
@@ -62,23 +62,25 @@ const dueGap = k => (k.claimed && k.shown === KNOWN ? CLAIMED_DUE_GAP_DAYS : DUE
 // result and `now` a day number.
 const isDue = (k, now) => k.shown !== NEW && (k.lastSeen === null || now - dayNumber(k.lastSeen) >= dueGap(k));
 
-// How many of `verbs` (verb rows, as in the language's list) are due for a review on `today`.
-export const dueCount = (verbs, knowledge, today) =>
-  verbs.filter(verb => isDue(knowledgeOf(knowledge, verb.verb, today), dayNumber(today))).length;
+// How many of `verbs` (items of `deck`) are due for a review on `today`.
+export const dueCount = (deck, verbs, knowledge, today) =>
+  verbs.filter(verb => isDue(knowledgeOf(knowledge, deck.keyOf(verb), today), dayNumber(today))).length;
 
 // The verbs for one sitting, in the order they are asked first:
 //   1. verbs due for a review (oldest first), any rank
 //   2. the weakest verbs (lowest score) of the frontier block, those not yet Known; with `weakIn: 'all'`, of all `verbs`
 //   3. new verbs, in rank order, at most `maxNew`
-// up to `size` verbs in all. `blocks` and `frontier` come from lib/roadmap.js; `today` is a UTC day string.
+// up to `size` verbs in all. `verbs` are items of `deck` (all of them, or those of one group). `blocks` and `frontier`
+// come from lib/roadmap.js; `today` is a UTC day string.
 // -> [{ verb, rung, kind: 'due' | 'weak' | 'new' }]
-export function planSitting({ verbs, knowledge, blocks, frontier, today, size = SITTING.verbs, maxNew = SITTING.newVerbs, weakIn = 'frontier' }) {
+export function planSitting({ deck, verbs, knowledge, blocks, frontier, today, size = SITTING.verbs, maxNew = SITTING.newVerbs, weakIn = 'frontier' }) {
   const now = dayNumber(today);
-  const info = verbs.map(verb => ({ verb, k: knowledgeOf(knowledge, verb.verb, today) }));
+  const { keyOf } = deck;
+  const info = verbs.map(verb => ({ verb, k: knowledgeOf(knowledge, keyOf(verb), today) }));
   const picked = new Set();
   const plan = [];
   const add = (entry, kind) => {
-    picked.add(entry.verb.verb);
+    picked.add(keyOf(entry.verb));
     // A due review starts from the level earned, not the one shown: a Known verb that merely looks Familiar after a long
     // gap is asked cold (English into the language), because a language -> English warm-up first would remind the
     // player and spoil the check (decision 0019). A verb that really fell after a miss starts lower, as before.
@@ -90,14 +92,14 @@ export function planSitting({ verbs, knowledge, blocks, frontier, today, size = 
     .sort((a, b) => (a.k.lastSeen ?? '').localeCompare(b.k.lastSeen ?? '') || a.verb.rank - b.verb.rank);
   for (const entry of due) if (plan.length < size) add(entry, 'due');
 
-  const inFrontier = new Set(weakIn === 'all' ? verbs.map(v => v.verb) : (blocks[frontier]?.verbs ?? []).map(v => v.verb.verb));
+  const inFrontier = new Set((weakIn === 'all' ? verbs : (blocks[frontier]?.verbs ?? []).map(m => m.verb)).map(keyOf));
   const weak = info
-    .filter(({ verb, k }) => inFrontier.has(verb.verb) && !picked.has(verb.verb) && k.shown !== NEW && k.shown < KNOWN)
+    .filter(({ verb, k }) => inFrontier.has(keyOf(verb)) && !picked.has(keyOf(verb)) && k.shown !== NEW && k.shown < KNOWN)
     .sort((a, b) => a.k.score - b.k.score || a.verb.rank - b.verb.rank);
   for (const entry of weak) if (plan.length < size) add(entry, 'weak');
 
   let fresh = 0;
-  const newVerbs = info.filter(({ verb, k }) => k.shown === NEW && !picked.has(verb.verb)).sort((a, b) => a.verb.rank - b.verb.rank);
+  const newVerbs = info.filter(({ verb, k }) => k.shown === NEW && !picked.has(keyOf(verb))).sort((a, b) => a.verb.rank - b.verb.rank);
   for (const entry of newVerbs) {
     if (plan.length >= size || fresh >= maxNew) break;
     add(entry, 'new');

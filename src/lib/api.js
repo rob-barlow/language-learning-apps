@@ -3,6 +3,7 @@
 // credentials; there are no tokens to manage here.
 
 import language from '@language';
+import { keyOfCard } from '../decks/index.js';
 import { reportBody } from './card.js';
 
 // Where the API lives. Empty means "no account sync": the app works from localStorage only.
@@ -39,7 +40,7 @@ export const api = {
     request('/answers', {
       method: 'POST',
       body: {
-        verb: card.v.verb,
+        verb: keyOfCard(card, language),
         mode: card.mode,
         ...(card.mode === 'meaning' ? { dir: card.dir } : { tense: card.tense }),
         ...(card.format === 'choice' && { format: 'choice' }),
@@ -48,7 +49,7 @@ export const api = {
       },
     }),
   // "I think what I typed should have counted": stored for the owner to review (see docs/specs/answer-feedback.md).
-  reportAnswer: (card, typed) => request('/reports', { method: 'POST', body: reportBody(card, typed) }),
+  reportAnswer: (card, typed) => request('/reports', { method: 'POST', body: reportBody(card, typed, language) }),
   // One-off: adds a signed-out player's points to the account (the server caps them). -> { imported, total }
   importPoints: points => request('/answers/import', { method: 'POST', body: { points } }),
   // -> the account's all-time points in this language

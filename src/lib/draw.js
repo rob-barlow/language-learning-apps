@@ -3,6 +3,8 @@
 // The "deck" is a shuffled array of the verbs in the current selection. Every verb appears once
 // per pass; a wrong answer is slotted back in a few cards later (see useQuiz). When the deck runs
 // out it is rebuilt and reshuffled.
+//
+// (Not to be confused with a word deck: the Verbs, Phrases... that the app teaches, see src/decks/.)
 
 // The verbs are offered in bands of rank, cut at the language's `tiers`: [100, 300, 500, 1000] gives
 // 1-100, 101-300, 301-500 and 501-1000. A band is named by its last rank, which is what settings.bands holds.
@@ -40,13 +42,13 @@ export const inRange = (verb, range) => verb.rank >= range.from && verb.rank <= 
 // Does this verb belong in the current selection?
 //   settings.bands: the ticked bands (each a last rank). A verb is in if its rank falls in one of them.
 //   settings.custom: null, or { from, to }: a range of ranks that is in as well (see customRange). Together they make the selection..
-//   settings.hideKnown: leave out the verbs `isKnown(verbName)` says are Known or better
+//   settings.hideKnown: leave out the verbs `isKnown(verb)` says are Known or better (it is given the item itself)
 export function inPool(verb, settings, isKnown, tiers) {
   const { custom } = settings;
   const inBand =
     bandsOf(tiers).some(b => settings.bands.includes(b.to) && inRange(verb, b)) ||
     (custom != null && inRange(verb, custom));
-  return inBand && !(settings.hideKnown && isKnown(verb.verb));
+  return inBand && !(settings.hideKnown && isKnown(verb));
 }
 
 // Fisher-Yates, in place. `random` returns a number in [0, 1): Math.random, or a seeded one so a shuffle can be repeated.
@@ -58,13 +60,13 @@ export function shuffle(items, random = Math.random) {
   return items;
 }
 
-// Takes the next verb off `deck` (mutating it), refilling it when empty.
-// Returns undefined if the selection is empty. `lastVerb` avoids asking the same verb twice in a row.
-export function drawFromDeck(deck, verbs, settings, isKnown, lastVerb, tiers) {
-  while (deck.length && !inPool(deck[0], settings, isKnown, tiers)) deck.shift(); // became Known meanwhile
-  if (!deck.length) {
-    deck.push(...shuffle(verbs.filter(v => inPool(v, settings, isKnown, tiers))));
-    if (deck.length > 1 && deck[0].verb === lastVerb) deck.push(deck.shift());
+// Takes the next item off `queue` (mutating it), refilling it from the word `deck`'s items when empty.
+// Returns undefined if the selection is empty. `lastKey` (a deck key) avoids asking the same item twice in a row.
+export function drawFromDeck(queue, deck, settings, isKnown, lastKey, tiers) {
+  while (queue.length && !inPool(queue[0], settings, isKnown, tiers)) queue.shift(); // became Known meanwhile
+  if (!queue.length) {
+    queue.push(...shuffle(deck.items.filter(v => inPool(v, settings, isKnown, tiers))));
+    if (queue.length > 1 && deck.keyOf(queue[0]) === lastKey) queue.push(queue.shift());
   }
-  return deck.shift();
+  return queue.shift();
 }

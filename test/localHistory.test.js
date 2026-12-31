@@ -4,6 +4,7 @@ import {
   tierOf, answerEvent, addAnswer, rowsFromEvents, trim, toDigest, mergeDigests, uploadPayload,
   LOCAL_DAYS_PER_VERB_TIER, MAX_LOCAL_ROWS, MAX_UPLOAD_ROWS,
 } from '../src/lib/localHistory.js';
+import fr from '../src/languages/fr/index.js';
 import { knowledgeByVerb } from '../src/lib/knowledge.js';
 import { SEEN, LEARNING, FAMILIAR } from '../src/lib/knowledgeSettings.js';
 
@@ -16,8 +17,8 @@ test('the tier comes from how the card was answered; conjugation is not tracked'
   assert.equal(tierOf(card({ format: 'choice' })), 'choice');
   assert.equal(tierOf(card({ format: 'choice', dir: 'en-fr' })), 'choice');
   assert.equal(tierOf(card({ mode: 'conj', tense: 'presente' })), null);
-  assert.equal(answerEvent(card({ mode: 'conj' }), true, false, '2026-12-01'), null);
-  assert.deepEqual(answerEvent(card(), 1, 0, '2026-12-01'), ev());
+  assert.equal(answerEvent(card({ mode: 'conj' }), true, false, '2026-12-01', fr), null);
+  assert.deepEqual(answerEvent(card(), 1, 0, '2026-12-01', fr), ev());
 });
 
 test('answers on the same verb, tier and day share a row; other days and tiers do not', () => {

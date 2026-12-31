@@ -15,14 +15,14 @@
 // Guided questions (settings.guided, or any sitting): how each verb is asked follows the question ladder in
 // lib/sitting.js instead of the Direction and Answer-by settings. `card.rung` says which step the card is on.
 //
-// `isKnown(verb)` says whether a verb is Known or better, for the "hide Known" setting.
+// `deck` is the word deck being asked (src/decks/). `isKnown(item)` says whether an item is Known or better, for the "hide Known" setting.
 // Every answer is also reported through `onAnswer(card, correct, correction)` so points can be recorded, and
 // "Count as correct" also sends `onReport(card, typed)` (true if it was sent) so the owner can review the marking.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import language from '@language';
 import { makeCard } from '../lib/card.js';
-import { drawFromDeck, inPool } from '../lib/deck.js';
+import { drawFromDeck, inPool } from '../lib/draw.js';
 import { grade, isCorrect } from '../lib/grade.js';
 import { LADDER, afterAnswer, askingOrder, nextRung, requeueGap, stepsAfter } from '../lib/sitting.js';
 
@@ -32,8 +32,9 @@ const NO_STREAK = { now: 0, best: 0 };
 // `startRungOf(verb)` is the ladder step a verb's questions start on (from how well it is known), for guided questions.
 const rungSettings = (base, rung) => ({ ...base, mode: 'meaning', dir: LADDER[rung].dir, format: LADDER[rung].format });
 
-export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, active = true, startRungOf = () => 0 }) {
-  const deck = useRef([]); // mutable on purpose: it is bookkeeping, not something shown on screen
+export function useQuiz({ deck, settings, isKnown = () => false, onAnswer, onReport, active = true, startRungOf = () => 0 }) {
+  const { keyOf } = deck;
+  const upNext = useRef([]); // the items still to come this pass; mutable on purpose: it is bookkeeping, not shown on screen
   const lastVerb = useRef(null);
   const cardCount = useRef(0);
   const sitting = useRef(null); // a planned sitting: { queue, total, finished, settings, last }
@@ -44,11 +45,11 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
   // A card for `verb`. A multiple choice card's wrong options come from the verbs in play: a sitting's own, or in free
   // practice the verbs of the selection; and they differ from the verb's last asking where they can.
   const make = (verb, s, id, sessionVerbs) => {
-    const card = makeCard(verb, s, id, language, {
-      session: sessionVerbs ?? (() => language.verbs.filter(v => inPool(v, { ...s, hideKnown: false }, () => false, language.tiers))),
-      avoid: shown.current.get(verb.verb),
+    const card = makeCard(verb, s, id, deck, {
+      session: sessionVerbs ?? (() => deck.items.filter(v => inPool(v, { ...s, hideKnown: false }, () => false, language.tiers))),
+      avoid: shown.current.get(keyOf(verb)),
     });
-    if (card.format === 'choice') shown.current.set(verb.verb, card.options.filter((_, i) => i !== card.answerIndex));
+    if (card.format === 'choice') shown.current.set(keyOf(verb), card.options.filter((_, i) => i !== card.answerIndex));
     return card;
   };
 
@@ -72,7 +73,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       setOutcome(null);
       setInput('');
       // Not the same verb twice in a row, when there is anything else to ask
-      if (s.queue.length > 1 && s.queue[0].verb.verb === lastVerb.current) [s.queue[0], s.queue[1]] = [s.queue[1], s.queue[0]];
+      if (s.queue.length > 1 && keyOf(s.queue[0].verb) === lastVerb.current) [s.queue[0], s.queue[1]] = [s.queue[1], s.queue[0]];
       const item = s.queue.shift() ?? null;
       current.current = item;
       if (!item) {
@@ -80,22 +81,22 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
         setSittingState({ ...viewOf(s, true), results: s.results });
         return;
       }
-      lastVerb.current = item.verb.verb;
+      lastVerb.current = keyOf(item.verb);
       cardCount.current += 1;
       setCard({ ...make(item.verb, rungSettings(s.settings, item.rung), cardCount.current, s.verbs), rung: item.rung });
       return;
     }
-    const verb = drawFromDeck(deck.current, language.verbs, forSettings, isKnown, lastVerb.current, language.tiers);
+    const verb = drawFromDeck(upNext.current, deck, forSettings, isKnown, lastVerb.current, language.tiers);
     setOutcome(null);
     setInput('');
     if (!verb) {
       setCard(null);
       return;
     }
-    lastVerb.current = verb.verb;
+    lastVerb.current = keyOf(verb);
     cardCount.current += 1;
     if (forSettings.guided) {
-      const rung = rungs.current.get(verb.verb) ?? startRungOf(verb.verb);
+      const rung = rungs.current.get(keyOf(verb)) ?? startRungOf(keyOf(verb));
       setCard({ ...make(verb, rungSettings(forSettings, rung), cardCount.current), rung });
     } else {
       setCard(make(verb, forSettings, cardCount.current));
@@ -104,7 +105,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
 
   // Forget what the last run knew: the deck, each verb's step and the options it was last asked with.
   function resetBookkeeping() {
-    deck.current = [];
+    upNext.current = [];
     rungs.current = new Map();
     shown.current = new Map();
   }
@@ -139,8 +140,8 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       ...base,
       // asked in a shuffled order; `order` below stays the planned one, which the progress bars follow
       queue: askingOrder(base.queue),
-      order: items.map(i => i.verb.verb),
-      steps: new Map(items.map(i => [i.verb.verb, i.rung])), // each verb's progress, see stepsAfter
+      order: items.map(i => keyOf(i.verb)),
+      steps: new Map(items.map(i => [keyOf(i.verb), i.rung])), // each verb's progress, see stepsAfter
     };
     resetBookkeeping();
     setSittingState(viewOf(sitting.current));
@@ -163,7 +164,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
 
   // Record an answer. `gradeResult` is 'ok' | 'near' | 'bad' | 'skip'; `chosen` the option picked on a multiple choice card.
   function answer(gradeResult, chosen = null) {
-    const verb = card.v.verb;
+    const key = keyOf(card.v);
     const correct = isCorrect(gradeResult);
     onAnswer(card, correct);
 
@@ -184,14 +185,14 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       s.last = { item: current.current, ...result };
       if (result.next) s.queue.splice(Math.min(s.queue.length, requeueGap()), 0, result.next);
       if (result.finished) s.finished += 1;
-      s.steps.set(verb, stepsAfter(current.current.rung, correct));
+      s.steps.set(key, stepsAfter(current.current.rung, correct));
       setSittingState(viewOf(s));
     } else if (card.rung !== undefined) {
-      rungs.current.set(verb, nextRung(card.rung, correct));
+      rungs.current.set(key, nextRung(card.rung, correct));
     }
 
-    if (!correct && !s && !deck.current.some(v => v.verb === verb)) {
-      deck.current.splice(Math.min(deck.current.length, requeueGap()), 0, card.v);
+    if (!correct && !s && !upNext.current.some(v => keyOf(v) === key)) {
+      upNext.current.splice(Math.min(upNext.current.length, requeueGap()), 0, card.v);
     }
   }
 
@@ -216,7 +217,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
   // "Count as correct": the user says the marking was wrong. Undo the penalty.
   function countAsCorrect() {
     if (!outcome || outcome.correct || outcome.grade === 'skip') return; // can't claim a card you gave up on
-    const verb = card.v.verb;
+    const key = keyOf(card.v);
     onAnswer(card, true, true); // the earlier wrong answer stays in the log; this one earns the points
     const reported = onReport?.(card, input) ?? false; // `input` still holds what was typed
     setOutcome({ ...outcome, correct: true, reported });
@@ -225,7 +226,7 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       const now = outcome.prevStreak + 1;
       return { now, best: Math.max(s.best, now) };
     });
-    deck.current = deck.current.filter(v => v.verb !== verb);
+    upNext.current = upNext.current.filter(v => keyOf(v) !== key);
     const s = sitting.current;
     if (s?.test) {
       s.results[s.results.length - 1].correct = true;
@@ -242,10 +243,10 @@ export function useQuiz({ settings, isKnown = () => false, onAnswer, onReport, a
       s.last = { item, ...result };
       if (result.next) s.queue.splice(Math.min(s.queue.length, requeueGap()), 0, result.next);
       if (result.finished) s.finished += 1;
-      s.steps.set(verb, stepsAfter(item.rung, true));
+      s.steps.set(key, stepsAfter(item.rung, true));
       setSittingState(viewOf(s));
     } else if (card.rung !== undefined) {
-      rungs.current.set(verb, nextRung(card.rung, true));
+      rungs.current.set(key, nextRung(card.rung, true));
     }
   }
 

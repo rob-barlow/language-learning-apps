@@ -3,7 +3,6 @@
 // The history only says which verbs were practised each day, so the figures are verbs, not answer counts (lib/progress.js).
 
 import { useMemo } from 'react';
-import language from '@language';
 import { levelCounts, levelTimeline, streaks, verbsPractisedThisWeek } from '../../lib/progress.js';
 import { utcToday } from '../../lib/knowledge.js';
 import { FAMILIAR, KNOWN } from '../../lib/knowledgeSettings.js';
@@ -19,7 +18,7 @@ function Tile({ value, label, note }) {
   );
 }
 
-export default function ProgressPage({ history, knowledge, ready }) {
+export default function ProgressPage({ deck, history, knowledge, ready }) {
   const today = utcToday();
   const data = useMemo(() => {
     const timeline = levelTimeline(history.digest, history.claims, today);
@@ -30,9 +29,9 @@ export default function ProgressPage({ history, knowledge, ready }) {
       familiar: shown.filter(s => s >= FAMILIAR).length,
       streak: streaks(history.digest, today),
       practised: verbsPractisedThisWeek(history.digest, today),
-      counts: levelCounts(language.verbs, knowledge),
+      counts: levelCounts(deck, knowledge),
     };
-  }, [history, knowledge, today]);
+  }, [deck, history, knowledge, today]);
 
   if (!ready) return <p className="sub">Loading your progress…</p>;
   if (!data.timeline.length) {
@@ -71,7 +70,7 @@ export default function ProgressPage({ history, knowledge, ready }) {
         <GainedChart points={data.timeline} />
       </div>
       <div className="pcard">
-        <h3>Where all {language.verbs.length.toLocaleString('en-GB')} verbs are now</h3>
+        <h3>Where all {deck.items.length.toLocaleString('en-GB')} verbs are now</h3>
         <LevelBar counts={data.counts} />
       </div>
       <div className="pcard">

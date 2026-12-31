@@ -110,8 +110,9 @@ src/
     useQuiz.js        current card, answering, streak, "count as correct"
     useMatch.js       one 1v1 match: connects the WebSocket and gives the screen its state
     useUser.js        who is signed in (asks the auth service)
+  decks/              the word decks (Verbs so far): the shape the shared code asks of any deck of words
   languages/          one folder per language: config, meta, verbs (see its README)
-  lib/                pure logic, no React: grade.js, deck.js, card.js, text.js, sync.js, api.js, constants.js,
+  lib/                pure logic, no React: grade.js, draw.js, card.js, text.js, sync.js, api.js, constants.js,
                       points.js, match.js, matchState.js, matchLink.js, versus.js
   style.css           styles (light/dark)
 test/                 unit tests (npm test): the logic, the sync rules, and every language's data
@@ -122,7 +123,9 @@ tools/e2e/            browser test of the 1v1 race against the real API (see its
 vite.config.js
 ```
 
-Reading order: `App.jsx` → `hooks/useQuiz.js` → `lib/grade.js` / `lib/deck.js` → `components/`.
+Reading order: `App.jsx` → `hooks/usePractice.js` → `hooks/useQuiz.js` → `lib/grade.js` / `lib/draw.js` → `components/`.
+The shared code reads words only through a deck (`src/decks/`), never the verb fields; see
+[docs/specs/vocab-decks.md](docs/specs/vocab-decks.md).
 
 ## Data
 

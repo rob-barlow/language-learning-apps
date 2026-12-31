@@ -11,6 +11,7 @@ import PracticePage from './components/Practice/PracticePage.jsx';
 import ProgressPage from './components/Progress/ProgressPage.jsx';
 import Scoreboard from './components/Scoreboard.jsx';
 import Versus from './components/Versus/Versus.jsx';
+import { decksOf } from './decks/index.js';
 import { useKnowledge } from './hooks/useKnowledge.js';
 import { usePractice } from './hooks/usePractice.js';
 import { useProgress } from './hooks/useProgress.js';
@@ -33,8 +34,9 @@ export default function App() {
   const progress = useProgress(auth.user, knowledge);
   const route = useRoute();
   const tests = useTestPasses();
-  const roadmap = useRoadmap(knowledge.knowledge);
-  const practice = usePractice({ route, knowledge, roadmap, tests, progress });
+  const deck = decksOf(language).verbs; // the only deck for now; a picker will choose between them
+  const roadmap = useRoadmap(deck, knowledge.knowledge);
+  const practice = usePractice({ deck, route, knowledge, roadmap, tests, progress });
 
   // Keep the address bar in step with the match, so refreshing rejoins it and the page address is the invite.
   // `code` is null when the host goes Back from the waiting room to the settings: no match then, the dialog stays open.
@@ -69,7 +71,7 @@ export default function App() {
           dueIn={roadmap.dueOf}
         />
       ) : route.page === 'progress' ? (
-        <ProgressPage history={knowledge.history} knowledge={knowledge.knowledge} ready={knowledge.ready} />
+        <ProgressPage deck={deck} history={knowledge.history} knowledge={knowledge.knowledge} ready={knowledge.ready} />
       ) : route.page === 'scoreboard' ? (
         <Scoreboard user={auth.user} initialLang={language.code} />
       ) : route.page === 'games' ? (

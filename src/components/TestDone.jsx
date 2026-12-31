@@ -2,9 +2,8 @@
 // passed, and the verbs that were missed.
 
 import { STAGES } from '../lib/vocabTest.js';
-import { verbLabel } from '../lib/text.js';
 
-export default function TestDone({ sitting, range, stage, onAgain, onNextStage, onHome }) {
+export default function TestDone({ deck, sitting, range, stage, onAgain, onNextStage, onHome }) {
   const results = sitting.results ?? [];
   const right = results.filter(r => r.correct).length;
   const missed = results.filter(r => !r.correct);
@@ -30,7 +29,7 @@ export default function TestDone({ sitting, range, stage, onAgain, onNextStage, 
         <>
           <p className="sub">Every verb has to be right to pass the stage. Missed:</p>
           <ul className="missed">
-            {missed.map(({ verb }) => <li key={verb.verb}><b>{verbLabel(verb)}</b><span>{verb.english}</span></li>)}
+            {missed.map(({ verb }) => <li key={deck.keyOf(verb)}><b>{deck.promptOf(verb)}</b><span>{deck.englishOf(verb)}</span></li>)}
           </ul>
         </>
       )}

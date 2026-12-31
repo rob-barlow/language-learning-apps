@@ -4,7 +4,6 @@
 // This is called from App, not from the page, so the quiz (and the streak with it) outlives going to another page and back.
 
 import { useEffect, useRef, useState } from 'react';
-import language from '@language';
 import { knowledgeOf } from '../lib/knowledge.js';
 import { KNOWN } from '../lib/knowledgeSettings.js';
 import { practiceSettings } from '../lib/roadmap.js';
@@ -12,9 +11,9 @@ import { startRung } from '../lib/sitting.js';
 import { rangeKey, stageToTake, testItems } from '../lib/vocabTest.js';
 import { useQuiz } from './useQuiz.js';
 
-// `route` is the parsed address (lib/route.js), `knowledge` the useKnowledge result, `roadmap` the useRoadmap result and
+// `deck` is the word deck being practised (src/decks/), `route` the parsed address (lib/route.js), `knowledge` the useKnowledge result, `roadmap` the useRoadmap result and
 // `tests` the useTestPasses result. `progress` is the useProgress result: its answers and settings.
-export function usePractice({ route, knowledge, roadmap, tests, progress }) {
+export function usePractice({ deck, route, knowledge, roadmap, tests, progress }) {
   const { settings, setSettings, recordAnswer, reportAnswer } = progress;
   const [stage, setStage] = useState(1); // the stage of the vocab test being taken
 
@@ -25,8 +24,9 @@ export function usePractice({ route, knowledge, roadmap, tests, progress }) {
   const effective = route.next ? { ...settings, mode: 'meaning', hideKnown: false, guided: true } : ownSettings(settings);
 
   const quiz = useQuiz({
+    deck,
     settings: effective,
-    isKnown: verb => knowledgeOf(knowledge.knowledge, verb).shown >= KNOWN,
+    isKnown: item => knowledgeOf(knowledge.knowledge, deck.keyOf(item)).shown >= KNOWN,
     onAnswer: recordAnswer,
     onReport: reportAnswer,
     active: route.page === 'practice',
@@ -41,7 +41,7 @@ export function usePractice({ route, knowledge, roadmap, tests, progress }) {
   const testStarted = useRef(null); // the address the running test was started for
   const beginTest = at => {
     setStage(at);
-    quiz.startTest(testItems(language.verbs, route.test, at), effective);
+    quiz.startTest(testItems(deck.items, route.test, at), effective);
   };
 
   // Going to another page, block or sitting starts what is now being asked. A sitting is planned from the levels as
@@ -75,5 +75,5 @@ export function usePractice({ route, knowledge, roadmap, tests, progress }) {
     quiz.startOver(ownSettings(next));
   }
 
-  return { quiz, stage, beginTest, startSitting, changeSetting };
+  return { deck, quiz, stage, beginTest, startSitting, changeSetting };
 }

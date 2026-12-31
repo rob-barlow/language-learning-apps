@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import language from '@language';
 import { api } from '../../lib/api.js';
-import { bandsOf } from '../../lib/deck.js';
+import { bandsOf } from '../../lib/draw.js';
 import { VERSUS, timeOf } from '../../lib/versus.js';
 
 const ALL_TENSES = language.tenses.map(t => t.key);

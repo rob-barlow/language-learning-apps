@@ -1,13 +1,16 @@
 // Marking an answer.
 
-import { norm, answerMeanings, dropPronoun, verbForms, verbLabel, withinOneEdit } from './text.js';
+import { deckOf, keyOfCard } from '../decks/index.js';
+import { norm, dropPronoun, withinOneEdit } from './text.js';
 
 // The key under which a card's extra accepted answers are listed in a language's extra-answers.js:
 // "aller|meaning|fr-en" for a meaning card, "être|conj|present|2" (tense key, person index) for a conjugation card.
-export const extraKey = card =>
-  card.mode === 'conj'
-    ? `${card.v.verb}|conj|${card.tense}|${card.person}`
-    : `${card.v.verb}|meaning|${card.dir}`;
+// The first part is the item's key in its deck (the infinitive, for a verb).
+export const extraKey = (card, language) => extraKeyFor(keyOfCard(card, language), card);
+
+// The same key from an item's key and the rest of the card: all a stored report holds (see tools/reports).
+export const extraKeyFor = (itemKey, { mode, dir, tense, person }) =>
+  mode === 'conj' ? `${itemKey}|conj|${tense}|${person}` : `${itemKey}|meaning|${dir}`;
 
 // Returns 'ok' (exactly right), 'near' (right except for accents), 'typo' (a small spelling slip, meaning cards only: see
 // gradeTypo), 'bad', or null if nothing was typed. `language` supplies the accent and pronoun rules.
@@ -17,7 +20,7 @@ export const extraKey = card =>
 export function grade(input, card, language, { forgiveTypos = true } = {}) {
   const result = gradeAgainstData(input, card, language);
   if (result !== 'bad') return result;
-  const extras = language.extraAnswers?.[extraKey(card)] ?? [];
+  const extras = language.extraAnswers?.[extraKey(card, language)] ?? [];
   const best = extras.reduce((best, extra) => betterOf(best, gradeAgainstExtra(input, extra, card, language)), 'bad');
   return best === 'bad' && forgiveTypos ? gradeTypo(input, card, language) : best;
 }
@@ -35,21 +38,22 @@ function gradeTypo(input, card, language) {
   const intoEnglish = card.dir === 'fr-en';
   const clean = text => (intoEnglish ? norm(text).replace(/^to /, '') : norm(text));
   const typed = language.strip(clean(input));
-  if (!typed || realAnswers(language, card.dir).has(typed)) return 'bad';
+  const deck = deckOf(card, language);
+  if (!typed || realAnswers(deck, language, card.dir).has(typed)) return 'bad';
 
-  const extras = (language.extraAnswers?.[extraKey(card)] ?? []).map(clean);
-  const accepted = [...(intoEnglish ? answerMeanings(card.v) : verbForms(card.v).map(norm)), ...extras];
+  const extras = (language.extraAnswers?.[extraKey(card, language)] ?? []).map(clean);
+  const accepted = [...(intoEnglish ? deck.meaningsOf(card.v) : deck.formsOf(card.v).map(norm)), ...extras];
   const close = accepted.some(answer => answer.length >= TYPO_MIN_LENGTH && withinOneEdit(typed, language.strip(answer)));
   return close ? 'typo' : 'bad';
 }
 
-// Every answer some card of this language has, in one direction, accents removed: the English meanings of all the
-// verbs for 'fr-en', the infinitives for 'en-fr'. Built once per language and direction.
+// Every answer some card of this deck has, in one direction, accents removed: the English meanings of all the items
+// for 'fr-en', what may be typed for the language side for 'en-fr'. Built once per deck and direction.
 const answerSets = new WeakMap();
-function realAnswers(language, dir) {
-  if (!answerSets.has(language)) answerSets.set(language, {});
-  const sets = answerSets.get(language);
-  sets[dir] ??= new Set(language.verbs.flatMap(v => (dir === 'fr-en' ? answerMeanings(v) : verbForms(v).map(norm))).map(language.strip));
+function realAnswers(deck, language, dir) {
+  if (!answerSets.has(deck)) answerSets.set(deck, {});
+  const sets = answerSets.get(deck);
+  sets[dir] ??= new Set(deck.items.flatMap(item => (dir === 'fr-en' ? deck.meaningsOf(item) : deck.formsOf(item).map(norm))).map(language.strip));
   return sets[dir];
 }
 
@@ -78,6 +82,7 @@ function gradeAgainstExtra(input, extra, card, language) {
 function gradeAgainstData(input, card, language) {
   const answer = norm(input);
   if (!answer) return null;
+  const deck = deckOf(card, language);
   const { strip } = language;
   const withoutPronoun = s => dropPronoun(s, language.pronouns);
 
@@ -92,7 +97,7 @@ function gradeAgainstData(input, card, language) {
   }
 
   if (card.dir === 'fr-en') {
-    const accepted = answerMeanings(card.v);
+    const accepted = deck.meaningsOf(card.v);
     const typed = answer.replace(/^to /, '');
     if (accepted.includes(typed)) return 'ok';
     if (accepted.map(strip).includes(strip(typed))) return 'near';
@@ -100,7 +105,7 @@ function gradeAgainstData(input, card, language) {
   }
 
   // Into the language: the infinitive, or for Hindi its romanisation too ("karnā" and, losing the marks, "karna" is near).
-  const expected = verbForms(card.v).map(norm);
+  const expected = deck.formsOf(card.v).map(norm);
   if (expected.includes(answer)) return 'ok';
   if (expected.map(strip).includes(strip(answer))) return 'near';
   return 'bad';
@@ -110,9 +115,10 @@ function gradeAgainstData(input, card, language) {
 export const isCorrect = gradeResult => gradeResult === 'ok' || gradeResult === 'near' || gradeResult === 'typo';
 
 // The correct answer, as shown after answering.
-export function expectedText(card) {
+export function expectedText(card, language) {
   if (card.mode === 'conj') return card.expected;
-  return card.dir === 'fr-en' ? card.v.english : verbLabel(card.v);
+  const deck = deckOf(card, language);
+  return card.dir === 'fr-en' ? deck.englishOf(card.v) : deck.promptOf(card.v);
 }
 
 // Headline, colour and an optional tip for the feedback box. 'skip' is "I don't know".
