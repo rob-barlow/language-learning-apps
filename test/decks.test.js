@@ -14,6 +14,12 @@ import hi from '../src/languages/hi/index.js';
 
 const LANGUAGES = { fr, it, es, hi };
 
+// What languages-api accepts as an item's key in any deck (ITEM_PATTERN in its src/config.js): letters and marks, so
+// Devanagari is fine, but no commas, digits or "|" (which the extra-answers keys use to separate their parts).
+const API_ITEM_PATTERN = /^[\p{L}\p{M}'’ -]{1,64}$/u;
+// The decks the API accepts for each language (LANG_DECKS in the same file). Kept in step by hand, like the Hindi VERB_COUNT.
+const API_LANG_DECKS = { fr: ['verbs'], it: ['verbs'], es: ['verbs'], hi: ['verbs'] };
+
 // What the shared code relies on in any deck.
 function checkDeck(deck, label) {
   assert.ok(typeof deck.id === 'string' && deck.id, `${label}: id`);
@@ -23,6 +29,7 @@ function checkDeck(deck, label) {
   for (const item of deck.items) {
     const key = deck.keyOf(item);
     assert.ok(typeof key === 'string' && key, `${label}: every item has a key`);
+    assert.match(key, API_ITEM_PATTERN, `${label}: the API would reject the key "${key}"`);
     assert.ok(!keys.has(key), `${label}: duplicate key ${key}`);
     keys.add(key);
     assert.ok(Number.isInteger(item.rank) && item.rank >= 1, `${label}: ${key} needs a whole rank from 1`);
@@ -36,8 +43,13 @@ function checkDeck(deck, label) {
 }
 
 for (const [code, language] of Object.entries(LANGUAGES)) {
-  test(`${code}: the Verbs deck has the shape every deck needs`, () => {
-    checkDeck(decksOf(language).verbs, code);
+  test(`${code}: every deck has the shape every deck needs, and the API accepts exactly these decks`, () => {
+    const decks = decksOf(language);
+    for (const [id, deck] of Object.entries(decks)) {
+      assert.equal(deck.id, id);
+      checkDeck(deck, `${code} ${id}`);
+    }
+    assert.deepEqual(Object.keys(decks).sort(), API_LANG_DECKS[code], 'languages-api src/config.js LANG_DECKS must match');
   });
 
   test(`${code}: the Verbs deck is the language's verbs, answered as the app always has`, () => {
