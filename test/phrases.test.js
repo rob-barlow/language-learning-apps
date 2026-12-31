@@ -4,12 +4,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { norm } from '../src/lib/text.js';
+import { PHRASE_SUBTYPES } from '../src/decks/phrases.js';
 
 import fr from '../src/languages/fr/index.js';
 import frPhrases from '../src/languages/fr/phrases.js';
 
 const PHRASES = { fr: { language: fr, phrases: frPhrases } };
-const SUBTYPES = ['prepositional', 'conjunctive', 'verbal', 'adverbial', 'idiom', 'connector'];
+const SUBTYPES = PHRASE_SUBTYPES.map(s => s.id);
 // What languages-api accepts as an item's key (ITEM_PATTERN in its src/config.js).
 const API_ITEM_PATTERN = /^[\p{L}\p{M}'’ -]{1,64}$/u;
 const MIN_PER_SUBTYPE = 5; // so every filter in the picker has something to practise

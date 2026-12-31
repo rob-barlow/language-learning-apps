@@ -1,12 +1,13 @@
-// The word decks a language offers, built once per language. Step 2 of the vocab plan has only Verbs; Phrases, Nouns and
-// Adjectives are added here (docs/specs/vocab-decks.md).
+// The word decks a language offers, built once per language: Verbs always, and each other deck when the language has its
+// data (`language.phrases`...). Nouns and Adjectives are added here too (docs/specs/vocab-decks.md).
 
+import { phrasesDeck } from './phrases.js';
 import { verbsDeck } from './verbs.js';
 
 const built = new WeakMap(); // language -> its decks, so every caller gets the same objects
 
 export function decksOf(language) {
-  if (!built.has(language)) built.set(language, { verbs: verbsDeck(language) });
+  if (!built.has(language)) built.set(language, { verbs: verbsDeck(language), ...(language.phrases && { phrases: phrasesDeck(language) }) });
   return built.get(language);
 }
 

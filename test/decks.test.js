@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decksOf, deckOf } from '../src/decks/index.js';
 import { makeCard } from '../src/lib/card.js';
+import { grade } from '../src/lib/grade.js';
 import { verbForms, verbLabel, answerMeanings } from '../src/lib/text.js';
 
 import fr from '../src/languages/fr/index.js';
@@ -18,7 +19,7 @@ const LANGUAGES = { fr, it, es, hi };
 // Devanagari is fine, but no commas, digits or "|" (which the extra-answers keys use to separate their parts).
 const API_ITEM_PATTERN = /^[\p{L}\p{M}'’ -]{1,64}$/u;
 // The decks the API accepts for each language (LANG_DECKS in the same file). Kept in step by hand, like the Hindi VERB_COUNT.
-const API_LANG_DECKS = { fr: ['verbs'], it: ['verbs'], es: ['verbs'], hi: ['verbs'] };
+const API_LANG_DECKS = { fr: ['phrases', 'verbs'], it: ['verbs'], es: ['verbs'], hi: ['verbs'] };
 
 // What the shared code relies on in any deck.
 function checkDeck(deck, label) {
@@ -83,7 +84,8 @@ test('a reflexive-only verb is shown with its label but keyed by its infinitive'
 test('a card says which deck it belongs to; one that says nothing is a verbs card', () => {
   assert.equal(deckOf({ v: {} }, fr), decksOf(fr).verbs);
   assert.equal(deckOf({ v: {}, deck: 'verbs' }, fr), decksOf(fr).verbs);
-  assert.equal(deckOf({ v: {}, deck: 'phrases' }, fr), undefined); // no such deck yet
+  assert.equal(deckOf({ v: {}, deck: 'phrases' }, fr), decksOf(fr).phrases);
+  assert.equal(deckOf({ v: {}, deck: 'phrases' }, es), undefined); // Spanish has no phrases yet
 });
 
 test('conjugate picks a tense, then a person, from forms the verb really has', () => {
@@ -109,4 +111,34 @@ test('a card is made for its deck, and a deck without conjugation never makes a 
   assert.equal(makeCard(fr.verbs[0], { mode: 'meaning', dir: 'fr-en' }, 1, deck).deck, 'verbs');
   const { conjugate, ...plain } = deck; // a deck like Phrases
   assert.equal(makeCard(fr.verbs[0], { mode: 'conj', dir: 'fr-en' }, 1, plain).mode, 'meaning');
+});
+
+test('fr: the Phrases deck asks for the phrase itself, and marks it as it marks a verb', () => {
+  const deck = decksOf(fr).phrases;
+  assert.deepEqual([deck.id, deck.items, deck.names.many, deck.conjugate], ['phrases', fr.phrases, 'phrases', undefined]);
+  assert.deepEqual(deck.tiers, [100, 104], 'bands of a hundred ranks, the last ending at the highest rank');
+  const need = fr.phrases.find(p => p.text === 'avoir besoin de');
+  assert.deepEqual([deck.keyOf(need), deck.promptOf(need), deck.formsOf(need)], ['avoir besoin de', 'avoir besoin de', ['avoir besoin de']]);
+  const into = makeCard(need, { mode: 'meaning', dir: 'fr-en' }, 1, deck);
+  assert.equal(into.deck, 'phrases');
+  assert.equal(grade('to need', into, fr), 'ok');
+  assert.equal(grade('need', into, fr), 'ok', 'the "to" is optional, as for a verb');
+  assert.equal(grade('to want', into, fr), 'bad');
+  const out = makeCard(need, { mode: 'meaning', dir: 'en-fr' }, 2, deck);
+  assert.equal(grade('avoir besoin de', out, fr), 'ok');
+  assert.equal(grade('avoir faim', out, fr), 'bad');
+  assert.equal(grade('avoir besoin du', out, fr), 'typo', 'one slip in a long phrase is forgiven, as in a verb');
+  const cause = fr.phrases.find(p => p.text === 'à cause de');
+  assert.equal(grade('a cause de', makeCard(cause, { mode: 'meaning', dir: 'en-fr' }, 3, deck), fr), 'near', 'a missing accent is near, as for a verb');
+  const either = fr.phrases.find(p => p.text === 'bien que');
+  assert.equal(grade('although', makeCard(either, { mode: 'meaning', dir: 'fr-en' }, 4, deck), fr), 'ok');
+  assert.equal(makeCard(need, { mode: 'conj', tenses: null }, 5, deck).mode, 'meaning', 'a phrase is never a conjugation card');
+});
+
+test('a phrase asked in a multiple choice card has three other phrases as wrong options', () => {
+  const deck = decksOf(fr).phrases;
+  const card = makeCard(deck.items[0], { mode: 'meaning', dir: 'fr-en', format: 'choice', bands: [100] }, 1, deck);
+  assert.equal(card.options.length, 4);
+  assert.equal(card.options[card.answerIndex], deck.items[0].en);
+  assert.equal(new Set(card.options).size, 4);
 });
